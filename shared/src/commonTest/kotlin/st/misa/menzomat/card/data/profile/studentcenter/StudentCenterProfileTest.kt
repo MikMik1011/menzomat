@@ -38,7 +38,7 @@ class StudentCenterProfileTest {
         assertEquals("ANIC", card.holder?.lastName)
         assertEquals("212503034", card.cardNumber)
 
-        assertEquals("Univerzitet u Novom Sadu", card.institution?.name)
+        assertEquals("Novi Sad", card.institution?.name)
         assertEquals(4, card.institution?.studyYear, "renewed card: one more than the 3 written in file 0x07")
         assertEquals("209/22", card.institution?.studentId)
 
@@ -163,13 +163,13 @@ class StudentCenterProfileTest {
     @Test
     fun `the known faculties are named by key`() {
         fun facultyOf(id: String) = decode(currentCard.with(7 to padded("${id} 03 06 323039 2f3232", 22))).institution?.faculty
-        assertEquals(Faculty(1, "uns-ftn"), facultyOf("01"))
-        assertEquals(Faculty(2, "uns-ff"), facultyOf("02"))
-        assertEquals(Faculty(3, "uns-mf"), facultyOf("03"))
-        assertEquals(Faculty(4, "uns-pmf"), facultyOf("04"))
-        assertEquals(Faculty(6, "uns-polj"), facultyOf("06"))
-        assertEquals(Faculty(15, "uns-ef"), facultyOf("0F"))
-        assertEquals(Faculty(21, "uns-vts"), facultyOf("15"))
+        assertEquals(Faculty(1, "ns-ftn"), facultyOf("01"))
+        assertEquals(Faculty(2, "ns-ff"), facultyOf("02"))
+        assertEquals(Faculty(3, "ns-mf"), facultyOf("03"))
+        assertEquals(Faculty(4, "ns-pmf"), facultyOf("04"))
+        assertEquals(Faculty(6, "ns-polj"), facultyOf("06"))
+        assertEquals(Faculty(15, "ns-ef"), facultyOf("0F"))
+        assertEquals(Faculty(21, "ns-vts"), facultyOf("15"))
     }
 
     @Test
@@ -182,7 +182,7 @@ class StudentCenterProfileTest {
     fun `faculty and index of a three letter index`() {
         val card = decode(currentCard.with(7 to padded("010308 53562031392f3233", 22)))
         assertEquals("SV 19/23", card.institution?.studentId)
-        assertEquals(Faculty(id = 1, key = "uns-ftn"), card.institution?.faculty)
+        assertEquals(Faculty(id = 1, key = "ns-ftn"), card.institution?.faculty)
     }
 
     @Test
@@ -278,21 +278,21 @@ class StudentCenterProfileTest {
         val resolver = ProfileResolver(ProfileRegistry(StudentCenters.all.map(::StudentCenterProfile)))
         fun detected(files: Map<Int, String?>) =
             assertIs<Resolution.Resolved>(resolver.resolve(cardDump(files), ProfileSelection.Auto)).profile.id
-        assertEquals("uns", detected(currentCard))
+        assertEquals("ns", detected(currentCard))
         assertEquals("bg", detected(currentCard.withCity(0x01)))
     }
 
     @Test
     fun `forcing the other city is not flagged as a card that does not match`() {
         val resolver = ProfileResolver(ProfileRegistry(StudentCenters.all.map(::StudentCenterProfile)))
-        val result = resolver.resolve(cardDump(currentCard.withCity(0x01)), ProfileSelection.Manual("uns"))
+        val result = resolver.resolve(cardDump(currentCard.withCity(0x01)), ProfileSelection.Manual("ns"))
         assertFalse(assertIs<Resolution.Resolved>(result).isLowConfidence)
     }
 
     @Test
     fun `a belgrade card decodes like a novi sad one under its own name`() {
         val card = belgrade.decode(cardDump(currentCard.withCity(0x01)))
-        assertEquals("Univerzitet u Beogradu", card.institution?.name)
+        assertEquals("Beograd", card.institution?.name)
         assertEquals("212503034", card.cardNumber)
         assertEquals(LocalDate(2026, 10, 31), card.validity?.cardValidUntil)
         assertEquals(MealBalance(1, 0, 0), card.meals)
@@ -302,7 +302,7 @@ class StudentCenterProfileTest {
     @Test
     fun `the same faculty id is a different faculty in each city`() {
         val files = currentCard.with(7 to padded("06 03 06 323039 2f3232", 22))
-        assertEquals(Faculty(6, "uns-polj"), profile.decode(cardDump(files)).institution?.faculty)
+        assertEquals(Faculty(6, "ns-polj"), profile.decode(cardDump(files)).institution?.faculty)
         assertEquals(Faculty(6, "bg-etf"), belgrade.decode(cardDump(files.withCity(0x01))).institution?.faculty)
     }
 

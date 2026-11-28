@@ -52,6 +52,9 @@ internal class DataStoreSettingsRepository(
 private const val AUTO = "auto"
 private const val MANUAL_PREFIX = "manual:"
 
+/** Profile ids that were renamed: a choice saved under the old id still means the same profile. */
+private val RENAMED_PROFILE_IDS = mapOf("uns" to "ns")
+
 internal fun encodeSelection(selection: ProfileSelection): String = when (selection) {
     ProfileSelection.Auto -> AUTO
     is ProfileSelection.Manual -> MANUAL_PREFIX + selection.profileId
@@ -59,6 +62,6 @@ internal fun encodeSelection(selection: ProfileSelection): String = when (select
 
 internal fun decodeSelection(stored: String?): ProfileSelection = when {
     stored != null && stored.startsWith(MANUAL_PREFIX) && stored.length > MANUAL_PREFIX.length ->
-        ProfileSelection.Manual(stored.removePrefix(MANUAL_PREFIX))
+        ProfileSelection.Manual(stored.removePrefix(MANUAL_PREFIX).let { RENAMED_PROFILE_IDS[it] ?: it })
     else -> ProfileSelection.Auto
 }

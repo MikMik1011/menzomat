@@ -108,10 +108,10 @@ class StoresTest {
     @Test
     fun `settings are persisted`() = runTest {
         val repo = DataStoreSettingsRepository(preferences())
-        repo.setSelection(ProfileSelection.Manual("uns"))
+        repo.setSelection(ProfileSelection.Manual("ns"))
         repo.setThemeMode(ThemeMode.Dark)
         repo.setUseDynamicColor(true)
-        assertEquals(AppSettings(ProfileSelection.Manual("uns"), ThemeMode.Dark, true), repo.settings.first())
+        assertEquals(AppSettings(ProfileSelection.Manual("ns"), ThemeMode.Dark, true), repo.settings.first())
 
         repo.setSelection(ProfileSelection.Auto)
         assertEquals(ProfileSelection.Auto, repo.settings.first().selection)

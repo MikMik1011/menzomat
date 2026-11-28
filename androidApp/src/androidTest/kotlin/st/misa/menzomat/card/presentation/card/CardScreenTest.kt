@@ -73,14 +73,14 @@ class CardScreenTest {
     private val platform = testPlatform
 
     private val dump = CardDump("04AA", 0, listOf(AppDump(Aid(13))))
-    private val uns = ProfileInfo("uns", "Univerzitet u Novom Sadu", "UNS")
-    private val other = ProfileInfo("bg", "Univerzitet u Beogradu", "UB")
-    private val candidates = listOf(ProfileCandidate(uns, 100), ProfileCandidate(other, 0))
+    private val ns = ProfileInfo("ns", "Novi Sad", "NS")
+    private val other = ProfileInfo("bg", "Beograd", "BG")
+    private val candidates = listOf(ProfileCandidate(ns, 100), ProfileCandidate(other, 0))
 
     private val card = StudentCard(
         holder = Holder("Ana", "Anić"),
         cardNumber = "212503034",
-        institution = Institution("Univerzitet u Novom Sadu", studyYear = 3, studentId = "209/22"),
+        institution = Institution("Novi Sad", studyYear = 3, studentId = "209/22"),
         meals = MealBalance(breakfast = 1, lunch = 0, dinner = 2),
         cashBalanceRsd = 48,
     )
@@ -98,7 +98,7 @@ class CardScreenTest {
     ) = CardContent.Decoded(
         card = card,
         dump = dump,
-        profile = uns,
+        profile = ns,
         isAuto = isAuto,
         isLowConfidence = isLowConfidence,
         candidates = candidates,
@@ -189,9 +189,9 @@ class CardScreenTest {
     @Test
     fun aBetterMatchAsksBeforeSwitching() {
         val actions = RecordingActions()
-        show(CardUiState(isLoaded = true, content = decoded(isAuto = false, betterMatch = ProfileCandidate(uns, 100))), actions)
+        show(CardUiState(isLoaded = true, content = decoded(isAuto = false, betterMatch = ProfileCandidate(ns, 100))), actions)
 
-        rule.onNodeWithText(string(Res.string.profile_better_title, uns.name)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.profile_better_title, ns.name)).assertIsDisplayed()
         rule.onNodeWithText(string(Res.string.profile_better_switch)).performClick()
 
         assertEquals(listOf<ProfileSelection>(ProfileSelection.Auto), actions.selections)
@@ -200,7 +200,7 @@ class CardScreenTest {
     @Test
     fun aBetterMatchCanBeDeclined() {
         val actions = RecordingActions()
-        show(CardUiState(isLoaded = true, content = decoded(isAuto = false, betterMatch = ProfileCandidate(uns, 100))), actions)
+        show(CardUiState(isLoaded = true, content = decoded(isAuto = false, betterMatch = ProfileCandidate(ns, 100))), actions)
 
         rule.onNodeWithText(string(Res.string.profile_better_keep)).performClick()
 
@@ -217,7 +217,7 @@ class CardScreenTest {
     @Test
     fun forcedProfileThatDoesNotMatchIsFlagged() {
         show(CardUiState(isLoaded = true, content = decoded(isLowConfidence = true)))
-        rule.onNodeWithText(string(Res.string.profile_low_confidence, uns.name)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.profile_low_confidence, ns.name)).assertIsDisplayed()
     }
 
     @Test

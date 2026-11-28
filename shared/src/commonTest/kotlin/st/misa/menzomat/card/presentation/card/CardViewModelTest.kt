@@ -84,7 +84,7 @@ class CardViewModelTest {
 
     @Test
     fun `without a stored card the screen is empty but loaded`() = runTest {
-        val seen = states(viewModel(StubProfile("uns", 100)))
+        val seen = states(viewModel(StubProfile("ns", 100)))
         assertEquals(CardContent.Empty, seen.last().content)
         assertTrue(seen.last().isLoaded)
     }
@@ -92,19 +92,19 @@ class CardViewModelTest {
     @Test
     fun `a stored card is decoded by the best profile`() = runTest {
         repository.dump.value = dump
-        val seen = states(viewModel(StubProfile("uns", 100), StubProfile("bg", 40)))
+        val seen = states(viewModel(StubProfile("ns", 100), StubProfile("bg", 40)))
 
         val content = assertIs<CardContent.Decoded>(seen.last().content)
-        assertEquals("uns", content.profile.id)
+        assertEquals("ns", content.profile.id)
         assertTrue(content.isAuto)
-        assertEquals("decoded-by-uns", content.card.cardNumber)
-        assertEquals(listOf("uns", "bg"), content.candidates.map { it.profile.id })
+        assertEquals("decoded-by-ns", content.card.cardNumber)
+        assertEquals(listOf("ns", "bg"), content.candidates.map { it.profile.id })
     }
 
     @Test
     fun `switching profile re-decodes the stored card without a new read`() = runTest {
         repository.dump.value = dump
-        val vm = viewModel(StubProfile("uns", 100), StubProfile("bg", 40))
+        val vm = viewModel(StubProfile("ns", 100), StubProfile("bg", 40))
         val seen = states(vm)
 
         vm.onSelectProfile(ProfileSelection.Manual("bg"))
@@ -116,42 +116,42 @@ class CardViewModelTest {
         assertEquals(ProfileSelection.Manual("bg"), settings.state.value.selection)
 
         vm.onSelectProfile(ProfileSelection.Auto)
-        assertEquals("uns", assertIs<CardContent.Decoded>(seen.last().content).profile.id)
+        assertEquals("ns", assertIs<CardContent.Decoded>(seen.last().content).profile.id)
     }
 
     @Test
     fun `a forced profile that another profile beats names the better match`() = runTest {
         repository.dump.value = dump
-        val vm = viewModel(StubProfile("uns", 100), StubProfile("bg", 40))
+        val vm = viewModel(StubProfile("ns", 100), StubProfile("bg", 40))
         val seen = states(vm)
 
         vm.onSelectProfile(ProfileSelection.Manual("bg"))
 
         val match = assertIs<CardContent.Decoded>(seen.last().content).betterMatch
-        assertEquals("uns", match?.profile?.id)
+        assertEquals("ns", match?.profile?.id)
         assertEquals(100, match?.score)
     }
 
     @Test
     fun `automatic detection never suggests another profile`() = runTest {
         repository.dump.value = dump
-        val seen = states(viewModel(StubProfile("uns", 100), StubProfile("bg", 40)))
+        val seen = states(viewModel(StubProfile("ns", 100), StubProfile("bg", 40)))
         assertNull(assertIs<CardContent.Decoded>(seen.last().content).betterMatch)
     }
 
     @Test
     fun `a forced profile that is already the best match suggests nothing`() = runTest {
         repository.dump.value = dump
-        val vm = viewModel(StubProfile("uns", 100), StubProfile("bg", 40))
+        val vm = viewModel(StubProfile("ns", 100), StubProfile("bg", 40))
         val seen = states(vm)
-        vm.onSelectProfile(ProfileSelection.Manual("uns"))
+        vm.onSelectProfile(ProfileSelection.Manual("ns"))
         assertNull(assertIs<CardContent.Decoded>(seen.last().content).betterMatch)
     }
 
     @Test
     fun `a tie is not a better match`() = runTest {
         repository.dump.value = dump
-        val vm = viewModel(StubProfile("uns", 100), StubProfile("bg", 100))
+        val vm = viewModel(StubProfile("ns", 100), StubProfile("bg", 100))
         val seen = states(vm)
         vm.onSelectProfile(ProfileSelection.Manual("bg"))
         assertNull(assertIs<CardContent.Decoded>(seen.last().content).betterMatch)
@@ -160,7 +160,7 @@ class CardViewModelTest {
     @Test
     fun `keeping the forced profile silences the suggestion for that card only`() = runTest {
         repository.dump.value = dump
-        val vm = viewModel(StubProfile("uns", 100), StubProfile("bg", 40))
+        val vm = viewModel(StubProfile("ns", 100), StubProfile("bg", 40))
         val seen = states(vm)
         vm.onSelectProfile(ProfileSelection.Manual("bg"))
         assertIs<CardContent.Decoded>(seen.last().content).betterMatch ?: error("expected a suggestion")
@@ -169,13 +169,13 @@ class CardViewModelTest {
         assertNull(assertIs<CardContent.Decoded>(seen.last().content).betterMatch)
 
         repository.dump.value = CardDump("04BB", 0, listOf(AppDump(Aid(13))))
-        assertEquals("uns", assertIs<CardContent.Decoded>(seen.last().content).betterMatch?.profile?.id)
+        assertEquals("ns", assertIs<CardContent.Decoded>(seen.last().content).betterMatch?.profile?.id)
     }
 
     @Test
     fun `deleting the data empties the screen`() = runTest {
         repository.dump.value = dump
-        val vm = viewModel(StubProfile("uns", 100))
+        val vm = viewModel(StubProfile("ns", 100))
         val seen = states(vm)
         assertIs<CardContent.Decoded>(seen.last().content)
 
@@ -186,7 +186,7 @@ class CardViewModelTest {
 
     @Test
     fun `deleting the data also clears an old error`() = runTest {
-        val vm = viewModel(StubProfile("uns", 100))
+        val vm = viewModel(StubProfile("ns", 100))
         val seen = states(vm)
         repository.scanEvents.subscriptionCount.first { it > 0 }
         repository.scanEvents.emit(ScanEvent.Failed(CardReadError.TagLost))
@@ -200,14 +200,14 @@ class CardViewModelTest {
     @Test
     fun `a card no profile recognizes keeps its raw dump`() = runTest {
         repository.dump.value = dump
-        val seen = states(viewModel(StubProfile("uns", 0)))
+        val seen = states(viewModel(StubProfile("ns", 0)))
         val content = assertIs<CardContent.Unrecognized>(seen.last().content)
         assertEquals(dump, content.dump)
     }
 
     @Test
     fun `reading and failure are reflected and can be dismissed`() = runTest {
-        val vm = viewModel(StubProfile("uns", 100))
+        val vm = viewModel(StubProfile("ns", 100))
         val seen = states(vm)
         // Let the init collector subscribe before emitting.
         repository.scanEvents.subscriptionCount.first { it > 0 }
@@ -230,7 +230,7 @@ class CardViewModelTest {
 
     @Test
     fun `starting a new read clears the previous error`() = runTest {
-        val vm = viewModel(StubProfile("uns", 100))
+        val vm = viewModel(StubProfile("ns", 100))
         val seen = states(vm)
         repository.scanEvents.subscriptionCount.first { it > 0 }
 
@@ -243,7 +243,7 @@ class CardViewModelTest {
     @Test
     fun `sharing exports the raw dump as json`() = runTest {
         repository.dump.value = dump
-        val vm = viewModel(StubProfile("uns", 100))
+        val vm = viewModel(StubProfile("ns", 100))
         states(vm)
 
         vm.onShareDump()
@@ -254,7 +254,7 @@ class CardViewModelTest {
     @Test
     fun `saving offers the raw dump as a named json file`() = runTest {
         repository.dump.value = dump
-        val vm = viewModel(StubProfile("uns", 100))
+        val vm = viewModel(StubProfile("ns", 100))
         states(vm)
 
         vm.onSaveDump()
@@ -266,7 +266,7 @@ class CardViewModelTest {
 
     @Test
     fun `there is nothing to export before a card was read`() = runTest {
-        val vm = viewModel(StubProfile("uns", 100))
+        val vm = viewModel(StubProfile("ns", 100))
         states(vm)
         vm.onCopyDump()
         vm.onSaveDump()

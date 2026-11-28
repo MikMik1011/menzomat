@@ -7,7 +7,7 @@ package st.misa.menzomat.card.data.profile.studentcenter
 internal class StudentCenter(
     /** Written in bytes 0 and 5 of file 0x01. */
     val cityCode: Int,
-    /** The profile id, persisted in settings: never change it once shipped. */
+    /** The profile id, persisted in settings: renaming one needs an entry in `RENAMED_PROFILE_IDS`. */
     val profileId: String,
     val displayName: String,
     val shortName: String,
@@ -23,25 +23,25 @@ internal class StudentCenter(
 internal object StudentCenters {
     val NoviSad = StudentCenter(
         cityCode = 0x02,
-        profileId = "uns",
-        displayName = "Univerzitet u Novom Sadu",
-        shortName = "UNS",
+        profileId = "ns",
+        displayName = "Novi Sad",
+        shortName = "NS",
         facultyKeys = mapOf(
-            1 to "uns-ftn", // Faculty of Technical Sciences
-            2 to "uns-ff", // Faculty of Philosophy
-            3 to "uns-mf", // Faculty of Medicine
-            4 to "uns-pmf", // Faculty of Sciences
-            6 to "uns-polj", // Faculty of Agriculture
-            15 to "uns-ef", // Faculty of Economics, Novi Sad
-            21 to "uns-vts", // Higher Education Technical School of Professional Studies, Novi Sad (not part of the university)
+            1 to "ns-ftn", // Faculty of Technical Sciences
+            2 to "ns-ff", // Faculty of Philosophy
+            3 to "ns-mf", // Faculty of Medicine
+            4 to "ns-pmf", // Faculty of Sciences
+            6 to "ns-polj", // Faculty of Agriculture
+            15 to "ns-ef", // Faculty of Economics, Novi Sad
+            21 to "ns-vts", // Higher Education Technical School of Professional Studies, Novi Sad (not part of the university)
         ),
     )
 
     val Belgrade = StudentCenter(
         cityCode = 0x01,
         profileId = "bg",
-        displayName = "Univerzitet u Beogradu",
-        shortName = "UB",
+        displayName = "Beograd",
+        shortName = "BG",
         facultyKeys = mapOf(
             5 to "bg-ekof", // Faculty of Economics and Business
             6 to "bg-etf", // School of Electrical Engineering

@@ -21,14 +21,14 @@ import st.misa.menzomat.shared.resources.faculty_bg_fon
 import st.misa.menzomat.shared.resources.faculty_bg_mas
 import st.misa.menzomat.shared.resources.faculty_bg_matf
 import st.misa.menzomat.shared.resources.faculty_bg_viser
+import st.misa.menzomat.shared.resources.faculty_ns_ef
+import st.misa.menzomat.shared.resources.faculty_ns_ff
+import st.misa.menzomat.shared.resources.faculty_ns_ftn
+import st.misa.menzomat.shared.resources.faculty_ns_mf
+import st.misa.menzomat.shared.resources.faculty_ns_pmf
+import st.misa.menzomat.shared.resources.faculty_ns_polj
+import st.misa.menzomat.shared.resources.faculty_ns_vts
 import st.misa.menzomat.shared.resources.faculty_number
-import st.misa.menzomat.shared.resources.faculty_uns_ef
-import st.misa.menzomat.shared.resources.faculty_uns_ff
-import st.misa.menzomat.shared.resources.faculty_uns_ftn
-import st.misa.menzomat.shared.resources.faculty_uns_mf
-import st.misa.menzomat.shared.resources.faculty_uns_pmf
-import st.misa.menzomat.shared.resources.faculty_uns_polj
-import st.misa.menzomat.shared.resources.faculty_uns_vts
 import st.misa.menzomat.shared.resources.holder_unknown
 import st.misa.menzomat.shared.resources.study_year
 import st.misa.menzomat.shared.resources.study_year_master
@@ -36,13 +36,13 @@ import st.misa.menzomat.ui.theme.spacing
 
 /** The name of a faculty the app knows, in the user's language. Any other faculty shows as "Faculty N". */
 internal fun knownFacultyName(key: String): StringResource? = when (key) {
-    "uns-ftn" -> Res.string.faculty_uns_ftn
-    "uns-ff" -> Res.string.faculty_uns_ff
-    "uns-mf" -> Res.string.faculty_uns_mf
-    "uns-pmf" -> Res.string.faculty_uns_pmf
-    "uns-polj" -> Res.string.faculty_uns_polj
-    "uns-ef" -> Res.string.faculty_uns_ef
-    "uns-vts" -> Res.string.faculty_uns_vts
+    "ns-ftn" -> Res.string.faculty_ns_ftn
+    "ns-ff" -> Res.string.faculty_ns_ff
+    "ns-mf" -> Res.string.faculty_ns_mf
+    "ns-pmf" -> Res.string.faculty_ns_pmf
+    "ns-polj" -> Res.string.faculty_ns_polj
+    "ns-ef" -> Res.string.faculty_ns_ef
+    "ns-vts" -> Res.string.faculty_ns_vts
     "bg-ekof" -> Res.string.faculty_bg_ekof
     "bg-etf" -> Res.string.faculty_bg_etf
     "bg-mas" -> Res.string.faculty_bg_mas

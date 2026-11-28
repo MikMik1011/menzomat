@@ -54,7 +54,7 @@ class SharedModuleTest {
     fun `the supported universities are registered`() {
         val koin = koinApplication { modules(sharedModule, fakePlatform) }.koin
         val ids = koin.get<List<CardProfile>>().map { it.id }
-        assertEquals(listOf("uns", "bg"), ids)
+        assertEquals(listOf("ns", "bg"), ids)
         assertEquals(ids.toSet(), koin.get<ProfileRegistry>().all().map { it.id }.toSet())
     }
 }
