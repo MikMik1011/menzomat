@@ -56,6 +56,14 @@ android {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
         }
+        // Replays a card dump instead of reading NFC (androidApp/src/mock), installed next to the real app
+        // so its stored card is untouched. `./gradlew :androidApp:installMock`
+        create("mock") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".mock"
+            versionNameSuffix = "-mock"
+            matchingFallbacks += "debug"
+        }
     }
 
     compileOptions {
@@ -88,4 +96,5 @@ dependencies {
     androidTestImplementation(libs.kotlinx.datetime)
     androidTestImplementation(libs.compose.resources)
     debugImplementation(libs.compose.ui.test.manifest)
+    "mockImplementation"(libs.kotlinx.serialization.json)
 }

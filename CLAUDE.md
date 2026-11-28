@@ -15,6 +15,7 @@ Gradle needs JDK 17 (set `JAVA_HOME` if it is not the default).
 | Check commonMain uses only common APIs | `./gradlew :shared:compileCommonMainKotlinMetadata` |
 | Install, debug | `./gradlew :androidApp:installDebug` |
 | Install, release-like (for judging smoothness) | `./gradlew :androidApp:installBenchmark` |
+| Install the mock build (replays dumps, next to the real app) | `./gradlew :androidApp:installMock` |
 | Signed APK to share | `./gradlew :androidApp:assembleRelease`, output `androidApp/build/outputs/apk/release/menzomat-<versionName>-release.apk` |
 
 Before saying a change is done: unit tests pass, the UI tests compile, and for UI work look at it on the phone.
@@ -27,6 +28,7 @@ Bump `versionCode` (every build) and `versionName` (new for every shared build: 
 
 - The test device is a real phone over adb. There is no emulator (no NFC). Check `adb devices` first. If the phone is locked, ask the user to unlock it.
 - Never run `connectedAndroidTest` on a phone that holds a card you want to keep: it uninstalls the app and wipes its stored data. The UI tests are compiled, not run.
+- To try a card you do not have, use the mock build (`androidApp/src/mock`, app id `st.misa.menzomat.mock`, installed next to the real app, whose stored card it never touches). It replaces only the NFC reader: copy an exported dump into its files folder with `adb exec-in run-as st.misa.menzomat.mock sh -c 'cat > files/card.json' < card.json`, then present it with `adb shell am broadcast -a st.misa.menzomat.mock.REPLAY -p st.misa.menzomat.mock --es file card.json`. `DumpCard` answers the real DESFire client from the dump, so everything but the radio runs. A real dump holds personal data: delete it from the phone afterwards (`run-as … rm`) and replay a made-up one so the stored copy is overwritten.
 - Debug builds are several times slower than release. Measure scrolling on `installBenchmark` (`adb shell dumpsys gfxinfo st.misa.menzomat reset`, swipe, then dump again).
 - Run Gradle one build at a time, and not next to a busy Android Studio: two together can run out of memory (exit 137).
 - Commit and push only when asked. Conventional commit prefixes (`feat`, `fix`, `refactor`, `build`, `chore`, optional scope), one logical change per commit.
