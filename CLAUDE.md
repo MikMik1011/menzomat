@@ -1,6 +1,6 @@
 # Menzomat: guide for agents
 
-Kotlin Multiplatform app (Compose Multiplatform, Material 3 Expressive) that reads a MIFARE DESFire EV3 student canteen card over NFC. Android only for now, iOS targets declared. One app for every university: a card is read once into a generic `CardDump`, and a per-university `CardProfile` decodes it. Only Novi Sad exists. Human-facing overview: [README.md](README.md). The card was reverse engineered in this gist (read it with `gh gist view 0a923f203c2ce98c4b5bf1537de42fe7`): https://gist.github.com/MikMik1011/0a923f203c2ce98c4b5bf1537de42fe7
+Kotlin Multiplatform app (Compose Multiplatform, Material 3 Expressive) that reads a MIFARE DESFire EV3 student canteen card over NFC. Android only for now, iOS targets declared. One app for every university: a card is read once into a generic `CardDump`, and a per-university `CardProfile` decodes it. Novi Sad and Belgrade exist; they share one card format and one profile class. Human-facing overview: [README.md](README.md). The card was reverse engineered in this gist (read it with `gh gist view 0a923f203c2ce98c4b5bf1537de42fe7`): https://gist.github.com/MikMik1011/0a923f203c2ce98c4b5bf1537de42fe7
 
 Package and application id: `st.misa.menzomat`.
 
@@ -41,7 +41,7 @@ shared/                              KMP library: nearly everything
     MenzomatApp.kt                   UI entry point; an app passes in PlatformServices
     card/                            the one feature
       domain/    model/ nfc/ profile/ repository/      interfaces and models, no framework
-      data/      DefaultCardRepository, local/ (last dump), preferences/ (settings), profile/<university>/
+      data/      DefaultCardRepository, local/ (last dump), preferences/ (settings), profile/studentcenter/
       presentation/card/             CardScreen, CardViewModel, CardUiState, CardActions, components/
       presentation/settings/         SettingsScreen, SettingsViewModel
     core/                            generic DESFire code
@@ -67,17 +67,19 @@ Platform differences sit behind small interfaces, provided once by each app thro
 
 `IsoDepConnection.kt` (`withIsoDep`): one lock for all NFC I/O, and if Android still marks a `Tag` as connected (`Only one TagTechnology can be connected at a time`) the connection is used as it is. Do not replace it with a plain `connect()`.
 
-## The card (Novi Sad)
+## The card (Serbian student centers)
 
-AID `0D 00 00` on the wire (the profile accepts `0x00000D` and `0x0D0000`), files `0x00`-`0x0A`, all readable without a key, including value file `0x03`. The byte layout of every file is in `NoviSadLayout.kt` and `NoviSadProfile.kt`, and in the gist with the reverse-engineering notes; it is not repeated here. In short the card holds: the holder's name (and national id), the card number and its validity date, the monthly meal balances, the transaction counter (a value file), the last transaction, the issue and validation dates, faculty, study year and index, the cash balance and the medical check date.
+Every city's student center writes the same card. Byte 0 of file 0x01 is the city (`0x01` Belgrade, `0x02` Novi Sad) and byte 5 repeats it; nothing else differs. So one class, `StudentCenterProfile`, decodes every city, built once per `StudentCenter` (in `StudentCenters`: city code, profile id, names, faculty ids). A profile keeps its full layout score on its own city code and half on any other, so detection picks the city written on the card, and forcing another city offers the better match instead of `isLowConfidence`. An unknown or unreadable code scores every city at half, and the tie goes to the first by display name (`ProfileRegistry` sorts by it), Belgrade today. Two different city bytes are a decode warning; byte 0 decides. Profile ids `uns` and `bg` are persisted in settings: never rename them.
+
+AID `0D 00 00` on the wire (the profile accepts `0x00000D` and `0x0D0000`), files `0x00`-`0x0A`, all readable without a key, including value file `0x03`. The byte layout of every file is in `StudentCenterLayout.kt` and `StudentCenterProfile.kt`, and in the gist with the reverse-engineering notes; it is not repeated here. In short the card holds: the holder's name (and national id), the card number and its validity date, the monthly meal balances, the transaction counter (a value file), the last transaction, the issue and validation dates, faculty, study year and index, the cash balance and the medical check date.
 
 Rules that came from real cards and from the user:
 - Months in files 0x01 and 0x04 are 0-based on old terminal software and 1-based on newer; 0x02, 0x06, 0x09 are always 1-based. `resolveTransactionDate` and `resolveCardDate` decide per card.
 - The validated-until date (0x06) exists only once the card is renewed. The app does not show it; its presence adds 1 to the study year stored in 0x07.
-- Master's years are stored from 10 (`NoviSadLayout.FIRST_MASTER_YEAR`): a first-year master's card holds 10, and the second year is that card renewed (10 + 1), shown as "master's year 2" (`StudyLevel.Master`).
+- Master's years are stored from 10 (`StudentCenterLayout.FIRST_MASTER_YEAR`): a first-year master's card holds 10, and the second year is that card renewed (10 + 1), shown as "master's year 2" (`StudyLevel.Master`).
 - The holder's national id (JMBG) is deliberately never decoded, shown or masked. Do not add it back. It stays in the raw data, which is the card as read.
 - A card expires on the later of its two dates (`Validity.expiresOn`), so a renewed card is never flagged. `expiryWarning(validity, today)` returns `Expired` once that day has passed and `ExpiresSoon` from `EXPIRES_SOON_DAYS` (30) before it; `ExpiryBanner` shows it above the meals. Pass `today` in tests, never read the clock inside the logic.
-- Faculty ids (decimal; the byte on the card is hex) 1, 2, 3, 4, 6, 15 and 21 are known (Technical Sciences, Philosophy, Medicine, Sciences, Agriculture, Economics in Novi Sad, and the Higher Education Technical School of Professional Studies, which is not part of the university) and listed in `NoviSadLayout.facultyKeys`; any other id shows "Faculty N". A new faculty needs a key there and its name in both string files (`FacultyNamesTest` checks).
+- Faculty ids (decimal; the byte on the card is hex) are per city: 6 is Agriculture in Novi Sad and Electrical Engineering in Belgrade. Novi Sad knows 1, 2, 3, 4, 6, 15 and 21 (Technical Sciences, Philosophy, Medicine, Sciences, Agriculture, Economics, and the Higher Education Technical School of Professional Studies, which is not part of the university); Belgrade knows 5, 6, 7, 17, 32, 42 and 58 (Economics and Business, Electrical Engineering, Mechanical Engineering, Organizational Sciences, Mathematics, VIŠER at the Academy of Technical and Art Applied Studies, which is not part of the university, and Biology). They are listed in each `StudentCenter.facultyKeys`, each key starting with the profile id (`uns-ftn`, `bg-etf`; a test checks); any other id shows "Faculty N". A new faculty needs a key there, its name in both string files and a line in `knownFacultyName` (`FacultyNamesTest` checks).
 
 ## Conventions
 
@@ -85,7 +87,7 @@ Rules that came from real cards and from the user:
 - **Questions use `ConfirmDialog`** (`ui/components`): an icon that says what it is about, the question centered under it, two buttons, a fixed width, and no body text. Do not build a new `AlertDialog` by hand.
 - **Text the user reads lives in the string resources**, in both languages. Models carry data and keys (`ExtraField.key`, `WarningReason`, `Faculty.id`), the UI words them. `StringResourcesParityTest` fails if the two files drift (names and placeholders).
 - **Colors only in `ui/theme/Color.kt`** (ISIC palette: Light Sea Green `#40B8B8` is the hero with near-black text on it; brand Black `#120B29` reads violet, so text and surfaces use the teal-tinted `Neutral` tones). No raw colors or hard-coded corner shapes in components: use `MaterialTheme` roles and shapes, and `MaterialTheme.spacing` for gaps. `ContrastTest` checks the pairs. Warnings use `MaterialTheme.warning` (the brand Khaki mixed into the surface, Khaki itself only on the icon); a solid Khaki fill is for small accents such as the cash badge.
-- **Tests first** for logic. Profiles are tested against fixtures built from made-up values (`novisad/Fixtures.kt`); never commit real card data.
+- **Tests first** for logic. Profiles are tested against fixtures built from made-up values (`studentcenter/Fixtures.kt`); never commit real card data.
 - **Test names** in `commonTest` are backticked plain-word sentences: no punctuation at all (Kotlin/Native rejects `. , : ; ( ) / \ < > [ ]` and more).
 - Compose Multiplatform resources only substitute `%1$s` and `%1$d`: pass formatted values as arguments, never `%02X` or `%%`. Accessors are imported one by one from `st.misa.menzomat.shared.resources`.
 - `Dispatchers.IO` is not common: each platform module provides `named("io")`. Copying to the clipboard goes through `TextClipboard`; saving a file goes through `FileSaver`, whose Android binding must be created in `onCreate` (it registers a result launcher) and whose result must not be awaited inside `repeatOnLifecycle`, because the save dialog stops the activity.
@@ -97,7 +99,9 @@ Rules that came from real cards and from the user:
 
 ## Adding a university
 
-1. `card/data/profile/<name>/<Name>Profile.kt` in `shared/src/commonMain` (copy `novisad/`): an `internal class … : CardProfile` with a `<Name>Layout` object for file ids and sizes. `score(dump)`: how much a dump looks like this card (0 means not at all, 100 is certain). `decode(dump)`: fills a `StudentCard`, never throws; anything specific goes into `extras` (give each a stable key and a label string) and unreadable fields become `DecodeWarning`s.
+Another Serbian city on the same card is one `StudentCenter` in `StudentCenters` (its code from byte 0 of file 0x01, a new profile id, names, faculties) plus its faculty names; tests in `StudentCenterProfileTest` (`withCity` builds its card). A different card is a profile of its own:
+
+1. `card/data/profile/<name>/<Name>Profile.kt` in `shared/src/commonMain` (`studentcenter/` shows the shape): an `internal class … : CardProfile` with a `<Name>Layout` object for file ids and sizes. `score(dump)`: how much a dump looks like this card (0 means not at all, 100 is certain). `decode(dump)`: fills a `StudentCard`, never throws; anything specific goes into `extras` (give each a stable key and a label string) and unreadable fields become `DecodeWarning`s.
 2. Add it to the profile list in `di/SharedModule.kt`. Detection and the picker pick it up.
 3. Test it with fixtures from real dumps (the app's Raw data section exports JSON), with personal data replaced. Add the extras' labels in both languages (`ExtraLabelsTest` shows the pattern).
 

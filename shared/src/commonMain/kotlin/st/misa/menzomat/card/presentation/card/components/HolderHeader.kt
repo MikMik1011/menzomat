@@ -14,6 +14,13 @@ import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.card.domain.model.StudyLevel
 import st.misa.menzomat.shared.resources.Res
+import st.misa.menzomat.shared.resources.faculty_bg_bio
+import st.misa.menzomat.shared.resources.faculty_bg_ekof
+import st.misa.menzomat.shared.resources.faculty_bg_etf
+import st.misa.menzomat.shared.resources.faculty_bg_fon
+import st.misa.menzomat.shared.resources.faculty_bg_mas
+import st.misa.menzomat.shared.resources.faculty_bg_matf
+import st.misa.menzomat.shared.resources.faculty_bg_viser
 import st.misa.menzomat.shared.resources.faculty_number
 import st.misa.menzomat.shared.resources.faculty_uns_ef
 import st.misa.menzomat.shared.resources.faculty_uns_ff
@@ -21,7 +28,7 @@ import st.misa.menzomat.shared.resources.faculty_uns_ftn
 import st.misa.menzomat.shared.resources.faculty_uns_mf
 import st.misa.menzomat.shared.resources.faculty_uns_pmf
 import st.misa.menzomat.shared.resources.faculty_uns_polj
-import st.misa.menzomat.shared.resources.faculty_vts_ns
+import st.misa.menzomat.shared.resources.faculty_uns_vts
 import st.misa.menzomat.shared.resources.holder_unknown
 import st.misa.menzomat.shared.resources.study_year
 import st.misa.menzomat.shared.resources.study_year_master
@@ -35,7 +42,14 @@ internal fun knownFacultyName(key: String): StringResource? = when (key) {
     "uns-pmf" -> Res.string.faculty_uns_pmf
     "uns-polj" -> Res.string.faculty_uns_polj
     "uns-ef" -> Res.string.faculty_uns_ef
-    "vts-ns" -> Res.string.faculty_vts_ns
+    "uns-vts" -> Res.string.faculty_uns_vts
+    "bg-ekof" -> Res.string.faculty_bg_ekof
+    "bg-etf" -> Res.string.faculty_bg_etf
+    "bg-mas" -> Res.string.faculty_bg_mas
+    "bg-fon" -> Res.string.faculty_bg_fon
+    "bg-matf" -> Res.string.faculty_bg_matf
+    "bg-viser" -> Res.string.faculty_bg_viser
+    "bg-bio" -> Res.string.faculty_bg_bio
     else -> null
 }
 

@@ -1,11 +1,15 @@
-package st.misa.menzomat.card.data.profile.novisad
+package st.misa.menzomat.card.data.profile.studentcenter
 
 import st.misa.menzomat.card.domain.model.DecodeWarning
 import st.misa.menzomat.card.domain.model.ExtraValue
 import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.MealBalance
+import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.StudyLevel
 import st.misa.menzomat.card.domain.model.WarningReason
+import st.misa.menzomat.card.domain.profile.ProfileRegistry
+import st.misa.menzomat.card.domain.profile.ProfileResolver
+import st.misa.menzomat.card.domain.profile.Resolution
 import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.AppDump
 import st.misa.menzomat.core.domain.desfire.CardDump
@@ -13,12 +17,15 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class NoviSadProfileTest {
-    private val profile = NoviSadProfile()
+class StudentCenterProfileTest {
+    private val profile = StudentCenterProfile(StudentCenters.NoviSad)
+    private val belgrade = StudentCenterProfile(StudentCenters.Belgrade)
 
     private fun decode(files: Map<Int, String?> = currentCard, readOn: LocalDate = LocalDate(2026, 10, 13)) =
         profile.decode(cardDump(files, readOn))
@@ -162,7 +169,7 @@ class NoviSadProfileTest {
         assertEquals(Faculty(4, "uns-pmf"), facultyOf("04"))
         assertEquals(Faculty(6, "uns-polj"), facultyOf("06"))
         assertEquals(Faculty(15, "uns-ef"), facultyOf("0F"))
-        assertEquals(Faculty(21, "vts-ns"), facultyOf("15"))
+        assertEquals(Faculty(21, "uns-vts"), facultyOf("15"))
     }
 
     @Test
@@ -237,5 +244,108 @@ class NoviSadProfileTest {
     fun `accepts the application id in either byte order`() {
         assertEquals(100, profile.score(cardDump(currentCard, aid = Aid(0x0D0000))))
         assertNotNull(profile.decode(cardDump(currentCard, aid = Aid(0x0D0000))).holder)
+    }
+
+    @Test
+    fun `a novi sad card scores in full only as novi sad`() {
+        assertEquals(100, profile.score(cardDump(currentCard)))
+        assertEquals(50, belgrade.score(cardDump(currentCard)))
+    }
+
+    @Test
+    fun `a belgrade card scores in full only as belgrade`() {
+        val dump = cardDump(currentCard.withCity(0x01))
+        assertEquals(100, belgrade.score(dump))
+        assertEquals(50, profile.score(dump))
+    }
+
+    @Test
+    fun `a city no center knows scores every center lower`() {
+        val dump = cardDump(currentCard.withCity(0x03))
+        assertEquals(50, profile.score(dump))
+        assertEquals(50, belgrade.score(dump))
+    }
+
+    @Test
+    fun `an unreadable card number file scores every center lower`() {
+        val dump = cardDump(currentCard.with(1 to null))
+        assertEquals(profile.score(dump), belgrade.score(dump))
+        assertTrue(profile.score(dump) in 1..50, "score was ${profile.score(dump)}")
+    }
+
+    @Test
+    fun `detection picks the city written on the card`() {
+        val resolver = ProfileResolver(ProfileRegistry(StudentCenters.all.map(::StudentCenterProfile)))
+        fun detected(files: Map<Int, String?>) =
+            assertIs<Resolution.Resolved>(resolver.resolve(cardDump(files), ProfileSelection.Auto)).profile.id
+        assertEquals("uns", detected(currentCard))
+        assertEquals("bg", detected(currentCard.withCity(0x01)))
+    }
+
+    @Test
+    fun `forcing the other city is not flagged as a card that does not match`() {
+        val resolver = ProfileResolver(ProfileRegistry(StudentCenters.all.map(::StudentCenterProfile)))
+        val result = resolver.resolve(cardDump(currentCard.withCity(0x01)), ProfileSelection.Manual("uns"))
+        assertFalse(assertIs<Resolution.Resolved>(result).isLowConfidence)
+    }
+
+    @Test
+    fun `a belgrade card decodes like a novi sad one under its own name`() {
+        val card = belgrade.decode(cardDump(currentCard.withCity(0x01)))
+        assertEquals("Univerzitet u Beogradu", card.institution?.name)
+        assertEquals("212503034", card.cardNumber)
+        assertEquals(LocalDate(2026, 10, 31), card.validity?.cardValidUntil)
+        assertEquals(MealBalance(1, 0, 0), card.meals)
+        assertEquals(emptyList(), card.warnings)
+    }
+
+    @Test
+    fun `the same faculty id is a different faculty in each city`() {
+        val files = currentCard.with(7 to padded("06 03 06 323039 2f3232", 22))
+        assertEquals(Faculty(6, "uns-polj"), profile.decode(cardDump(files)).institution?.faculty)
+        assertEquals(Faculty(6, "bg-etf"), belgrade.decode(cardDump(files.withCity(0x01))).institution?.faculty)
+    }
+
+    @Test
+    fun `the known belgrade faculties are named by key`() {
+        fun facultyOf(id: String) =
+            belgrade.decode(cardDump(currentCard.withCity(0x01).with(7 to padded("$id 03 06 323039 2f3232", 22)))).institution?.faculty
+        assertEquals(Faculty(5, "bg-ekof"), facultyOf("05"))
+        assertEquals(Faculty(6, "bg-etf"), facultyOf("06"))
+        assertEquals(Faculty(7, "bg-mas"), facultyOf("07"))
+        assertEquals(Faculty(17, "bg-fon"), facultyOf("11"))
+        assertEquals(Faculty(32, "bg-matf"), facultyOf("20"))
+        assertEquals(Faculty(42, "bg-viser"), facultyOf("2A"))
+        assertEquals(Faculty(58, "bg-bio"), facultyOf("3A"))
+    }
+
+    @Test
+    fun `every faculty key starts with the profile id of its center`() {
+        StudentCenters.all.forEach { center ->
+            center.facultyKeys.values.forEach { key ->
+                assertTrue(key.startsWith("${center.profileId}-"), "$key in ${center.profileId}")
+            }
+        }
+    }
+
+    @Test
+    fun `a faculty another city knows has no key here`() {
+        val files = currentCard.withCity(0x01).with(7 to padded("01 03 06 323039 2f3232", 22))
+        assertEquals(Faculty(id = 1, key = null), belgrade.decode(cardDump(files)).institution?.faculty)
+    }
+
+    @Test
+    fun `two different city bytes are a warning and the card still decodes`() {
+        val card = profile.decode(cardDump(currentCard.withCity(0x02, second = 0x01)))
+        assertEquals(listOf(DecodeWarning("0x01", WarningReason.Invalid("02 01"))), card.warnings)
+        assertEquals("212503034", card.cardNumber)
+        assertEquals(LocalDate(2026, 10, 31), card.validity?.cardValidUntil)
+    }
+
+    @Test
+    fun `the first city byte decides the score`() {
+        val dump = cardDump(currentCard.withCity(0x02, second = 0x01))
+        assertEquals(100, profile.score(dump))
+        assertEquals(50, belgrade.score(dump))
     }
 }

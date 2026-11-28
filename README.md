@@ -2,7 +2,7 @@
 
 Read your student canteen card with your phone. Hold the card against the back of an NFC phone and see how many breakfasts, lunches and dinners you have left, your cash balance, your last transaction, when the card was issued and the rest of what is stored on it.
 
-It runs on Android today. It is built with Kotlin Multiplatform and Compose Multiplatform (Material 3 Expressive, in the ISIC brand colors), so an iOS app can follow. Only the **University of Novi Sad** card is supported so far, but the app is built so other universities can be added.
+It runs on Android today. It is built with Kotlin Multiplatform and Compose Multiplatform (Material 3 Expressive, in the ISIC brand colors), so an iOS app can follow. The **Novi Sad** and **Belgrade** student center cards are supported (they share one format; only some faculties have names so far, any other shows its number), and the app is built so other universities can be added.
 
 ## What it shows
 
@@ -47,7 +47,7 @@ Judge scrolling and animation on the benchmark build: debug builds run Compose s
 
 ## Adding a university
 
-A university is one profile class and one line in the dependency setup; the app then detects it and offers it in the profile picker. [CLAUDE.md](CLAUDE.md) has the checklist, the project layout and the conventions.
+Another Serbian city on the same card is one entry in the list of student centers. A different card is one profile class and one line in the dependency setup; the app then detects it and offers it in the profile picker. [CLAUDE.md](CLAUDE.md) has the checklist, the project layout and the conventions.
 
 ## License
 

@@ -1,0 +1,57 @@
+package st.misa.menzomat.card.data.profile.studentcenter
+
+/**
+ * One city's student center. The card is the same everywhere; only these values differ, so each city is
+ * one [StudentCenterProfile] built from one of these.
+ */
+internal class StudentCenter(
+    /** Written in bytes 0 and 5 of file 0x01. */
+    val cityCode: Int,
+    /** The profile id, persisted in settings: never change it once shipped. */
+    val profileId: String,
+    val displayName: String,
+    val shortName: String,
+    /**
+     * Faculty id (first byte of file 0x07) to the key the app words in each language. The ids are per city:
+     * 6 is Agriculture in Novi Sad and Electrical Engineering in Belgrade, so every key starts with [profileId]
+     * and a dash (`bg-etf`). Other ids show as "Faculty N".
+     * Add the name in both string files and in `knownFacultyName` when adding one here.
+     */
+    val facultyKeys: Map<Int, String>,
+)
+
+internal object StudentCenters {
+    val NoviSad = StudentCenter(
+        cityCode = 0x02,
+        profileId = "uns",
+        displayName = "Univerzitet u Novom Sadu",
+        shortName = "UNS",
+        facultyKeys = mapOf(
+            1 to "uns-ftn", // Faculty of Technical Sciences
+            2 to "uns-ff", // Faculty of Philosophy
+            3 to "uns-mf", // Faculty of Medicine
+            4 to "uns-pmf", // Faculty of Sciences
+            6 to "uns-polj", // Faculty of Agriculture
+            15 to "uns-ef", // Faculty of Economics, Novi Sad
+            21 to "uns-vts", // Higher Education Technical School of Professional Studies, Novi Sad (not part of the university)
+        ),
+    )
+
+    val Belgrade = StudentCenter(
+        cityCode = 0x01,
+        profileId = "bg",
+        displayName = "Univerzitet u Beogradu",
+        shortName = "UB",
+        facultyKeys = mapOf(
+            5 to "bg-ekof", // Faculty of Economics and Business
+            6 to "bg-etf", // School of Electrical Engineering
+            7 to "bg-mas", // Faculty of Mechanical Engineering
+            17 to "bg-fon", // Faculty of Organizational Sciences
+            32 to "bg-matf", // Faculty of Mathematics
+            42 to "bg-viser", // VIŠER, a department of the Academy of Technical and Art Applied Studies (not part of the university)
+            58 to "bg-bio", // Faculty of Biology
+        ),
+    )
+
+    val all = listOf(NoviSad, Belgrade)
+}

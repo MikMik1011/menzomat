@@ -1,4 +1,4 @@
-package st.misa.menzomat.card.data.profile.novisad
+package st.misa.menzomat.card.data.profile.studentcenter
 
 import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.AppDump
@@ -61,6 +61,13 @@ fun cardDump(
 }
 
 fun Map<Int, String?>.with(vararg changes: Pair<Int, String?>): Map<Int, String?> = this + changes
+
+/** The same card with [first] in byte 0 of file 0x01 and [second] in byte 5, the two places the city code is written. */
+fun Map<Int, String?>.withCity(first: Int, second: Int = first): Map<Int, String?> {
+    val file = getValue(1)!!
+    fun byte(value: Int) = value.toString(16).padStart(2, '0')
+    return with(1 to byte(first) + file.substring(2, 10) + byte(second) + file.substring(12))
+}
 
 /** The counter file refusing to be read, as it would on a card configured differently. */
 val cardWithUnreadableCounter: Map<Int, String?> = currentCard.with(3 to null)

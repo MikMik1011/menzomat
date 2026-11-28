@@ -15,7 +15,8 @@ import org.koin.dsl.module
 import st.misa.menzomat.card.data.DefaultCardRepository
 import st.misa.menzomat.card.data.local.LastDumpStore
 import st.misa.menzomat.card.data.preferences.DataStoreSettingsRepository
-import st.misa.menzomat.card.data.profile.novisad.NoviSadProfile
+import st.misa.menzomat.card.data.profile.studentcenter.StudentCenterProfile
+import st.misa.menzomat.card.data.profile.studentcenter.StudentCenters
 import st.misa.menzomat.card.domain.profile.CardProfile
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.profile.ProfileResolver
@@ -50,7 +51,7 @@ val sharedModule = module {
     single<CardRepository> { DefaultCardRepository(get(), get(), get(IO)) }
 
     // Every supported university is one line here; detection and the profile picker pick it up from the list.
-    single<List<CardProfile>> { listOf(NoviSadProfile()) }
+    single<List<CardProfile>> { StudentCenters.all.map(::StudentCenterProfile) }
     single { ProfileRegistry(get<List<CardProfile>>()) }
     single { ProfileResolver(get()) }
 
