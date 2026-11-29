@@ -1,3 +1,5 @@
-Reads Belgrade student center cards.
-Novi Sad: names for the faculties of Medicine and Economics and the Higher Education Technical School.
-Content stays clear of display cutouts.
+Thanks, everyone, for the huge interest in Menzomat! In just 3 days, 200 people signed up to test the app!
+
+- A profile for reading Belgrade Student Center cards.
+- Novi Sad: names for the Faculty of Medicine, the Faculty of Economics and the Higher Education Technical School of Professional Studies.
+- Content no longer hides behind the display cutout.

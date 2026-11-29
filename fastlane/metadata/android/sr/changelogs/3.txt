@@ -1,3 +1,5 @@
-Čita i kartice Studentskog centra Beograd.
-Novi Sad: nazivi Medicinskog i Ekonomskog fakulteta i Visoke tehničke škole strukovnih studija.
-Sadržaj se više ne skriva iza isečka ekrana.
+Hvala svima na ogromnom interesovanju za Menzomat! Za samo 3 dana se 200 osoba prijavilo da testira aplikaciju!
+
+- Profil za čitanje kartica Studentskog centra Beograd.
+- Novi Sad: nazivi Medicinskog i Ekonomskog fakulteta i Visoke tehničke škole strukovnih studija.
+- Sadržaj se više ne skriva iza isečka ekrana.
