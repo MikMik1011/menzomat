@@ -49,6 +49,18 @@ Judge scrolling and animation on the benchmark build: debug builds run Compose s
 
 Another Serbian city on the same card is one entry in the list of student centers. A different card is one profile class and one line in the dependency setup; the app then detects it and offers it in the profile picker. [CLAUDE.md](CLAUDE.md) has the checklist, the project layout and the conventions.
 
+## Download
+
+Signed APKs are on the [releases page](https://github.com/MikMik1011/menzomat/releases). Each release is built by GitHub Actions from its tag and signed with the same key, outside GitHub. The SHA-256 fingerprint of its certificate:
+
+```
+CB:EA:01:C8:4D:14:BB:EF:C9:69:BD:39:FB:75:B5:FF:AA:D5:9D:88:17:FB:EB:C5:EC:08:EB:EB:9E:AE:2C:0D
+```
+
+## Credits
+
+The release workflow is based on the one in [FreeAir Radio](https://github.com/matijakljajic/freeair-radio) by Matija Kljajić.
+
 ## License
 
 [GNU AGPL-3.0](LICENSE)

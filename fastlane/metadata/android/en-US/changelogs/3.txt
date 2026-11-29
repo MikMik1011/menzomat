@@ -1,0 +1,3 @@
+Reads Belgrade student center cards.
+Novi Sad: names for the faculties of Medicine and Economics and the Higher Education Technical School.
+Content stays clear of display cutouts.

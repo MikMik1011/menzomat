@@ -16,13 +16,22 @@ Gradle needs JDK 17 (set `JAVA_HOME` if it is not the default).
 | Install, debug | `./gradlew :androidApp:installDebug` |
 | Install, release-like (for judging smoothness) | `./gradlew :androidApp:installBenchmark` |
 | Install the mock build (replays dumps, next to the real app) | `./gradlew :androidApp:installMock` |
-| Signed APK to share | `./gradlew :androidApp:assembleRelease`, output `androidApp/build/outputs/apk/release/menzomat-<versionName>-release.apk` |
+| Release (see Releases) | `gh workflow run android-release.yml -f version=<version>`, then `tools/sign-release.sh <version> <keystore>` |
+| Signed APK, local only | `./gradlew :androidApp:assembleRelease` with `keystore.properties`, output `androidApp/build/outputs/apk/release/menzomat-<versionName>-release.apk` |
 
 Before saying a change is done: unit tests pass, the UI tests compile, and for UI work look at it on the phone.
 
-## Alpha builds
+## Releases
 
-Bump `versionCode` (every build) and `versionName` (new for every shared build: `0.1.0-alpha`, `0.1.1-alpha` for a fix, `0.2.0-alpha` for a big change, `-beta` as the stage changes; `1.0.0` is the full release, once every university and faculty is tested and everything is reviewed; shown in Settings) in `androidApp/build.gradle.kts`, then run the release task above. It signs with the keystore named in `keystore.properties` (gitignored; copy `keystore.properties.example`) and leaves the APK unsigned when that file is missing. The keystore lives outside the repo and must never be lost: an update installs only over the same key. Keep `androidApp/build/outputs/mapping/release/mapping.txt` of every shared build, since the release is minified and its crash traces are unreadable without it. A release-signed APK cannot replace a debug- or benchmark-signed install of the same app id; uninstalling first wipes the stored last dump.
+Versions: `0.1.0-alpha`, `0.1.1-alpha` for a fix, `0.2.0-alpha` for a big change, `-beta` as the stage changes; `1.0.0` is the full release, once every university and faculty is tested and everything is reviewed. `versionName` is shown in Settings. A shared build is always a release made by `.github/workflows/android-release.yml`, never one built by hand:
+
+1. Write the release notes for the next `versionCode` (the current one + 1) in every locale folder of `fastlane/metadata/android/`, as `<locale>/changelogs/<versionCode>.txt`, at most 500 characters. Google Play and F-Droid show them, and the English one heads the GitHub release. Commit and push.
+2. `gh workflow run android-release.yml -f version=0.2.0-alpha`. Its first job (read-only) checks the version and the notes, bumps `versionCode` and `versionName` in `androidApp/build.gradle.kts`, runs the checks and builds the release APK unsigned. Its second job (no build code) attests the APK and the gzipped mapping file, pushes `chore(release): <version>` as github-actions[bot] with the tag `v<version>`, and leaves a draft release with both files.
+3. `git pull`, then `tools/sign-release.sh <version> <keystore>`. It checks the attestation, signs with `apksigner` (which asks for the password), checks the certificate and publishes. Published releases are immutable.
+
+The signing key never goes to GitHub: it lives outside the repo and must never be lost, since an update installs only over the same key (certificate SHA-256 `cbea01c8…2c0d`, in the script and the README). The published APK is the CI build plus the signature and nothing else, so F-Droid can copy the signature onto its own build: never rebuild or realign it locally, and keep the script's `apksigner` options (no v1 files, alignment preserved). `keystore.properties` (gitignored; copy `keystore.properties.example`) only signs a local `assembleRelease`. The mapping file is on every release, since the release is minified and its crash traces are unreadable without it. A release-signed APK cannot replace a debug- or benchmark-signed install of the same app id; uninstalling first wipes the stored last dump.
+
+The release workflow started as Matija Kljajić's in FreeAir Radio (GPL-3.0): keep the credit at its top and in the README. Actions are pinned to commit SHAs with the version in a comment.
 
 ## Working environment
 
@@ -55,6 +64,9 @@ shared/                              KMP library: nearly everything
   src/commonTest/                    unit tests; fakes in fake/
   src/androidHostTest/               JVM-only tests
 androidApp/                          MainActivity, MenzomatApplication (starts Koin), manifest; src/androidTest has the UI tests
+.github/workflows/                   android-release.yml (the release)
+fastlane/metadata/android/           per locale: changelogs/<versionCode>.txt, the release notes
+tools/                               sign-release.sh (signs and publishes a release), read_dump.py (shows a dump as hex)
 ```
 
 Dependencies point inwards: `presentation → domain ← data`; anything may use `core` and `ui`. `domain` and `core/domain` never import `data` or `presentation`. Keep implementation classes `internal` (concrete profiles, repositories); only interfaces and screens are public.
