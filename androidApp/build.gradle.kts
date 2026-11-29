@@ -10,7 +10,7 @@ kotlin {
 }
 
 val keystoreProperties: Properties? = providers
-    .fileContents(rootProject.layout.projectDirectory.file("keystore.properties"))
+    .fileContents(rootProject.layout.projectDirectory.file("keys/keystore.properties"))
     .asText
     .orNull
     ?.let { text -> Properties().apply { load(text.reader()) } }

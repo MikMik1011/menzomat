@@ -17,7 +17,7 @@ Gradle needs JDK 17 (set `JAVA_HOME` if it is not the default).
 | Install, release-like (for judging smoothness) | `./gradlew :androidApp:installBenchmark` |
 | Install the mock build (replays dumps, next to the real app) | `./gradlew :androidApp:installMock` |
 | Release (see Releases) | `gh workflow run android-release.yml -f version=<version>`, then `tools/sign-release.sh <version> <keystore>` |
-| Signed APK, local only | `./gradlew :androidApp:assembleRelease` with `keystore.properties`, output `androidApp/build/outputs/apk/release/menzomat-<versionName>-release.apk` |
+| Signed APK, local only | `./gradlew :androidApp:assembleRelease` with `keys/keystore.properties`, output `androidApp/build/outputs/apk/release/menzomat-<versionName>-release.apk` |
 
 Before saying a change is done: unit tests pass, the UI tests compile, and for UI work look at it on the phone. `.github/workflows/ci.yml` runs the unit tests, the commonMain check and the UI-test and mock builds on every push to main and every pull request.
 
@@ -29,7 +29,7 @@ Versions: `0.1.0-alpha`, `0.1.1-alpha` for a fix, `0.2.0-alpha` for a big change
 2. `gh workflow run android-release.yml -f version=0.2.0-alpha`. Its first job (read-only) checks the version and the notes, bumps `versionCode` and `versionName` in `androidApp/build.gradle.kts`, runs the checks and builds the release APK unsigned. Its second job (no build code) attests the APK and the gzipped mapping file, pushes `chore(release): <version>` as github-actions[bot] with the tag `v<version>`, and leaves a draft release with both files.
 3. `git pull`, then `tools/sign-release.sh <version> <keystore>`. It checks the attestation, signs with `apksigner` (which asks for the password), checks the certificate and publishes. Published releases are immutable.
 
-The signing key never goes to GitHub: it lives outside the repo and must never be lost, since an update installs only over the same key (certificate SHA-256 `cbea01c8…2c0d`, in the script and the README). The published APK is the CI build plus the signature and nothing else, so F-Droid can copy the signature onto its own build: never rebuild or realign it locally, and keep the script's `apksigner` options (no v1 files, alignment preserved). `keystore.properties` (gitignored; copy `keystore.properties.example`) only signs a local `assembleRelease`. The mapping file is on every release, since the release is minified and its crash traces are unreadable without it. A release-signed APK cannot replace a debug- or benchmark-signed install of the same app id; uninstalling first wipes the stored last dump.
+The signing key never goes to GitHub: it lives outside the repo and must never be lost, since an update installs only over the same key (certificate SHA-256 `cbea01c8…2c0d`, in the script and the README). The published APK is the CI build plus the signature and nothing else, so F-Droid can copy the signature onto its own build: never rebuild or realign it locally, and keep the script's `apksigner` options (no v1 files, alignment preserved). `keys/keystore.properties` (copy `keystore.properties.example`) only signs a local `assembleRelease`. Google Play signs what it installs with this same release key (Play App Signing); uploads to Play are signed with a separate upload key, `keys/menzomat-upload.jks` (alias `upload`, accepted by Play from 1 December 2026), which is the only key CI may ever get. `keys/` is gitignored, so `git clean -x` deletes it and git keeps no copy: back it up. The mapping file is on every release, since the release is minified and its crash traces are unreadable without it. A release-signed APK cannot replace a debug- or benchmark-signed install of the same app id; uninstalling first wipes the stored last dump.
 
 The release workflow started as Matija Kljajić's in FreeAir Radio (GPL-3.0): keep the credit at its top and in the README. Actions are pinned to commit SHAs with the version in a comment.
 
@@ -67,6 +67,7 @@ androidApp/                          MainActivity, MenzomatApplication (starts K
 .github/workflows/                   android-release.yml (the release), ci.yml (checks on every push and pull request)
 fastlane/metadata/android/           per locale: changelogs/<versionCode>.txt, the release notes
 tools/                               sign-release.sh (signs and publishes a release), read_dump.py (shows a dump as hex)
+keys/                                gitignored: keystore.properties and the Google Play upload key
 ```
 
 Dependencies point inwards: `presentation → domain ← data`; anything may use `core` and `ui`. `domain` and `core/domain` never import `data` or `presentation`. Keep implementation classes `internal` (concrete profiles, repositories); only interfaces and screens are public.

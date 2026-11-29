@@ -118,7 +118,7 @@ jobs:
         with:
           cache-provider: basic
 
-      # There is no keystore.properties here, so the release APK comes out unsigned.
+      # There is no keys/keystore.properties here, so the release APK comes out unsigned.
       - name: Run the checks and build the release APK
         run: >
           ./gradlew
