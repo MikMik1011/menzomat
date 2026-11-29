@@ -3,8 +3,9 @@
 #
 # Run it from main with the new version:
 #   gh workflow run android-release.yml -f version=0.2.0-alpha
-# It bumps the version, runs the checks, builds the release APK unsigned, pushes the release
-# commit and tag, and leaves a draft release. tools/sign-release.sh signs and publishes it.
+# It bumps the version, runs the checks, builds the release APK and the Google Play bundle
+# unsigned, pushes the release commit and tag, and leaves a draft release.
+# tools/sign-release.sh signs both, publishes the APK and keeps the bundle for Google Play.
 #
 # Gradle runs in the first job, which can only read the repository. The second job, which can
 # push and attest, runs no build code.
@@ -118,8 +119,8 @@ jobs:
         with:
           cache-provider: basic
 
-      # There is no keys/keystore.properties here, so the release APK comes out unsigned.
-      - name: Run the checks and build the release APK
+      # There is no keys/keystore.properties here, so the APK and the bundle come out unsigned.
+      - name: Run the checks and build the release APK and bundle
         run: >
           ./gradlew
           :shared:testAndroidHostTest
@@ -127,6 +128,7 @@ jobs:
           :androidApp:assembleDebugAndroidTest
           :androidApp:assembleMock
           :androidApp:assembleRelease
+          :androidApp:bundleRelease
 
       - name: Collect the release files
         env:
@@ -135,6 +137,7 @@ jobs:
           set -euo pipefail
           mkdir release
           cp "androidApp/build/outputs/apk/release/menzomat-$VERSION-release.apk" "release/menzomat-$VERSION-unsigned.apk"
+          cp androidApp/build/outputs/bundle/release/androidApp-release.aab "release/menzomat-$VERSION-unsigned.aab"
           gzip -9 -n -c androidApp/build/outputs/mapping/release/mapping.txt > "release/menzomat-$VERSION-mapping.txt.gz"
           cp androidApp/build.gradle.kts release/build.gradle.kts
           sha256sum release/* | tee -a "$GITHUB_STEP_SUMMARY"
@@ -172,11 +175,12 @@ jobs:
           name: release
           path: release
 
-      - name: Attest the APK and the mapping file
+      - name: Attest the APK, the bundle and the mapping file
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             release/menzomat-${{ inputs.version }}-unsigned.apk
+            release/menzomat-${{ inputs.version }}-unsigned.aab
             release/menzomat-${{ inputs.version }}-mapping.txt.gz
 
       - name: Push the release commit and tag
@@ -208,5 +212,6 @@ jobs:
             --notes "$(cat "fastlane/metadata/android/en-US/changelogs/$VERSION_CODE.txt")" \
             --generate-notes \
             "release/menzomat-$VERSION-unsigned.apk" \
+            "release/menzomat-$VERSION-unsigned.aab" \
             "release/menzomat-$VERSION-mapping.txt.gz"
           echo "Sign and publish it with: tools/sign-release.sh $VERSION <keystore>" >> "$GITHUB_STEP_SUMMARY"
