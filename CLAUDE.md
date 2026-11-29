@@ -19,7 +19,7 @@ Gradle needs JDK 17 (set `JAVA_HOME` if it is not the default).
 | Release (see Releases) | `gh workflow run android-release.yml -f version=<version>`, then `tools/sign-release.sh <version> <keystore>` |
 | Signed APK, local only | `./gradlew :androidApp:assembleRelease` with `keystore.properties`, output `androidApp/build/outputs/apk/release/menzomat-<versionName>-release.apk` |
 
-Before saying a change is done: unit tests pass, the UI tests compile, and for UI work look at it on the phone.
+Before saying a change is done: unit tests pass, the UI tests compile, and for UI work look at it on the phone. `.github/workflows/ci.yml` runs the unit tests, the commonMain check and the UI-test and mock builds on every push to main and every pull request.
 
 ## Releases
 
@@ -64,7 +64,7 @@ shared/                              KMP library: nearly everything
   src/commonTest/                    unit tests; fakes in fake/
   src/androidHostTest/               JVM-only tests
 androidApp/                          MainActivity, MenzomatApplication (starts Koin), manifest; src/androidTest has the UI tests
-.github/workflows/                   android-release.yml (the release)
+.github/workflows/                   android-release.yml (the release), ci.yml (checks on every push and pull request)
 fastlane/metadata/android/           per locale: changelogs/<versionCode>.txt, the release notes
 tools/                               sign-release.sh (signs and publishes a release), read_dump.py (shows a dump as hex)
 ```
