@@ -70,6 +70,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // F-Droid and IzzyOnDroid reject APKs whose signing block carries this Google-encrypted
+    // dependency list. The app bundle uploaded to Google Play keeps it.
+    dependenciesInfo {
+        includeInApk = false
+    }
 }
 
 androidComponents {
