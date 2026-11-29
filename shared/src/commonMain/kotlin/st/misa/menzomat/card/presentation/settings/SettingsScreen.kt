@@ -71,9 +71,11 @@ import st.misa.menzomat.shared.resources.settings_title
 import st.misa.menzomat.ui.components.ChoiceRow
 import st.misa.menzomat.ui.components.InfoRow
 import st.misa.menzomat.ui.components.SectionHeader
+import st.misa.menzomat.ui.theme.ScreenInsets
 import st.misa.menzomat.ui.theme.contentMaxWidth
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.theme.withoutBottom
 
 @Composable
 fun SettingsRoute(
@@ -121,10 +123,12 @@ fun SettingsScreen(
     val colors = MaterialTheme.colorScheme
     Scaffold(
         modifier = modifier,
+        contentWindowInsets = ScreenInsets.scaffold,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.settings_title)) },
+                windowInsets = ScreenInsets.topBar,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.settings_back))
@@ -138,13 +142,13 @@ fun SettingsScreen(
             )
         },
     ) { innerPadding ->
-        Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().padding(innerPadding.withoutBottom()), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier
                     .contentMaxWidth()
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(vertical = MaterialTheme.spacing.medium),
+                    .padding(top = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.medium + innerPadding.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             ) {
                 ProfileSection(state, actions)

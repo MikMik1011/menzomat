@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.window.core.layout.WindowSizeClass
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.NfcStatus
@@ -47,8 +48,10 @@ import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.action_delete_data
 import st.misa.menzomat.shared.resources.action_settings
 import st.misa.menzomat.shared.resources.card_title
+import st.misa.menzomat.ui.theme.ScreenInsets
 import st.misa.menzomat.ui.theme.contentMaxWidth
 import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.theme.withoutBottom
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,9 +70,11 @@ fun CardScreen(
 
     Scaffold(
         modifier = modifier,
+        contentWindowInsets = ScreenInsets.scaffold,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.card_title)) },
+                windowInsets = ScreenInsets.topBar,
                 actions = {
                     if (state.content != CardContent.Empty) {
                         IconButton(onClick = { confirmDelete = true }) {
@@ -90,11 +95,15 @@ fun CardScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Box(
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            modifier = Modifier.fillMaxSize().padding(innerPadding.withoutBottom()),
             contentAlignment = Alignment.TopCenter,
         ) {
             if (state.isLoaded) {
-                Body(state, actions, isWide, onPickProfile = { pickerOpen = true })
+                Body(
+                    state, actions, isWide,
+                    bottomInset = innerPadding.calculateBottomPadding(),
+                    onPickProfile = { pickerOpen = true },
+                )
             }
         }
     }
@@ -138,6 +147,7 @@ private fun Body(
     state: CardUiState,
     actions: CardActions,
     isWide: Boolean,
+    bottomInset: Dp,
     onPickProfile: () -> Unit,
 ) {
     val spacing = MaterialTheme.spacing
@@ -149,7 +159,8 @@ private fun Body(
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
         Column(
-            modifier = Modifier.contentMaxWidth().fillMaxWidth().padding(spacing.medium),
+            modifier = Modifier.contentMaxWidth().fillMaxWidth()
+                .padding(start = spacing.medium, top = spacing.medium, end = spacing.medium, bottom = spacing.medium + bottomInset),
             verticalArrangement = Arrangement.spacedBy(spacing.medium),
         ) {
             state.error?.let { ErrorCard(it, actions::onDismissError) }
