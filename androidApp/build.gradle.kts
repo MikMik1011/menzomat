@@ -49,6 +49,11 @@ android {
                 "proguard-rules.pro",
             )
             signingConfig = signingConfigs.findByName("release")
+            // The bundle holds native libraries from AndroidX; with their symbol tables inside it,
+            // Play Console can name functions in native crashes. Only the bundle changes, not the APK.
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
         }
         // Debug builds run Compose several times slower, so judge scrolling and animation on this one:
         // a release build signed with the debug key. `./gradlew :androidApp:installBenchmark`
