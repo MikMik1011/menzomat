@@ -313,6 +313,7 @@ class StudentCenterProfileTest {
         assertEquals(Faculty(5, "bg-ekof"), facultyOf("05"))
         assertEquals(Faculty(6, "bg-etf"), facultyOf("06"))
         assertEquals(Faculty(7, "bg-mas"), facultyOf("07"))
+        assertEquals(Faculty(12, "bg-sf"), facultyOf("0C"))
         assertEquals(Faculty(17, "bg-fon"), facultyOf("11"))
         assertEquals(Faculty(32, "bg-matf"), facultyOf("20"))
         assertEquals(Faculty(42, "bg-viser"), facultyOf("2A"))

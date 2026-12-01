@@ -19,6 +19,7 @@ import st.misa.menzomat.shared.resources.faculty_bg_ekof
 import st.misa.menzomat.shared.resources.faculty_bg_etf
 import st.misa.menzomat.shared.resources.faculty_bg_fon
 import st.misa.menzomat.shared.resources.faculty_bg_mas
+import st.misa.menzomat.shared.resources.faculty_bg_sf
 import st.misa.menzomat.shared.resources.faculty_bg_matf
 import st.misa.menzomat.shared.resources.faculty_bg_viser
 import st.misa.menzomat.shared.resources.faculty_ns_ef
@@ -46,6 +47,7 @@ internal fun knownFacultyName(key: String): StringResource? = when (key) {
     "bg-ekof" -> Res.string.faculty_bg_ekof
     "bg-etf" -> Res.string.faculty_bg_etf
     "bg-mas" -> Res.string.faculty_bg_mas
+    "bg-sf" -> Res.string.faculty_bg_sf
     "bg-fon" -> Res.string.faculty_bg_fon
     "bg-matf" -> Res.string.faculty_bg_matf
     "bg-viser" -> Res.string.faculty_bg_viser

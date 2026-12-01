@@ -46,6 +46,7 @@ internal object StudentCenters {
             5 to "bg-ekof", // Faculty of Economics and Business
             6 to "bg-etf", // School of Electrical Engineering
             7 to "bg-mas", // Faculty of Mechanical Engineering
+            12 to "bg-sf", // Faculty of Transport and Traffic Engineering
             17 to "bg-fon", // Faculty of Organizational Sciences
             32 to "bg-matf", // Faculty of Mathematics
             42 to "bg-viser", // VIŠER, a department of the Academy of Technical and Art Applied Studies (not part of the university)
