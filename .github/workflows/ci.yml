@@ -1,9 +1,22 @@
 name: CI
 
+# Nothing here reads the ignored paths, so a change to only them cannot break the build.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - docs/**
+      - fastlane/**
+      - LICENSE
+      - .github/FUNDING.yml
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - docs/**
+      - fastlane/**
+      - LICENSE
+      - .github/FUNDING.yml
 
 permissions:
   contents: read
@@ -27,9 +40,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # The cache is kept by the steps below, not by setup-gradle: its basic provider has no
+      # restore keys, so any change to a Gradle file (a new dependency, the release version bump)
+      # started from an empty cache. Here a new key falls back to the latest entry.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-provider: basic
+          cache-disabled: true
+
+      - name: Restore the Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle/*.versions.toml') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       - name: Unit tests, common code check, UI test and mock builds
         run: >
@@ -38,6 +64,21 @@ jobs:
           :shared:compileCommonMainKotlinMetadata
           :androidApp:assembleDebugAndroidTest
           :androidApp:assembleMock
+
+      # Only main writes the cache, and only after a green build, so pull requests cannot push
+      # older entries out of the repository's cache quota.
+      - name: Stop Gradle before saving its cache
+        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        run: ./gradlew --stop
+
+      - name: Save the Gradle cache
+        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Keep the test reports
         if: failure()
