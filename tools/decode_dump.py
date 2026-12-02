@@ -1,0 +1,395 @@
+#!/usr/bin/env python3
+"""Decodes a Menzomat JSON dump and shows what the app would show: meals, balance, dates, expiry.
+
+    decode_dump.py menzomat-2026-10-13-2144.json
+    cat dump.json | decode_dump.py
+    decode_dump.py --today 2026-10-20 --profile ns dump.json
+
+A port of StudentCenterProfile (shared/src/commonMain/.../card/data/profile/studentcenter/), in English.
+When the profile changes, change this too. The holder's national id is never decoded, as in the app.
+"""
+import argparse
+import json
+import sys
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+
+try:
+    from zoneinfo import ZoneInfo
+
+    CARD_ZONE = ZoneInfo("Europe/Belgrade")
+except Exception:  # no tz database (some Windows installs): fixed offset, good enough for a date
+    CARD_ZONE = timezone(timedelta(hours=1))
+
+APPLICATION_IDS = (0x00000D, 0x0D0000)
+
+# File ids.
+HOLDER, CARD_NUMBER, BALANCE, COUNTER, LAST_TRANSACTION, DATES, STUDY, CASH, MEDICAL_CHECK = 0, 1, 2, 3, 4, 6, 7, 8, 9
+EXPECTED_SIZES = {0x00: 256, 0x01: 15, 0x02: 11, 0x04: 6, 0x05: 6, 0x06: 24, 0x07: 22, 0x08: 6, 0x09: 128, 0x0A: 7}
+FIRST_MASTER_YEAR = 10
+BASE_SCORE, PER_FILE_SCORE = 45, 5
+EXPIRES_SOON_DAYS = 30
+
+MONTHS = ["January", "February", "March", "April", "May", "June",
+          "July", "August", "September", "October", "November", "December"]
+
+
+@dataclass
+class Center:
+    city_code: int
+    profile_id: str
+    name: str
+    faculties: dict  # faculty id -> English name
+
+
+# Sorted by name, like ProfileRegistry: a tie in score goes to the first.
+CENTERS = [
+    Center(0x01, "bg", "Beograd", {
+        5: "Faculty of Economics and Business",
+        6: "School of Electrical Engineering",
+        7: "Faculty of Mechanical Engineering",
+        12: "Faculty of Transport and Traffic Engineering",
+        17: "Faculty of Organizational Sciences",
+        32: "Faculty of Mathematics",
+        42: "School of Electrical and Computer Engineering of Applied Studies",
+        58: "Faculty of Biology",
+    }),
+    Center(0x02, "ns", "Novi Sad", {
+        1: "Faculty of Technical Sciences",
+        2: "Faculty of Philosophy",
+        3: "Faculty of Medicine",
+        4: "Faculty of Sciences",
+        6: "Faculty of Agriculture",
+        8: "Faculty of Technology",
+        15: "Faculty of Economics",
+        21: "Higher Education Technical School of Professional Studies",
+    }),
+]
+
+
+class DecodeError(Exception):
+    """A file ended before its field did."""
+
+
+class Cursor:
+    def __init__(self, data):
+        self.data, self.pos = data, 0
+
+    @property
+    def remaining(self):
+        return len(self.data) - self.pos
+
+    def bytes(self, count):
+        if self.remaining < count:
+            raise DecodeError(f"expected {count} bytes at offset {self.pos}, {self.remaining} left")
+        chunk = self.data[self.pos:self.pos + count]
+        self.pos += count
+        return chunk
+
+    def u8(self):
+        return self.bytes(1)[0]
+
+    def skip(self, count):
+        self.bytes(count)
+
+    def text(self):
+        """One length byte, then that many bytes: UTF-8, or Windows-1250 from older terminals."""
+        raw = self.bytes(self.u8())
+        try:
+            return raw.decode("utf-8")
+        except UnicodeDecodeError:
+            return raw.decode("cp1250", errors="replace")
+
+
+def make_date(day, month, year, zero_based=False):
+    try:
+        return date(2000 + year, month + (1 if zero_based else 0), day)
+    except ValueError:
+        return None
+
+
+def read_date(cursor):
+    """DD MM YY, one-based month; all zero and 01 01 00 mean "not set"."""
+    day, month, year = cursor.u8(), cursor.u8(), cursor.u8()
+    if (day, month, year) in ((0, 0, 0), (1, 1, 0)):
+        return None
+    return make_date(day, month, year)
+
+
+def read_meals(cursor):
+    return {"breakfast": cursor.u8(), "lunch": cursor.u8(), "dinner": cursor.u8()}
+
+
+def resolve_transaction_date(day, month, year, balance_month, today):
+    """Old terminals wrote the month zero based, new ones one based; the balance record (always one based) settles it."""
+    one, zero = make_date(day, month, year), make_date(day, month, year, zero_based=True)
+    prefer_zero = balance_month is not None and month == balance_month - 1
+    ordered = [zero, one] if prefer_zero else [one, zero]
+    return next((d for d in ordered if d and d <= today), next((d for d in ordered if d), None))
+
+
+def resolve_card_date(raw, validated_until):
+    day, month, year = raw
+    one, zero = make_date(day, month, year), make_date(day, month, year, zero_based=True)
+    if validated_until and one == validated_until:
+        return one
+    if validated_until and zero == validated_until:
+        return zero
+    return one or zero
+
+
+def find_application(dump):
+    for aid in APPLICATION_IDS:
+        for app in dump["apps"]:
+            if app["aid"] == aid:
+                return {f["id"]: f for f in app.get("files", [])}
+    return None
+
+
+def file_data(files, file_id):
+    hex_data = (files.get(file_id) or {}).get("dataHex")
+    return None if hex_data is None else bytes.fromhex(hex_data)
+
+
+def city_code(files):
+    data = file_data(files, CARD_NUMBER)
+    return data[0] if data else None
+
+
+def byte_size(files, file_id):
+    """The size the card reported, else the length of what was read."""
+    file = files.get(file_id) or {}
+    if file.get("size") is not None:
+        return file["size"]
+    data = file_data(files, file_id)
+    return None if data is None else len(data)
+
+
+def score(files, center):
+    sized = sum(1 for file_id, size in EXPECTED_SIZES.items() if byte_size(files, file_id) == size)
+    counter = 1 if (files.get(COUNTER) or {}).get("type") == "Value" else 0
+    layout = BASE_SCORE + (sized + counter) * PER_FILE_SCORE
+    return layout if city_code(files) == center.city_code else layout // 2
+
+
+def decode(files, center, read_on):
+    """Returns a dict shaped like StudentCard. Never raises; trouble goes into `warnings`."""
+    warnings = []
+
+    def read(file_id, block):
+        label = f"0x{file_id:02X}"
+        file = files.get(file_id)
+        data = file_data(files, file_id)
+        if data is None:
+            error = (file or {}).get("error")
+            warnings.append((label, f"could not be read: {error}" if error else "file not found"))
+            return None
+        try:
+            return block(Cursor(data), label)
+        except DecodeError:
+            warnings.append((label, "data too short"))
+            return None
+
+    def holder(c, _):
+        return c.text(), c.text()
+
+    def card_file(c, label):
+        city = c.u8()
+        c.skip(1)
+        raw_date = (c.u8(), c.u8(), c.u8())
+        city_again = c.u8()
+        if city_again != city:
+            warnings.append((label, f"invalid value: {city:02X} {city_again:02X}"))
+        number = "".join(chr(b) for b in iter_until_zero(c.bytes(c.remaining)))
+        return raw_date, number
+
+    def balances(c, label):
+        year, month = c.u8(), c.u8()
+        year_month = (2000 + year, month) if 1 <= month <= 12 else None
+        if year_month is None:
+            warnings.append((label, f"invalid value: {month}/{year}"))
+        return {"month": month, "year_month": year_month,
+                "now": read_meals(c), "left_to_buy": read_meals(c), "next_month": read_meals(c)}
+
+    bal = read(BALANCE, balances)
+
+    def transaction(c, label):
+        day, month, year = c.u8(), c.u8(), c.u8()
+        meals = read_meals(c)
+        when = resolve_transaction_date(day, month, year, bal["month"] if bal else None, read_on)
+        if when is None:
+            warnings.append((label, f"invalid value: {day}.{month}.{year}"))
+        return when, meals
+
+    def dates(c, _):
+        issued = read_date(c)
+        c.skip(4)
+        return issued, read_date(c)
+
+    def study(c, _):
+        return c.u8(), c.u8(), c.text()
+
+    def medical(c, _):
+        when = read_date(c)
+        return when if c.u8() == 1 else None
+
+    name = read(HOLDER, holder)
+    card = read(CARD_NUMBER, card_file)
+    last = read(LAST_TRANSACTION, transaction)
+    validity_file = read(DATES, dates)
+    student = read(STUDY, study)
+    cash = read(CASH, lambda c, _: int.from_bytes(c.bytes(3), "big"))
+    medical_check = read(MEDICAL_CHECK, medical)
+
+    validated_until = validity_file[1] if validity_file else None
+    validity = None
+    if validity_file or card:
+        card_valid_until = resolve_card_date(card[0], validated_until) if card else None
+        validity = {"issued_on": validity_file[0] if validity_file else None,
+                    "card_valid_until": card_valid_until, "validated_until": validated_until,
+                    "expires_on": max((d for d in (card_valid_until, validated_until) if d), default=None)}
+
+    extras = []
+    if file_data(files, MEDICAL_CHECK) is not None:
+        extras.append(("Last medical check-up", fmt_date(medical_check) if medical_check else "Not done"))
+    counter = file_data(files, COUNTER)
+    if counter is not None and len(counter) >= 4:
+        extras.append(("Transaction counter", str(int.from_bytes(counter[:4], "little"))))
+
+    # File 0x07 holds the year from before the yearly renewal; the validated-until date only exists once renewed.
+    stored_year = student[1] + (1 if validated_until else 0) if student else None
+    is_master = stored_year is not None and stored_year >= FIRST_MASTER_YEAR
+
+    return {
+        "holder": name, "card_number": (card[1] or None) if card else None,
+        "faculty_id": student[0] if student else None,
+        "study_year": stored_year - FIRST_MASTER_YEAR + 1 if is_master else stored_year, "is_master": is_master,
+        "student_id": (student[2] or None) if student else None,
+        "validity": validity, "balances": bal, "cash": cash, "last_transaction": last,
+        "extras": extras, "warnings": warnings,
+    }
+
+
+def iter_until_zero(data):
+    for b in data:
+        if b == 0:
+            return
+        yield b
+
+
+def fmt_date(d):
+    return f"{d.day} {MONTHS[d.month - 1][:3]} {d.year}"
+
+
+def expiry_message(validity, today):
+    on = validity["expires_on"] if validity else None
+    if on is None:
+        return None
+    left = (on - today).days
+    if left < 0:
+        return "Card expired yesterday" if left == -1 else f"Card expired {-left} days ago"
+    if left == 0:
+        return "Card expires today"
+    if left <= EXPIRES_SOON_DAYS:
+        return f"Card expires in {left} day{'s' if left != 1 else ''}"
+    return None
+
+
+def format_card(card, center, today):
+    out = []
+    validity = card["validity"]
+    if message := expiry_message(validity, today):
+        out += [f"!! {message}", ""]
+
+    if card["holder"]:
+        out.append(" ".join(part for part in card["holder"] if part) or "Unknown cardholder")
+    else:
+        out.append("Unknown cardholder")
+    if card["faculty_id"] is not None:
+        out.append(center.faculties.get(card["faculty_id"], f"Faculty {card['faculty_id']}"))
+    studies = [f"{'Master' + chr(39) + 's year' if card['is_master'] else 'Year'} {card['study_year']}"
+               if card["study_year"] is not None else None, card["student_id"]]
+    if line := " · ".join(s for s in studies if s):
+        out.append(line)
+
+    if bal := card["balances"]:
+        ym = bal["year_month"]
+        out += ["", f"Meals · {MONTHS[ym[1] - 1]} {ym[0]}" if ym else "Meals"]
+        rows = [("Balance", bal["now"]), ("Left to buy", bal["left_to_buy"])]
+        if any(bal["next_month"].values()):
+            rows.append(("Next month", bal["next_month"]))
+        out.append(f"  {'':<12}{'Breakfast':>10}{'Lunch':>8}{'Dinner':>8}")
+        out += [f"  {label:<12}{m['breakfast']:>10}{m['lunch']:>8}{m['dinner']:>8}" for label, m in rows]
+
+    account = []
+    if card["cash"] is not None:
+        account.append(("Cash balance", f"{card['cash']} RSD"))
+    if card["last_transaction"]:
+        when, meals = card["last_transaction"]
+        eaten = ", ".join(f"{name} ×{meals[key]}" for name, key in
+                          (("Breakfast", "breakfast"), ("Lunch", "lunch"), ("Dinner", "dinner")) if meals[key] > 0)
+        eaten = eaten or "Purchase / top-up"
+        account.append(("Last transaction", f"{fmt_date(when)} · {eaten}" if when else eaten))
+    details = []
+    if card["card_number"]:
+        details.append(("Card number", card["card_number"]))
+    if validity and validity["issued_on"]:
+        details.append(("Issued", fmt_date(validity["issued_on"])))
+    if validity and validity["card_valid_until"]:
+        details.append(("Card valid until", fmt_date(validity["card_valid_until"])))
+
+    for rows in (account, details, card["extras"]):
+        if rows:
+            out.append("")
+            out += [f"{label:<24}{value}" for label, value in rows]
+
+    if card["warnings"]:
+        out += ["", "Some fields could not be read"]
+        out += [f"  {field}: {reason}" for field, reason in card["warnings"]]
+    return "\n".join(out)
+
+
+def format_dump(dump, today, forced_profile):
+    files = find_application(dump)
+    if files is None:
+        found = ", ".join(f"0x{app['aid']:06X}" for app in dump["apps"]) or "none"
+        return f"Card not recognized: no student center application (0x00000D or 0x0D0000). Applications: {found}", False
+    scores = {c.profile_id: score(files, c) for c in CENTERS}
+    center = next((c for c in CENTERS if c.profile_id == forced_profile), None)
+    if center is None:
+        center = max(CENTERS, key=lambda c: scores[c.profile_id])  # a tie goes to the first
+        profile = f"{center.name} (automatic, score {scores[center.profile_id]})"
+    else:
+        profile = f"{center.name} (forced, score {scores[center.profile_id]})"
+    read_at = datetime.fromtimestamp(dump["readAtEpochMillis"] / 1000, CARD_ZONE)
+    header = f"Profile   {profile}\nRead      {fmt_date(read_at.date())} {read_at:%H:%M} · uid {dump['uid']}"
+    return header + "\n\n" + format_card(decode(files, center, read_at.date()), center, today), True
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Show what the Menzomat app would show for a JSON dump.")
+    parser.add_argument("dumps", nargs="*", default=["-"], metavar="DUMP", help="dump files; - or none reads stdin")
+    parser.add_argument("--today", type=date.fromisoformat, default=datetime.now(CARD_ZONE).date(),
+                        metavar="YYYY-MM-DD", help="the day to judge expiry by (default: today)")
+    parser.add_argument("--profile", choices=[c.profile_id for c in CENTERS],
+                        help="force a city instead of the one written on the card")
+    args = parser.parse_args()
+
+    status = 0
+    for name in args.dumps:
+        try:
+            raw = sys.stdin.buffer.read() if name == "-" else open(name, "rb").read()
+            text, recognized = format_dump(json.loads(raw), args.today, args.profile)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            print(f"{name}: cannot read this dump ({type(e).__name__}: {e})", file=sys.stderr)
+            status = 1
+            continue
+        if len(args.dumps) > 1:
+            print(f"== {name}")
+        print(text + "\n")
+        status = status or (0 if recognized else 1)
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())

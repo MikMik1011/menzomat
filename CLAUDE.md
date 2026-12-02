@@ -67,7 +67,7 @@ shared/                              KMP library: nearly everything
 androidApp/                          MainActivity, MenzomatApplication (starts Koin), manifest; src/androidTest has the UI tests
 .github/workflows/                   android-release.yml (the release), ci.yml (checks on every code push and pull request)
 fastlane/metadata/android/           per locale: changelogs/<versionCode>.txt, the release notes
-tools/                               sign-release.sh (signs and publishes a release), read_dump.py (shows a dump as hex)
+tools/                               sign-release.sh (signs and publishes a release), read_dump.py (shows a dump as hex), decode_dump.py (shows what the app shows for a dump; a Python port of StudentCenterProfile, so change both together)
 keys/                                gitignored: keystore.properties and the Google Play upload key
 ```
 
