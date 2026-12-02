@@ -32,6 +32,7 @@ internal object StudentCenters {
             3 to "ns-mf", // Faculty of Medicine
             4 to "ns-pmf", // Faculty of Sciences
             6 to "ns-polj", // Faculty of Agriculture
+            8 to "ns-tf", // Faculty of Technology, Novi Sad
             15 to "ns-ef", // Faculty of Economics, Novi Sad
             21 to "ns-vts", // Higher Education Technical School of Professional Studies, Novi Sad (not part of the university)
         ),
