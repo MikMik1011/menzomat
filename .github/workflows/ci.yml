@@ -8,15 +8,23 @@ on:
       - '**.md'
       - docs/**
       - fastlane/**
+      - tools/**
       - LICENSE
+      - .gitignore
+      - keystore.properties.example
       - .github/FUNDING.yml
+      - .github/workflows/android-release.yml
   pull_request:
     paths-ignore:
       - '**.md'
       - docs/**
       - fastlane/**
+      - tools/**
       - LICENSE
+      - .gitignore
+      - keystore.properties.example
       - .github/FUNDING.yml
+      - .github/workflows/android-release.yml
 
 permissions:
   contents: read
