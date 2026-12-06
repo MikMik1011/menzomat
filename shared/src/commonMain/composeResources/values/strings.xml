@@ -79,9 +79,12 @@
     <string name="faculty_ns_pmf">Prirodno-matematički fakultet</string>
     <string name="faculty_ns_polj">Poljoprivredni fakultet</string>
     <string name="faculty_ns_tf">Tehnološki fakultet</string>
+    <string name="faculty_ns_pf">Pravni fakultet</string>
+    <string name="faculty_ns_auns">Akademija umetnosti</string>
     <string name="faculty_ns_mf">Medicinski fakultet</string>
     <string name="faculty_ns_ef">Ekonomski fakultet</string>
     <string name="faculty_ns_vts">Visoka tehnička škola strukovnih studija</string>
+    <string name="faculty_bg_arh">Arhitektonski fakultet</string>
     <string name="faculty_bg_etf">Elektrotehnički fakultet</string>
     <string name="faculty_bg_mas">Mašinski fakultet</string>
     <string name="faculty_bg_sf">Saobraćajni fakultet</string>

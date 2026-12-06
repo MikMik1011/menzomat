@@ -167,16 +167,18 @@ class StudentCenterProfileTest {
         assertEquals(Faculty(2, "ns-ff"), facultyOf("02"))
         assertEquals(Faculty(3, "ns-mf"), facultyOf("03"))
         assertEquals(Faculty(4, "ns-pmf"), facultyOf("04"))
+        assertEquals(Faculty(5, "ns-pf"), facultyOf("05"))
         assertEquals(Faculty(6, "ns-polj"), facultyOf("06"))
         assertEquals(Faculty(8, "ns-tf"), facultyOf("08"))
+        assertEquals(Faculty(9, "ns-auns"), facultyOf("09"))
         assertEquals(Faculty(15, "ns-ef"), facultyOf("0F"))
         assertEquals(Faculty(21, "ns-vts"), facultyOf("15"))
     }
 
     @Test
     fun `an unknown faculty keeps its id and has no key`() {
-        val card = decode(currentCard.with(7 to padded("09 03 06 323039 2f3232", 22)))
-        assertEquals(Faculty(id = 9, key = null), card.institution?.faculty)
+        val card = decode(currentCard.with(7 to padded("0A 03 06 323039 2f3232", 22)))
+        assertEquals(Faculty(id = 10, key = null), card.institution?.faculty)
     }
 
     @Test
@@ -311,6 +313,7 @@ class StudentCenterProfileTest {
     fun `the known belgrade faculties are named by key`() {
         fun facultyOf(id: String) =
             belgrade.decode(cardDump(currentCard.withCity(0x01).with(7 to padded("$id 03 06 323039 2f3232", 22)))).institution?.faculty
+        assertEquals(Faculty(1, "bg-arh"), facultyOf("01"))
         assertEquals(Faculty(5, "bg-ekof"), facultyOf("05"))
         assertEquals(Faculty(6, "bg-etf"), facultyOf("06"))
         assertEquals(Faculty(7, "bg-mas"), facultyOf("07"))
@@ -332,8 +335,8 @@ class StudentCenterProfileTest {
 
     @Test
     fun `a faculty another city knows has no key here`() {
-        val files = currentCard.withCity(0x01).with(7 to padded("01 03 06 323039 2f3232", 22))
-        assertEquals(Faculty(id = 1, key = null), belgrade.decode(cardDump(files)).institution?.faculty)
+        val files = currentCard.withCity(0x01).with(7 to padded("02 03 06 323039 2f3232", 22))
+        assertEquals(Faculty(id = 2, key = null), belgrade.decode(cardDump(files)).institution?.faculty)
     }
 
     @Test

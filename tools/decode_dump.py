@@ -45,6 +45,7 @@ class Center:
 # Sorted by name, like ProfileRegistry: a tie in score goes to the first.
 CENTERS = [
     Center(0x01, "bg", "Beograd", {
+        1: "Faculty of Architecture",
         5: "Faculty of Economics and Business",
         6: "School of Electrical Engineering",
         7: "Faculty of Mechanical Engineering",
@@ -59,8 +60,10 @@ CENTERS = [
         2: "Faculty of Philosophy",
         3: "Faculty of Medicine",
         4: "Faculty of Sciences",
+        5: "Faculty of Law",
         6: "Faculty of Agriculture",
         8: "Faculty of Technology",
+        9: "Academy of Arts",
         15: "Faculty of Economics",
         21: "Higher Education Technical School of Professional Studies",
     }),

@@ -31,8 +31,10 @@ internal object StudentCenters {
             2 to "ns-ff", // Faculty of Philosophy
             3 to "ns-mf", // Faculty of Medicine
             4 to "ns-pmf", // Faculty of Sciences
+            5 to "ns-pf", // Faculty of Law, Novi Sad
             6 to "ns-polj", // Faculty of Agriculture
             8 to "ns-tf", // Faculty of Technology, Novi Sad
+            9 to "ns-auns", // Academy of Arts, Novi Sad
             15 to "ns-ef", // Faculty of Economics, Novi Sad
             21 to "ns-vts", // Higher Education Technical School of Professional Studies, Novi Sad (not part of the university)
         ),
@@ -44,6 +46,7 @@ internal object StudentCenters {
         displayName = "Beograd",
         shortName = "BG",
         facultyKeys = mapOf(
+            1 to "bg-arh", // Faculty of Architecture
             5 to "bg-ekof", // Faculty of Economics and Business
             6 to "bg-etf", // School of Electrical Engineering
             7 to "bg-mas", // Faculty of Mechanical Engineering

@@ -77,9 +77,12 @@
     <string name="faculty_ns_pmf">Faculty of Sciences</string>
     <string name="faculty_ns_polj">Faculty of Agriculture</string>
     <string name="faculty_ns_tf">Faculty of Technology</string>
+    <string name="faculty_ns_pf">Faculty of Law</string>
+    <string name="faculty_ns_auns">Academy of Arts</string>
     <string name="faculty_ns_mf">Faculty of Medicine</string>
     <string name="faculty_ns_ef">Faculty of Economics</string>
     <string name="faculty_ns_vts">Higher Education Technical School of Professional Studies</string>
+    <string name="faculty_bg_arh">Faculty of Architecture</string>
     <string name="faculty_bg_etf">School of Electrical Engineering</string>
     <string name="faculty_bg_mas">Faculty of Mechanical Engineering</string>
     <string name="faculty_bg_sf">Faculty of Transport and Traffic Engineering</string>
