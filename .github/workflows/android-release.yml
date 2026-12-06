@@ -4,11 +4,21 @@
 # Run it from main with the new version:
 #   gh workflow run android-release.yml -f version=0.2.0-alpha
 # It bumps the version, runs the checks, builds the release APK and the Google Play bundle
-# unsigned, pushes the release commit and tag, and leaves a draft release.
-# tools/sign-release.sh signs both, publishes the APK and keeps the bundle for Google Play.
+# unsigned, pushes the release commit and tag, and leaves a draft release. Then it signs the
+# bundle with the upload key and uploads it to Google Play (-f track=none skips that).
+# tools/sign-release.sh signs the APK with the release key and publishes the release.
 #
 # Gradle runs in the first job, which can only read the repository. The second job, which can
-# push and attest, runs no build code.
+# push and attest, and the third, which holds the upload key, run no build code.
+#
+# The Google Play job needs the `google-play` environment (Settings, Environments), limited to
+# the main branch, with:
+#   secrets   UPLOAD_KEYSTORE_BASE64    the upload keystore, base64 on one line
+#             UPLOAD_KEYSTORE_PASSWORD  its password
+#   variables GCP_WORKLOAD_IDENTITY_PROVIDER  projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>
+#             GCP_SERVICE_ACCOUNT             the service account Play Console knows, <name>@<project>.iam.gserviceaccount.com
+# GitHub reaches Google through workload identity federation, so no Google key is stored here.
+# The release key never goes to GitHub; the upload key is the only key this workflow may get.
 name: Android Release
 
 on:
@@ -18,6 +28,16 @@ on:
         description: New version, for example 0.2.0-alpha
         required: true
         type: string
+      track:
+        description: Google Play track for the bundle; alpha is closed testing, production reaches everyone at once, none skips Google Play
+        required: true
+        default: alpha
+        type: choice
+        options:
+          - alpha
+          - internal
+          - production
+          - none
 
 permissions: {}
 
@@ -241,3 +261,153 @@ jobs:
             "release/menzomat-$VERSION-unsigned.aab" \
             "release/menzomat-$VERSION-mapping.txt.gz"
           echo "Sign and publish it with: tools/sign-release.sh $VERSION <keystore>" >> "$GITHUB_STEP_SUMMARY"
+
+  play:
+    name: Sign and upload to Google Play
+    needs: [build, publish]
+    if: inputs.track != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The upload key and the Google account live in this environment, which only main may use.
+    # No build code runs here, only the JDK's signing tools, curl and jq. If the job fails after
+    # the tag exists, re-run the failed job: the unsigned bundle stays for 7 days.
+    environment: google-play
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # The release commit that the publish job pushed, for the release notes and the script.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/v${{ inputs.version }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Google Play takes bundles signed with the upload key and re-signs what it installs with the
+      # release key, so the release key never goes into the bundle. Same signing and the same check
+      # of the certificate as tools/sign-release.sh.
+      - name: Sign the bundle with the upload key
+        env:
+          VERSION: ${{ inputs.version }}
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          EXPECTED_UPLOAD_CERT: 0ba3b9e7eeecbee90c2ab88a84f247ccf93b37ec2b684d02ac4fc6daf75b1d5f
+        run: |
+          set -euo pipefail
+          keystore="$RUNNER_TEMP/menzomat-upload.jks"
+          signed="release/menzomat-$VERSION.aab"
+          trap 'rm -f "$keystore"' EXIT
+          (umask 077 && base64 --decode <<<"$UPLOAD_KEYSTORE_BASE64" > "$keystore")
+          if ! signing="$(jarsigner -keystore "$keystore" -storepass:env UPLOAD_KEYSTORE_PASSWORD \
+            -signedjar "$signed" "release/menzomat-$VERSION-unsigned.aab" upload 2>&1)"; then
+            echo "::error::jarsigner failed; check UPLOAD_KEYSTORE_BASE64 and UPLOAD_KEYSTORE_PASSWORD"
+            echo "$signing"
+            exit 1
+          fi
+
+          verified="$(jarsigner -verify "$signed")"
+          if ! grep -q "jar verified" <<<"$verified"; then
+            echo "::error::$signed does not verify"
+            echo "$verified"
+            exit 1
+          fi
+          printed="$(keytool -printcert -jarfile "$signed")"
+          cert="$(sed -n '/SHA256: /{s/^[[:space:]]*SHA256: //p;q;}' <<<"$printed" | tr -d ':' | tr 'A-F' 'a-f')"
+          if [[ "$cert" != "$EXPECTED_UPLOAD_CERT" ]]; then
+            echo "::error::$signed is not signed with the Menzomat upload key (got ${cert:-none})"
+            exit 1
+          fi
+
+      - name: Authenticate to Google
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+
+      # The Google Play Developer API: open an edit, upload the bundle, put it on the track with the
+      # release notes of this version code, commit. Release notes come from the fastlane folders.
+      - name: Upload the bundle to Google Play
+        env:
+          PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          VERSION: ${{ inputs.version }}
+          VERSION_CODE: ${{ needs.build.outputs.version_code }}
+          TRACK: ${{ inputs.track }}
+        run: |
+          set -euo pipefail
+          shopt -s inherit_errexit nullglob
+          package=st.misa.menzomat
+          bundle="release/menzomat-$VERSION.aab"
+          base="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$package"
+          upload="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$package"
+
+          # One entry per locale folder, each with the notes of this version code.
+          notes='[]'
+          for dir in fastlane/metadata/android/*/; do
+            dir="${dir%/}"
+            file="$dir/changelogs/$VERSION_CODE.txt"
+            if [[ ! -s "$file" ]]; then
+              echo "::error file=$file::No release notes for $(basename "$dir")"
+              exit 1
+            fi
+            notes="$(jq --arg language "$(basename "$dir")" --rawfile text "$file" \
+              '. + [{language: $language, text: ($text | rtrimstr("\n"))}]' <<<"$notes")"
+          done
+
+          # The API's error answer says what is wrong, so show it instead of curl's bare exit code.
+          call() {
+            local body status
+            body="$(mktemp)"
+            if ! status="$(curl --silent --show-error --max-time 900 --output "$body" --write-out '%{http_code}' \
+              --header "Authorization: Bearer $PLAY_ACCESS_TOKEN" "$@")"; then
+              rm -f "$body"
+              return 1
+            fi
+            if [[ "$status" != 2* ]]; then
+              echo "::error::Google Play answered HTTP $status" >&2
+              cat "$body" >&2
+              echo >&2
+              rm -f "$body"
+              return 1
+            fi
+            cat "$body"
+            rm -f "$body"
+          }
+
+          # An edit nobody commits would only expire later; drop it right away.
+          edit=""
+          committed=false
+          cleanup() {
+            if [[ -n "$edit" && "$committed" != true ]]; then
+              call --request DELETE "$base/edits/$edit" >/dev/null 2>&1 || true
+            fi
+          }
+          trap cleanup EXIT
+
+          edit="$(call --json '{}' "$base/edits" | jq -er .id)"
+
+          uploaded="$(call --header 'Content-Type: application/octet-stream' --data-binary "@$bundle" \
+            "$upload/edits/$edit/bundles?uploadType=media" | jq -er .versionCode)"
+          if [[ "$uploaded" != "$VERSION_CODE" ]]; then
+            echo "::error::Google Play read version code $uploaded in the bundle, not $VERSION_CODE"
+            exit 1
+          fi
+
+          release="$(jq -n --arg track "$TRACK" --arg name "$VERSION" --arg code "$VERSION_CODE" --argjson notes "$notes" \
+            '{track: $track, releases: [{name: $name, versionCodes: [$code], status: "completed", releaseNotes: $notes}]}')"
+          call --request PUT --json "$release" "$base/edits/$edit/tracks/$TRACK" >/dev/null
+          call --request POST --data '' "$base/edits/$edit:commit" >/dev/null
+          committed=true
+          echo "Uploaded $VERSION (version code $VERSION_CODE) to the $TRACK track on Google Play." | tee -a "$GITHUB_STEP_SUMMARY"
