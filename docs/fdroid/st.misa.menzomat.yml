@@ -1,0 +1,36 @@
+# Draft for F-Droid. Not used by the app or the build: copy it to metadata/st.misa.menzomat.yml
+# in a fork of https://gitlab.com/fdroid/fdroiddata and open a merge request.
+# The listing text and the icon come from fastlane/metadata/android/ in this repo, so none is repeated here.
+# Check with: fdroid lint st.misa.menzomat && fdroid rewritemeta st.misa.menzomat && fdroid build -v -l st.misa.menzomat
+
+Categories:
+  - Science & Education
+License: AGPL-3.0-only
+AuthorName: Miša Stefanović
+SourceCode: https://github.com/MikMik1011/menzomat
+IssueTracker: https://github.com/MikMik1011/menzomat/issues
+
+AutoName: Menzomat
+
+RepoType: git
+Repo: https://github.com/MikMik1011/menzomat.git
+
+# Reproducible build: F-Droid builds the app, checks it matches the APK published on GitHub and,
+# if it does, ships that APK with the release key's signature.
+Binaries: https://github.com/MikMik1011/menzomat/releases/download/v%v/menzomat-%v-release.apk
+
+Builds:
+  - versionName: 0.2.2-alpha
+    versionCode: 5
+    commit: v0.2.2-alpha
+    output: androidApp/build/outputs/apk/release/menzomat-%v-release.apk
+    gradle:
+      - yes
+
+# SHA-256 of the release certificate (the one in the README, lowercase, no colons).
+AllowedAPKSigningKeys: cbea01c84d14bbefc969bd39fb75b5ffaad59d8817fbebc5ec08ebeb9eae2c0d
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.2.2-alpha
+CurrentVersionCode: 5

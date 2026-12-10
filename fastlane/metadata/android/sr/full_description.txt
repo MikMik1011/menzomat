@@ -1,0 +1,33 @@
+Imaš pola sata pauze između predavanja. Umireš od gladi. U menzi je red ispred automata, a ti samo želiš da proveriš da li imaš uplaćen ručak. Menzomat to rešava za par sekundi. Prisloni studentsku karticu na telefon i odmah pregledaj stanje, bez čekanja u redu.
+
+ŠTA MOŽEŠ DA PROČITAŠ
+• Obroke koji su ti ostali ovog meseca, koliko još možeš da kupiš i obroke kupljene za sledeći mesec
+• Stanje novca i poslednju transakciju
+• Ime, fakultet, godinu studija, broj indeksa i broj kartice
+• Datum izdavanja i rok važenja, uz upozorenje ako je kartica istekla ili ističe u narednim 30 dana
+• Datum poslednjeg sistematskog pregleda
+• Sirove podatke sa kartice, da ih kopiraš, podeliš ili sačuvaš
+
+POSLEDNJA KARTICA OSTAJE SAČUVANA
+Poslednja očitana kartica čuva se na telefonu, pa stanje možeš da pogledaš i kad nemaš karticu pri ruci.
+
+KAKO SE KORISTI
+1. Uključi NFC na telefonu
+2. Otvori Menzomat
+3. Prisloni karticu uz zadnju stranu telefona
+
+PRIVATNOST
+• Bez pristupa internetu, bez naloga, reklama i analitike.
+• Podaci sa kartice ostaju na telefonu: aplikacija ih sama nigde ne šalje, a ne idu ni u rezervne kopije.
+• Aplikacija samo čita karticu i ništa na njoj ne menja.
+• „Prijavi grešku“ samo otvara nacrt mejla. Ništa se ne šalje dok ti ne pošalješ mejl.
+
+PODRŽANE KARTICE
+Aplikacija podržava kartice studentskih centara u Novom Sadu i Beogradu. Ako kartica nije prepoznata, u podešavanjima možeš da promeniš profil kartice ili da prijaviš grešku.
+
+NAPOMENA
+Za čitanje kartice potreban je telefon sa NFC-om i Androidom 8.0 ili novijim.
+
+Izvorni kod je otvoren: https://github.com/MikMik1011/menzomat
+
+Menzomat je nezvanična aplikacija nezavisnog programera. Nije povezana sa studentskim centrima, univerzitetima u Novom Sadu i Beogradu niti ISIC-om.
