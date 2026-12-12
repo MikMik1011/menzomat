@@ -10,6 +10,7 @@ import st.misa.menzomat.ui.platform.NfcSettings
 import st.misa.menzomat.ui.platform.NoPlatformTheme
 import st.misa.menzomat.ui.platform.PlatformServices
 import st.misa.menzomat.ui.platform.ShareSheet
+import st.misa.menzomat.ui.platform.ShortYear
 import st.misa.menzomat.ui.platform.TextAttachment
 import st.misa.menzomat.ui.platform.TextClipboard
 
@@ -25,6 +26,7 @@ val testPlatform = PlatformServices(
     dateFormatter = object : DateFormatter {
         override fun mediumDate(date: LocalDate) = date.toString()
         override fun monthAndYear(month: YearMonth) = month.toString()
+        override fun shortMonth(month: YearMonth, year: ShortYear) = month.toString()
     },
     theme = NoPlatformTheme,
     appInfo = AppInfo(versionName = "1.2.3"),

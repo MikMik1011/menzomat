@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_next_meal">Next meal</string>
+    <string name="widget_meals">Meals</string>
+
+    <string name="widget_preview_month">December 2026</string>
+    <string name="widget_preview_month_short">Dec 2026</string>
+    <string name="widget_preview_breakfast">Breakfast</string>
+    <string name="widget_preview_lunch">Lunch</string>
+    <string name="widget_preview_dinner">Dinner</string>
+</resources>

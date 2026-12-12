@@ -42,6 +42,7 @@ The release workflow started as Matija Kljajić's in FreeAir Radio (GPL-3.0): ke
 - Never run `connectedAndroidTest` on a phone that holds a card you want to keep: it uninstalls the app and wipes its stored data. The UI tests are compiled, not run.
 - To try a card you do not have, use the mock build (`androidApp/src/mock`, app id `st.misa.menzomat.mock`, installed next to the real app, whose stored card it never touches). It replaces only the NFC reader: copy an exported dump into its files folder with `adb exec-in run-as st.misa.menzomat.mock sh -c 'cat > files/card.json' < card.json`, then present it with `adb shell am broadcast -a st.misa.menzomat.mock.REPLAY -p st.misa.menzomat.mock --es file card.json`. `DumpCard` answers the real DESFire client from the dump, so everything but the radio runs. A real dump holds personal data: delete it from the phone afterwards (`run-as … rm`) and replay a made-up one so the stored copy is overwritten.
 - Debug builds are several times slower than release. Measure scrolling on `installBenchmark` (`adb shell dumpsys gfxinfo st.misa.menzomat reset`, swipe, then dump again).
+- Try a widget change on a minified build too, not only debug: R8 once removed what Glance needs, and a debug build takes about four times as long to draw a new widget. `installBenchmark` is the real app, whose widget shows the stored card; for made-up dumps, base the mock on `benchmark` for the occasion (`initWith(getByName("benchmark"))`, `matchingFallbacks += "release"`) and do not commit that. Place widgets from the picker and remove only the ones you placed.
 - Run Gradle one build at a time, and not next to a busy Android Studio: two together can run out of memory (exit 137).
 - Commit and push only when asked. Conventional commit prefixes (`feat`, `fix`, `refactor`, `build`, `chore`, optional scope), one logical change per commit.
 
@@ -56,6 +57,7 @@ shared/                              KMP library: nearly everything
       data/      DefaultCardRepository, local/ (last dump), preferences/ (settings), profile/studentcenter/
       presentation/card/             CardScreen, CardViewModel, CardUiState, CardActions, components/
       presentation/settings/         SettingsScreen, SettingsViewModel
+      presentation/widget/           MealsWidgetState: what the home-screen widget shows, from the decoded card and a passed-in time
     core/                            generic DESFire code
       domain/desfire/                Aid, CardDump, DesfireClient, Transceiver, DesfireError
       domain/util/                   ByteCursor, dates, Hex, Windows-1250
@@ -63,10 +65,10 @@ shared/                              KMP library: nearly everything
     di/SharedModule.kt               Koin module and the profile list
     ui/theme/ ui/components/ ui/platform/
   src/commonMain/composeResources/   values (Serbian Latin, default) and values-en
-  src/androidMain/                   AndroidNfcReader, IsoDepConnection, Android platform services, androidPlatformModule
+  src/androidMain/                   AndroidNfcReader, IsoDepConnection, Android platform services, androidPlatformModule, widget/ (the Glance widget)
   src/commonTest/                    unit tests; fakes in fake/
   src/androidHostTest/               JVM-only tests
-androidApp/                          MainActivity, MenzomatApplication (starts Koin), manifest; src/androidTest has the UI tests
+androidApp/                          MainActivity, MenzomatApplication (starts Koin and the widget), manifest, widget/ (one receiver per picker entry) and the widget's res/ (provider XML, previews, placeholders); src/androidTest has the UI tests
 .github/workflows/                   android-release.yml (the release), ci.yml (checks on every code push and pull request)
 fastlane/metadata/android/           per locale: changelogs/<versionCode>.txt, the release notes
 tools/                               sign-release.sh (signs and publishes a release), read_dump.py (shows a dump as hex), decode_dump.py (shows what the app shows for a dump; a Python port of StudentCenterProfile, so change both together)
@@ -82,6 +84,15 @@ Platform differences sit behind small interfaces, provided once by each app thro
 `AndroidNfcReader.tags` → `DefaultCardRepository.scans` (`transformLatest`, so a new tag cancels the read in progress) → `CardDumper` over `IsoDesfireClient` → `CardDump`, stored by `LastDumpStore`. Platform exceptions become `CardReadError` at the repository, so nothing Android-specific reaches a ViewModel. `CardViewModel` combines NFC status, the stored card, `isReading` and `error`. `StoredCardDecoder`, shared with the home-screen widget, decodes the stored dump with the profile selection through `ProfileResolver` (auto picks the best `score`, manual forces a profile, a forced profile with score 0 is `isLowConfidence`). A forced profile that another profile beats gets `betterMatch`, which shows `BetterMatchDialog` (Switch goes back to Auto; Keep is remembered per card uid until the app restarts). The profile is changed in Settings, or from the picker on an unrecognized card. Changing the profile re-decodes the stored dump; no new tap.
 
 `IsoDepConnection.kt` (`withIsoDep`): one lock for all NFC I/O, and if Android still marks a `Tag` as connected (`Only one TagTechnology can be connected at a time`) the connection is used as it is. Do not replace it with a plain `connect()`.
+
+## Home-screen widget
+
+One Glance widget, `MenzomatWidget` (`shared/src/androidMain/.../widget/`), offered four times in the picker (`WidgetPickerEntry`: next meal 1×1, meals 3×1, 2×3 and 4×2), each through its own receiver in `androidApp` with its own `res/xml/widget_*.xml`. A placed widget resizes from 1×1 to 4×3 and the layout follows the size: `layoutFor` in `WidgetFit.kt`, a per-widget size memory, and exact spans once the launcher's grid is learned (`WidgetGrid.kt`). It shows exactly what the app shows: the same stored dump, profile selection and theme settings, decoded by the same `StoredCardDecoder`. It never collects `CardRepository.scans`, which starts NFC, and never shows personal data (name, card number, faculty): a home screen is visible to anyone. The 1×1 shows the next meal from `CardProfile.mealSchedule`, set per city in `StudentCenters` (Novi Sad's hours from the user, Belgrade's from an old university page; `MealSchedule.DEFAULT` for a profile without one). `MenzomatWidgets.install`, called from `MenzomatApplication`, redraws placed widgets when that input changes; `WidgetRefreshReceiver` redraws them when a meal stops being served or a month begins (one inexact alarm) and when the clock or time zone changes. What a widget shows is decided in common, tested code (`MealsWidgetState`, with the time passed in).
+
+- Previews on Android 15 and later are drawn from the real layout, at one size per entry: with every size the preview was ten times larger and the launcher sometimes kept its smallest layout. The system takes two per entry an hour, so they are sent once per installed version. Launcher3 on phones has no 1×3 preview box and crops one, which is why the third entry is 2×3. Android 12 to 14 show a static `previewLayout` (`layout-v31`), and every entry shows a placeholder (`layout/widget_loading_*`) until it is first drawn. Neither can run code, so they repeat the brand colors in `values/widget_preview_colors.xml`, the one place outside `Color.kt`.
+- The picker names are Android strings (`androidApp/src/main/res`, Serbian default and `values-en`) because the manifest cannot read Compose resources; `StringResourcesParityTest` checks them too. Text inside the widget comes from the Compose resources.
+- Glance brings WorkManager and Room, whose keep rules miss constructors that R8's full mode then removes, and Glance finds placed widgets by class name: `proguard-rules.pro` keeps both.
+- Decided with the user, do not bring back: a 1×1 with all three meals, a 2×2 picker entry, left-to-buy rows on a 4×2, dashes as placeholders in the no-card state, dimmed zero rows, a separate widget class for the next meal.
 
 ## The card (Serbian student centers)
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The widget grows to 4×3 cells at most. Launchers round a maximum up to whole cells: these are more than three
+         cells wide and two rows tall, and no more than four and three. -->
+    <dimen name="widget_max_width">312dp</dimen>
+    <dimen name="widget_max_height">270dp</dimen>
+</resources>

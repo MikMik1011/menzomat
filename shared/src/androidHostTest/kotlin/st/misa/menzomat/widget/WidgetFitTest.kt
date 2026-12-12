@@ -1,0 +1,134 @@
+package st.misa.menzomat.widget
+
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class WidgetFitTest {
+    private val sizes = WidgetSizes.fallback
+
+    private fun known(real: List<DpSize>, before: Map<DpSize, DpSize> = emptyMap()) = rememberSizes(before, real, sizes)
+
+    private fun shownAs(width: Int, height: Int): Layout {
+        val real = DpSize(width.dp, height.dp)
+        return layoutFor(designSize(launcherPick(real, sizes), known(listOf(real))))
+    }
+
+    @Test
+    fun `the launcher shows the closest size that fits`() {
+        assertEquals(WidgetSizes.Small, launcherPick(DpSize(181.dp, 103.dp), sizes))
+        assertEquals(WidgetSizes.Rows, launcherPick(DpSize(181.dp, 217.dp), sizes))
+        assertEquals(WidgetSizes.Column, launcherPick(DpSize(85.dp, 217.dp), sizes))
+        assertEquals(WidgetSizes.TallColumn, launcherPick(DpSize(85.dp, 329.dp), sizes))
+        assertEquals(WidgetSizes.TallRows, launcherPick(DpSize(181.dp, 329.dp), sizes))
+        assertEquals(WidgetSizes.TallLarge, launcherPick(DpSize(276.dp, 329.dp), sizes))
+    }
+
+    @Test
+    fun `a widget smaller than every size is shown the smallest`() {
+        assertEquals(WidgetSizes.Tiny, launcherPick(DpSize(30.dp, 30.dp), sizes))
+    }
+
+    @Test
+    fun `a narrow two by three snaps to the tall column but is drawn as rows`() {
+        val real = DpSize(130.dp, 329.dp)
+        assertEquals(WidgetSizes.TallColumn, launcherPick(real, sizes))
+        assertEquals(real, designSize(WidgetSizes.TallColumn, known(listOf(real))))
+        assertEquals(Layout.Rows, shownAs(130, 329))
+    }
+
+    @Test
+    fun `a size no real size ever picked keeps its own`() {
+        assertEquals(WidgetSizes.Wide, designSize(WidgetSizes.Wide, known(listOf(DpSize(181.dp, 103.dp)))))
+        assertEquals(WidgetSizes.Small, designSize(WidgetSizes.Small, emptyMap()))
+    }
+
+    @Test
+    fun `a size the widget was shown at before is drawn for that size again`() {
+        val twoByOne = DpSize(181.dp, 103.dp)
+        val oneByOne = DpSize(85.dp, 103.dp)
+        val afterResize = known(listOf(oneByOne), before = known(listOf(twoByOne)))
+        assertEquals(oneByOne, designSize(WidgetSizes.Tiny, afterResize))
+        assertEquals(twoByOne, designSize(WidgetSizes.Small, afterResize))
+    }
+
+    @Test
+    fun `the size shown now replaces the one remembered for the same layout`() {
+        val before = known(listOf(DpSize(181.dp, 103.dp)))
+        assertEquals(DpSize(150.dp, 100.dp), designSize(WidgetSizes.Small, known(listOf(DpSize(150.dp, 100.dp)), before = before)))
+    }
+
+    @Test
+    fun `a remembered size the launcher would not show there is dropped`() {
+        val wide = DpSize(300.dp, 103.dp)
+        assertEquals(emptyMap(), known(emptyList(), before = mapOf(WidgetSizes.Small to wide)))
+    }
+
+    @Test
+    fun `remembered sizes survive being saved`() {
+        val remembered = known(listOf(DpSize(181.43.dp, 102.48.dp), DpSize(393.14.dp, 47.62.dp)))
+        assertEquals(remembered, decodeSizes(encodeSizes(remembered)))
+        assertEquals(emptyMap(), decodeSizes(""))
+        assertEquals(emptyMap(), decodeSizes("110x70=oops;garbage"))
+    }
+
+    @Test
+    fun `portrait and landscape on one size are drawn to fit both`() {
+        val portrait = DpSize(181.dp, 103.dp)
+        val landscape = DpSize(190.dp, 95.dp)
+        assertEquals(DpSize(181.dp, 95.dp), designSize(WidgetSizes.Small, known(listOf(portrait, landscape))))
+    }
+
+    @Test
+    fun `every size on its own is drawn as its own layout`() {
+        val expected = mapOf(
+            WidgetSizes.Tiny to Layout.Tiny,
+            WidgetSizes.Column to Layout.Column,
+            WidgetSizes.TallColumn to Layout.TallColumn,
+            WidgetSizes.SmallCompact to Layout.Small,
+            WidgetSizes.Small to Layout.Small,
+            WidgetSizes.Rows to Layout.Rows,
+            WidgetSizes.TallRows to Layout.Rows,
+            WidgetSizes.WideCompact to Layout.Wide,
+            WidgetSizes.Wide to Layout.Wide,
+            WidgetSizes.Large to Layout.Large,
+            WidgetSizes.TallLarge to Layout.Large,
+        )
+        assertEquals(sizes, expected.keys)
+        expected.forEach { (size, layout) -> assertEquals(layout, layoutFor(designSize(size, emptyMap())), "$size") }
+    }
+
+    @Test
+    fun `widgets resized on a four column launcher get their layouts`() {
+        assertEquals(Layout.Tiny, shownAs(85, 103))
+        assertEquals(Layout.Small, shownAs(181, 103))
+        assertEquals(Layout.Wide, shownAs(372, 103))
+        assertEquals(Layout.Column, shownAs(85, 217))
+        assertEquals(Layout.Rows, shownAs(181, 217))
+        assertEquals(Layout.Large, shownAs(372, 217))
+        assertEquals(Layout.TallColumn, shownAs(85, 329))
+        assertEquals(Layout.Rows, shownAs(181, 329))
+        assertEquals(Layout.Large, shownAs(276, 329))
+    }
+
+    @Test
+    fun `the month gets as much of its year as fits`() {
+        val months = listOf("Dec 2026", "Dec '26", "Dec")
+        val widthOf = { text: String -> (text.length * 6).dp }
+        assertEquals("Dec 2026", firstFitting(months, 48.dp, widthOf))
+        assertEquals("Dec '26", firstFitting(months, 47.dp, widthOf))
+        assertEquals("Dec", firstFitting(months, 18.dp, widthOf))
+        assertNull(firstFitting(months, 17.dp, widthOf))
+    }
+
+    @Test
+    fun `a stack fits only while every gap keeps its minimum`() {
+        val items = listOf(36.dp, 44.dp, 44.dp, 44.dp)
+        assertTrue(stackFits(186.dp, items, gap = 6.dp))
+        assertFalse(stackFits(185.dp, items, gap = 6.dp))
+    }
+}

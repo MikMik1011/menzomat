@@ -154,6 +154,16 @@ class BrandColors(
 internal val MenzomatBrandColors = BrandColors(highlight = Isic.Khaki, onHighlight = Neutral.T6)
 
 /**
+ * Text that no longer counts, on a [ColorScheme.primaryContainer] fill: the home-screen widget's meals once their month
+ * is over. Its text color mixed into the fill, which stays readable (3:1 in the brand schemes) and follows wallpaper
+ * colors; the widget cannot dim with alpha. `primary` would be the obvious role, but on this fill it drops below 2:1.
+ */
+internal fun mutedOnPrimaryContainer(scheme: ColorScheme): Color =
+    lerp(scheme.onPrimaryContainer, scheme.primaryContainer, MUTED_MIX)
+
+private const val MUTED_MIX = 0.4f
+
+/**
  * A warning in a calm tint, with the text in the normal text color. Dark: the brand Khaki mixed into the surface,
  * and Khaki itself for the icon. Light: the brand's pale Khaki tint (mixing yellow into a teal-gray surface turns
  * it green) and its deep shade for the icon. A full Khaki banner is too loud for something shown on every visit.

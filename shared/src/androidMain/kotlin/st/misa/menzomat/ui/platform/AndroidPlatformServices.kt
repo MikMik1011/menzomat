@@ -157,14 +157,28 @@ internal fun mediumDateFormatter(locale: Locale): DateTimeFormatter =
 internal fun monthYearText(month: java.time.YearMonth, locale: Locale): String =
     DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(month).replaceFirstChar { it.titlecase(locale) }
 
-private class AndroidDateFormatter : DateFormatter {
+/** "Dec 2026", "Dec '26" or "Dec", capitalized for the same reason as [monthYearText]. */
+internal fun shortMonthText(month: java.time.YearMonth, locale: Locale, year: ShortYear): String {
+    val pattern = when (year) {
+        ShortYear.Full -> "LLL yyyy"
+        ShortYear.TwoDigits -> "LLL ''yy"
+        ShortYear.None -> "LLL"
+    }
+    return DateTimeFormatter.ofPattern(pattern, locale).format(month).replaceFirstChar { it.titlecase(locale) }
+}
+
+/** Reads the phone's locale when created, so create one per screen or widget update. */
+internal class AndroidDateFormatter : DateFormatter {
     private val locale = Locale.getDefault()
     private val medium = mediumDateFormatter(locale)
 
     override fun mediumDate(date: LocalDate): String = medium.format(date.toJavaLocalDate())
 
-    override fun monthAndYear(month: YearMonth): String =
-        monthYearText(java.time.YearMonth.of(month.year, month.month.ordinal + 1), locale)
+    override fun monthAndYear(month: YearMonth): String = monthYearText(month.toJava(), locale)
+
+    override fun shortMonth(month: YearMonth, year: ShortYear): String = shortMonthText(month.toJava(), locale, year)
+
+    private fun YearMonth.toJava() = java.time.YearMonth.of(year, month.ordinal + 1)
 }
 
 private class AndroidThemePlatform : ThemePlatform {

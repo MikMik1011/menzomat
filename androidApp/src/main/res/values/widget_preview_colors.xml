@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget's placeholder and its previews before Android 15 cannot run Kotlin, so they repeat the brand colors of
+     ui/theme/Color.kt: primaryContainer and onPrimaryContainer of MenzomatLightColors (values-night: MenzomatDarkColors),
+     and the Khaki pill. -->
+<resources>
+    <color name="widget_preview_background">#40B8B8</color>
+    <color name="widget_preview_content">#0E1415</color>
+    <color name="widget_preview_highlight">#FFE66D</color>
+    <color name="widget_preview_on_highlight">#0E1415</color>
+    <!-- The placeholder's outline: widget_preview_content, faint. -->
+    <color name="widget_skeleton">#2E0E1415</color>
+</resources>

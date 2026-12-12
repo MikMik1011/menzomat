@@ -65,6 +65,24 @@ class ContrastTest {
         }
     }
 
+    @Test
+    fun `widget text is readable on its fill in both schemes`() {
+        listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
+            val text = contrast(scheme.primaryContainer, scheme.onPrimaryContainer)
+            assertTrue(text >= TEXT, "$name widget text contrast $text")
+            val muted = contrast(scheme.primaryContainer, mutedOnPrimaryContainer(scheme))
+            assertTrue(muted >= COMPONENT, "$name widget muted text contrast $muted")
+        }
+    }
+
+    @Test
+    fun `muted widget text is clearly dimmer than normal text`() {
+        listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
+            val ratio = contrast(scheme.onPrimaryContainer, mutedOnPrimaryContainer(scheme))
+            assertTrue(ratio >= DISTINCT, "$name muted against normal text $ratio")
+        }
+    }
+
     private fun check(scheme: String, colors: ColorScheme) {
         val failures = colors.pairs().mapNotNull { pair ->
             val ratio = contrast(pair.background, pair.foreground)
@@ -92,5 +110,7 @@ class ContrastTest {
         const val COMPONENT = 3.0
         // The hero fill against the page only needs to be visible as a shape in dark mode; light mode is checked in text pairs.
         const val COMPONENT_FILL = 1.0
+        // Two text colors side by side read as different shades.
+        const val DISTINCT = 1.5
     }
 }
