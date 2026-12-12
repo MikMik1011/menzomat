@@ -49,6 +49,7 @@ CENTERS = [
         5: "Faculty of Economics and Business",
         6: "School of Electrical Engineering",
         7: "Faculty of Mechanical Engineering",
+        8: "Faculty of Medicine",
         12: "Faculty of Transport and Traffic Engineering",
         17: "Faculty of Organizational Sciences",
         32: "Faculty of Mathematics",

@@ -50,6 +50,7 @@ internal object StudentCenters {
             5 to "bg-ekof", // Faculty of Economics and Business
             6 to "bg-etf", // School of Electrical Engineering
             7 to "bg-mas", // Faculty of Mechanical Engineering
+            8 to "bg-mf", // Faculty of Medicine
             12 to "bg-sf", // Faculty of Transport and Traffic Engineering
             17 to "bg-fon", // Faculty of Organizational Sciences
             32 to "bg-matf", // Faculty of Mathematics
