@@ -50,6 +50,7 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.glance.appwidget)
             implementation(libs.koin.android)
             implementation(libs.kotlinx.coroutines.android)
         }
