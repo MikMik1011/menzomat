@@ -12,6 +12,7 @@ import st.misa.menzomat.card.domain.nfc.NfcReader
 import st.misa.menzomat.card.domain.profile.CardProfile
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.profile.ProfileResolver
+import st.misa.menzomat.card.domain.profile.StoredCardDecoder
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.card.CardViewModel
@@ -46,6 +47,7 @@ class SharedModuleTest {
         koin.get<SettingsRepository>()
         koin.get<ProfileRegistry>()
         koin.get<ProfileResolver>()
+        koin.get<StoredCardDecoder>()
         koin.get<CardViewModel>()
         koin.get<SettingsViewModel>()
     }
