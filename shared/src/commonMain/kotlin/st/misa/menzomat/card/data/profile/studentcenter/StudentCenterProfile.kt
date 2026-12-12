@@ -35,6 +35,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
     override val id = center.profileId
     override val displayName = center.displayName
     override val shortName = center.shortName
+    override val mealSchedule = center.mealSchedule
 
     /** The layout decides how much this is the card; the city code in file 0x01 decides whose. Another city keeps half. */
     override fun score(dump: CardDump): Int {

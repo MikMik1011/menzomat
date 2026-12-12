@@ -1,5 +1,10 @@
 package st.misa.menzomat.card.data.profile.studentcenter
 
+import kotlinx.datetime.LocalTime
+import st.misa.menzomat.card.domain.model.MealSchedule
+import st.misa.menzomat.card.domain.model.ServingWindow
+import st.misa.menzomat.card.domain.model.WEEKDAYS
+
 /**
  * One city's student center. The card is the same everywhere; only these values differ, so each city is
  * one [StudentCenterProfile] built from one of these.
@@ -18,6 +23,7 @@ internal class StudentCenter(
      * Add the name in both string files and in `knownFacultyName` when adding one here.
      */
     val facultyKeys: Map<Int, String>,
+    val mealSchedule: MealSchedule,
 )
 
 internal object StudentCenters {
@@ -38,6 +44,11 @@ internal object StudentCenters {
             15 to "ns-ef", // Faculty of Economics, Novi Sad
             21 to "ns-vts", // Higher Education Technical School of Professional Studies, Novi Sad (not part of the university)
         ),
+        mealSchedule = MealSchedule(
+            breakfast = ServingWindow(LocalTime(7, 0), LocalTime(9, 0)),
+            lunch = ServingWindow(LocalTime(11, 0), LocalTime(15, 0)),
+            dinner = ServingWindow(LocalTime(17, 0), LocalTime(20, 0), WEEKDAYS),
+        ),
     )
 
     val Belgrade = StudentCenter(
@@ -56,6 +67,12 @@ internal object StudentCenters {
             32 to "bg-matf", // Faculty of Mathematics
             42 to "bg-viser", // VIŠER, a department of the Academy of Technical and Art Applied Studies (not part of the university)
             58 to "bg-bio", // Faculty of Biology
+        ),
+        // From an old University of Belgrade page. On weekends dinner is handed out at lunch.
+        mealSchedule = MealSchedule(
+            breakfast = ServingWindow(LocalTime(7, 0), LocalTime(9, 30)),
+            lunch = ServingWindow(LocalTime(11, 0), LocalTime(15, 0)),
+            dinner = ServingWindow(LocalTime(17, 0), LocalTime(20, 30), WEEKDAYS),
         ),
     )
 
