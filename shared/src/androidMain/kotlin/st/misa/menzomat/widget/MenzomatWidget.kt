@@ -132,7 +132,7 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
             balanceMonth = now.date.yearMonth,
             meals = MealBalance(breakfast = 12, lunch = 18, dinner = 9),
             cashRsd = 1250,
-            isMonthOver = false,
+            isExpired = false,
             nextMeal = UpcomingMeal(Meal.Lunch, now),
             mealsLeftToBuy = MealBalance(breakfast = 3, lunch = 4, dinner = 6),
         )

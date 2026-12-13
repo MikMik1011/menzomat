@@ -11,6 +11,8 @@ import kotlinx.datetime.atTime
 import kotlinx.datetime.plusMonth
 import kotlinx.datetime.yearMonth
 import st.misa.menzomat.card.domain.model.MealBalance
+import st.misa.menzomat.card.domain.model.MealsToday
+import st.misa.menzomat.card.domain.model.mealsToday
 import st.misa.menzomat.card.domain.model.MealSchedule
 import st.misa.menzomat.card.domain.model.ThemeMode
 import st.misa.menzomat.card.domain.model.UpcomingMeal
@@ -27,14 +29,16 @@ sealed interface MealsWidgetState {
     data object Unrecognized : MealsWidgetState
 
     data class Meals(
+        /** The month the meals count for: the card's own, or this one when they carried over. */
         val balanceMonth: YearMonth?,
         val meals: MealBalance,
         val cashRsd: Int?,
-        /** Its meals no longer count. Cash is a balance, so it stays. */
-        val isMonthOver: Boolean,
+        /** The meals no longer count. Cash is a balance, so it stays. */
+        val isExpired: Boolean,
         val nextMeal: UpcomingMeal?,
+        /** Null outside the card's own month, as in the app. */
         val mealsLeftToBuy: MealBalance? = null,
-        /** Null when there are none, as the app leaves the row out. */
+        /** Null when there are none or outside the card's own month, as in the app. */
         val nextMonthMeals: MealBalance? = null,
     ) : MealsWidgetState
 }
@@ -45,19 +49,20 @@ fun mealsWidgetState(decoded: DecodedDump?, now: LocalDateTime): MealsWidgetStat
     is DecodedDump.Unrecognized -> MealsWidgetState.Unrecognized
     is DecodedDump.Recognized -> {
         val card = decoded.card
-        val meals = card.meals
+        val profile = decoded.resolution.profile
+        val meals = mealsToday(card, profile.carriesMealsOver, now.date)
         if (meals == null) {
             MealsWidgetState.Unrecognized
         } else {
-            val schedule = decoded.resolution.profile.mealSchedule ?: MealSchedule.DEFAULT
+            val isCurrent = meals is MealsToday.Current
             MealsWidgetState.Meals(
-                balanceMonth = card.balanceMonth,
-                meals = meals,
+                balanceMonth = if (meals is MealsToday.CarriedOver) meals.from.plusMonth() else card.balanceMonth,
+                meals = meals.meals,
                 cashRsd = card.cashBalanceRsd,
-                isMonthOver = card.balanceMonth?.let { it < now.date.yearMonth } ?: false,
-                nextMeal = nextMeal(schedule, now),
-                mealsLeftToBuy = card.mealsLeftToBuy,
-                nextMonthMeals = card.nextMonthMeals?.takeIf { !it.isEmpty },
+                isExpired = meals is MealsToday.Expired,
+                nextMeal = nextMeal(profile.mealSchedule ?: MealSchedule.DEFAULT, now),
+                mealsLeftToBuy = card.mealsLeftToBuy?.takeIf { isCurrent },
+                nextMonthMeals = card.nextMonthMeals?.takeIf { isCurrent && !it.isEmpty },
             )
         }
     }
@@ -65,7 +70,7 @@ fun mealsWidgetState(decoded: DecodedDump?, now: LocalDateTime): MealsWidgetStat
 
 /**
  * When the widget changes with nothing else changing: the shown meal is no longer served, or a new month starts and
- * the card's month may be over. Null when nothing on it depends on the clock.
+ * the meals may carry over or expire. Null when nothing on it depends on the clock.
  */
 fun MealsWidgetState.refreshAt(now: LocalDateTime): LocalDateTime? = when (this) {
     is MealsWidgetState.Meals -> {

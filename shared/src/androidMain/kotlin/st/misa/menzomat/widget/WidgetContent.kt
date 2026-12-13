@@ -187,7 +187,7 @@ private fun GlanceModifier.widgetBackground(color: ColorProvider): GlanceModifie
 @Composable
 private fun NextMeal(state: MealsWidgetState.Meals, colors: WidgetColors, strings: WidgetStrings) {
     val meal = state.nextMeal?.meal ?: Meal.Lunch
-    val color = if (state.isMonthOver) colors.muted else colors.content
+    val color = if (state.isExpired) colors.muted else colors.content
     val count = state.meals[meal]
     Column(
         modifier = GlanceModifier.fillMaxSize().padding(4.dp),
@@ -214,7 +214,7 @@ private fun NextMeal(state: MealsWidgetState.Meals, colors: WidgetColors, string
  */
 @Composable
 private fun MealColumn(state: MealsWidgetState.Meals, colors: WidgetColors, strings: WidgetStrings, style: ColumnStyle, content: ColumnContent) {
-    val color = if (state.isMonthOver) colors.muted else colors.content
+    val color = if (state.isExpired) colors.muted else colors.content
     val monthText = content.monthText
     val extras = content.extras
     Column(
@@ -279,7 +279,7 @@ private fun IconAndCount(icon: Int, count: Int, color: ColorProvider) {
  */
 @Composable
 private fun MealRows(state: MealsWidgetState.Meals, colors: WidgetColors, strings: WidgetStrings, monthText: String, extras: ExtraLine?) {
-    val color = if (state.isMonthOver) colors.muted else colors.content
+    val color = if (state.isExpired) colors.muted else colors.content
     val style = HeaderStyle.Rows
     Column(modifier = GlanceModifier.fillMaxSize().padding(horizontal = style.horizontalPadding, vertical = style.verticalPadding)) {
         Header(monthText, style.monthTextSize, color) {
@@ -332,7 +332,7 @@ private fun HeaderAndCounters(
     monthText: String?,
     style: HeaderStyle,
 ) {
-    val color = if (state.isMonthOver) colors.muted else colors.content
+    val color = if (state.isExpired) colors.muted else colors.content
     Column(
         modifier = GlanceModifier.fillMaxSize().padding(horizontal = style.horizontalPadding, vertical = style.verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
@@ -350,7 +350,7 @@ private fun HeaderAndCounters(
 /** 4×2 and taller: the header on top, the counters large in the space under it, and from 3 rows on the rows under them. */
 @Composable
 private fun LargeCounters(state: MealsWidgetState.Meals, colors: WidgetColors, strings: WidgetStrings, monthText: String, extraRows: ExtraRows?) {
-    val color = if (state.isMonthOver) colors.muted else colors.content
+    val color = if (state.isExpired) colors.muted else colors.content
     val style = HeaderStyle.Large
     Column(modifier = GlanceModifier.fillMaxSize().padding(horizontal = style.horizontalPadding, vertical = style.verticalPadding)) {
         Header(monthText, style.monthTextSize, color) {

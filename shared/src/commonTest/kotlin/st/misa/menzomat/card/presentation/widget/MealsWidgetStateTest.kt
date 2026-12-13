@@ -39,8 +39,12 @@ class MealsWidgetStateTest {
         StoredCardDecoder(FakeCardRepository(), FakeSettingsRepository(), ProfileResolver(ProfileRegistry(listOf(profile))))
             .decode(dump, ProfileSelection.Auto)
 
-    private fun state(card: StudentCard = this.card, now: LocalDateTime = mondayNoon, schedule: MealSchedule? = null) =
-        mealsWidgetState(decode(StubProfile("a", 80, schedule, card)), now)
+    private fun state(
+        card: StudentCard = this.card,
+        now: LocalDateTime = mondayNoon,
+        schedule: MealSchedule? = null,
+        carriesMealsOver: Boolean = false,
+    ) = mealsWidgetState(decode(StubProfile("a", 80, schedule, card, carriesMealsOver)), now)
 
     @Test
     fun `no stored card asks for a tap`() {
@@ -63,7 +67,7 @@ class MealsWidgetStateTest {
         assertEquals(december, state.balanceMonth)
         assertEquals(meals, state.meals)
         assertEquals(1250, state.cashRsd)
-        assertEquals(false, state.isMonthOver)
+        assertEquals(false, state.isExpired)
     }
 
     @Test
@@ -98,20 +102,40 @@ class MealsWidgetStateTest {
     }
 
     @Test
-    fun `a month that has passed is over`() {
-        assertEquals(true, meals(state(now = LocalDateTime(2027, 1, 1, 0, 0))).isMonthOver)
+    fun `meals expire when their month has passed`() {
+        assertEquals(true, meals(state(now = LocalDateTime(2027, 1, 1, 0, 0))).isExpired)
     }
 
     @Test
-    fun `the last minute of the month is not over yet`() {
-        assertEquals(false, meals(state(now = LocalDateTime(2026, 12, 31, 23, 59))).isMonthOver)
+    fun `carried over meals count for the next month with those bought ahead`() {
+        val boughtAhead = MealBalance(breakfast = 0, lunch = 10, dinner = 0)
+        val leftToBuy = MealBalance(breakfast = 3, lunch = 4, dinner = 6)
+        val carried = card.copy(mealsLeftToBuy = leftToBuy, nextMonthMeals = boughtAhead)
+        val state = meals(state(carried, now = LocalDateTime(2027, 1, 10, 12, 0), carriesMealsOver = true))
+        assertEquals(YearMonth(2027, 1), state.balanceMonth)
+        assertEquals(MealBalance(breakfast = 12, lunch = 28, dinner = 9), state.meals)
+        assertEquals(false, state.isExpired)
+        assertNull(state.mealsLeftToBuy)
+        assertNull(state.nextMonthMeals)
     }
 
     @Test
-    fun `a card without a month is never over`() {
+    fun `carried over meals expire a month later`() {
+        val state = meals(state(now = LocalDateTime(2027, 2, 1, 0, 0), carriesMealsOver = true))
+        assertEquals(december, state.balanceMonth)
+        assertEquals(true, state.isExpired)
+    }
+
+    @Test
+    fun `meals have not expired in the last minute of their month`() {
+        assertEquals(false, meals(state(now = LocalDateTime(2026, 12, 31, 23, 59))).isExpired)
+    }
+
+    @Test
+    fun `meals of a card without a month never expire`() {
         val state = meals(state(card.copy(balanceMonth = null)))
         assertNull(state.balanceMonth)
-        assertEquals(false, state.isMonthOver)
+        assertEquals(false, state.isExpired)
     }
 
     @Test
