@@ -232,14 +232,14 @@ private fun AboutSection(actions: SettingsActions) {
     SectionTitle(stringResource(Res.string.settings_about_section))
     val version = LocalPlatformServices.current.appInfo.versionName
     val uriHandler = LocalUriHandler.current
-    val open = { url: String -> { runCatching { uriHandler.openUri(url) }; Unit } }
+    val openUrl = { url: String -> { runCatching { uriHandler.openUri(url) }; Unit } }
     InfoCard(rowGap = MaterialTheme.spacing.small) {
         if (version.isNotBlank()) InfoRow(stringResource(Res.string.about_version), version, icon = Icons.Rounded.Info)
-        LinkRow(stringResource(Res.string.about_source), Icons.Rounded.Code, open(SOURCE_URL))
-        LinkRow(stringResource(Res.string.about_tip), Icons.Rounded.LunchDining, open(TIP_URL))
+        LinkRow(stringResource(Res.string.about_source), Icons.Rounded.Code, openUrl(SOURCE_URL))
+        LinkRow(stringResource(Res.string.about_tip), Icons.Rounded.LunchDining, openUrl(TIP_URL))
         LinkRow(stringResource(Res.string.about_report), Icons.Rounded.BugReport, actions::onReportBug)
-        LinkRow(stringResource(Res.string.about_privacy), Icons.Rounded.PrivacyTip, open(PRIVACY_URL))
-        LinkRow(stringResource(Res.string.about_license), Icons.Rounded.Gavel, open(LICENSE_URL))
+        LinkRow(stringResource(Res.string.about_privacy), Icons.Rounded.PrivacyTip, openUrl(PRIVACY_URL))
+        LinkRow(stringResource(Res.string.about_license), Icons.Rounded.Gavel, openUrl(LICENSE_URL))
     }
 }
 

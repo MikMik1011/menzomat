@@ -30,10 +30,10 @@ internal class WidgetColors(
  * launcher's light or dark mode by itself; Light and Dark use that one scheme for both.
  */
 internal fun widgetColors(context: Context, themeMode: ThemeMode, useDynamicColor: Boolean): WidgetColors {
-    val dynamic = useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val useWallpaperColors = useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val contrast = systemContrastLevel(context)
-    val light = if (dynamic) dynamicLightColorScheme(context) else brandColorScheme(dark = false, contrast)
-    val dark = if (dynamic) dynamicDarkColorScheme(context) else brandColorScheme(dark = true, contrast)
+    val light = if (useWallpaperColors) dynamicLightColorScheme(context) else brandColorScheme(isDark = false, contrast)
+    val dark = if (useWallpaperColors) dynamicDarkColorScheme(context) else brandColorScheme(isDark = true, contrast)
 
     fun role(pick: (ColorScheme) -> Color): ColorProvider = when (themeMode) {
         ThemeMode.System -> DayNightColorProvider(day = pick(light), night = pick(dark))

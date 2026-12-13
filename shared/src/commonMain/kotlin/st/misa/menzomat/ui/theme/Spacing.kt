@@ -43,8 +43,8 @@ fun Modifier.contentMaxWidth(max: Dp = Spacing().contentMaxWidth): Modifier = wi
 /** The page's side margin: 16dp on a phone, 24dp from a medium window up, as Material's layout guidance sets it. */
 @Composable
 fun screenMargin(): Dp {
-    val wide = currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    return if (wide) MaterialTheme.spacing.large else MaterialTheme.spacing.medium
+    val isMediumOrWider = currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    return if (isMediumOrWider) MaterialTheme.spacing.large else MaterialTheme.spacing.medium
 }
 
 /**

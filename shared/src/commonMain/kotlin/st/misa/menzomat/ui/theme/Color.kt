@@ -165,47 +165,47 @@ internal fun contrastLevelOf(value: Float): ContrastLevel = when {
  * outlines) towards the scheme's ink, near-black in light and white in dark, and leave the surfaces and fills as they
  * are (but one, below), so the app keeps its look and only reads more firmly. `ContrastTest` holds each level to its minimums.
  */
-internal fun brandColorScheme(dark: Boolean, contrast: ContrastLevel): ColorScheme {
-    val base = if (dark) MenzomatDarkColors else MenzomatLightColors
-    val (firm, variant) = when (contrast) {
+internal fun brandColorScheme(isDark: Boolean, contrast: ContrastLevel): ColorScheme {
+    val base = if (isDark) MenzomatDarkColors else MenzomatLightColors
+    val (inkShare, variantShare) = when (contrast) {
         ContrastLevel.Standard -> return base
-        ContrastLevel.Medium -> MEDIUM_FIRM to MEDIUM_VARIANT
-        ContrastLevel.High -> HIGH_FIRM to HIGH_VARIANT
+        ContrastLevel.Medium -> MEDIUM_INK_SHARE to MEDIUM_VARIANT_SHARE
+        ContrastLevel.High -> HIGH_INK_SHARE to HIGH_VARIANT_SHARE
     }
-    val ink = if (dark) Isic.White else Neutral.T4
-    val inverseInk = if (dark) Neutral.T4 else Isic.White
-    fun Color.firmer() = lerp(this, ink, firm)
-    val onSurface = base.onSurface.firmer()
-    val primary = base.primary.firmer()
+    val ink = if (isDark) Isic.White else Neutral.T4
+    val inverseInk = if (isDark) Neutral.T4 else Isic.White
+    fun Color.towardsInk() = lerp(this, ink, inkShare)
+    val onSurface = base.onSurface.towardsInk()
+    val primary = base.primary.towardsInk()
     // White on the deep teal stops short of 7:1, so dark high contrast fills the hero with the light Sea Green and
     // dark text, as Material's own high-contrast dark schemes light up their containers.
-    val heroLight = dark && contrast == ContrastLevel.High
+    val useLightHero = isDark && contrast == ContrastLevel.High
     return base.copy(
-        primaryContainer = if (heroLight) Isic.Sea else base.primaryContainer,
-        onPrimaryContainer = if (heroLight) Neutral.T6 else base.onPrimaryContainer.firmer(),
+        primaryContainer = if (useLightHero) Isic.Sea else base.primaryContainer,
+        onPrimaryContainer = if (useLightHero) Neutral.T6 else base.onPrimaryContainer.towardsInk(),
         primary = primary,
         surfaceTint = primary,
-        secondary = base.secondary.firmer(),
-        tertiary = base.tertiary.firmer(),
-        error = base.error.firmer(),
-        onSecondaryContainer = base.onSecondaryContainer.firmer(),
-        onTertiaryContainer = base.onTertiaryContainer.firmer(),
-        onErrorContainer = base.onErrorContainer.firmer(),
+        secondary = base.secondary.towardsInk(),
+        tertiary = base.tertiary.towardsInk(),
+        error = base.error.towardsInk(),
+        onSecondaryContainer = base.onSecondaryContainer.towardsInk(),
+        onTertiaryContainer = base.onTertiaryContainer.towardsInk(),
+        onErrorContainer = base.onErrorContainer.towardsInk(),
         onBackground = onSurface,
         onSurface = onSurface,
-        onSurfaceVariant = lerp(base.onSurfaceVariant, onSurface, variant),
-        outline = lerp(base.outline, onSurface, variant * OUTLINE_SHARE),
-        outlineVariant = lerp(base.outlineVariant, base.outline, variant),
-        inverseOnSurface = lerp(base.inverseOnSurface, inverseInk, firm),
-        inversePrimary = lerp(base.inversePrimary, inverseInk, firm),
+        onSurfaceVariant = lerp(base.onSurfaceVariant, onSurface, variantShare),
+        outline = lerp(base.outline, onSurface, variantShare * OUTLINE_SHARE),
+        outlineVariant = lerp(base.outlineVariant, base.outline, variantShare),
+        inverseOnSurface = lerp(base.inverseOnSurface, inverseInk, inkShare),
+        inversePrimary = lerp(base.inversePrimary, inverseInk, inkShare),
     )
 }
 
 /** How far text and accents move towards the ink, and how far the variant roles move towards the main ones. */
-private const val MEDIUM_FIRM = 0.35f
-private const val MEDIUM_VARIANT = 0.5f
-private const val HIGH_FIRM = 0.6f
-private const val HIGH_VARIANT = 1f
+private const val MEDIUM_INK_SHARE = 0.35f
+private const val MEDIUM_VARIANT_SHARE = 0.5f
+private const val HIGH_INK_SHARE = 0.6f
+private const val HIGH_VARIANT_SHARE = 1f
 private const val OUTLINE_SHARE = 0.7f
 
 /** Brand colors that have no Material role. Khaki is an accent: used sparingly, per the guide's proportions. */
@@ -223,9 +223,9 @@ internal val MenzomatBrandColors = BrandColors(highlight = Isic.Khaki, onHighlig
  * colors; the widget cannot dim with alpha. `primary` would be the obvious role, but on this fill it drops below 2:1.
  */
 internal fun mutedOnPrimaryContainer(scheme: ColorScheme): Color =
-    lerp(scheme.onPrimaryContainer, scheme.primaryContainer, MUTED_MIX)
+    lerp(scheme.onPrimaryContainer, scheme.primaryContainer, MUTED_FILL_SHARE)
 
-private const val MUTED_MIX = 0.4f
+private const val MUTED_FILL_SHARE = 0.4f
 
 /**
  * A warning in a calm tint, with the text in the normal text color. Dark: the brand Khaki mixed into the surface,
@@ -236,11 +236,11 @@ private const val MUTED_MIX = 0.4f
 class TintColors(val container: Color, val content: Color, val icon: Color)
 
 internal fun warningColors(scheme: ColorScheme): TintColors {
-    val dark = scheme.surface.luminance() < 0.5f
+    val isDark = scheme.surface.luminance() < 0.5f
     return TintColors(
-        container = if (dark) lerp(scheme.surfaceContainerHigh, Isic.Khaki, 0.16f) else Isic.KhakiTint,
+        container = if (isDark) lerp(scheme.surfaceContainerHigh, Isic.Khaki, 0.16f) else Isic.KhakiTint,
         content = scheme.onSurface,
-        icon = if (dark) Isic.Khaki else Isic.KhakiDeep,
+        icon = if (isDark) Isic.Khaki else Isic.KhakiDeep,
     )
 }
 
@@ -254,10 +254,10 @@ val MaterialTheme.warning: TintColors
  * pale error container already is that tint.
  */
 internal fun errorTintColors(scheme: ColorScheme): TintColors {
-    val dark = scheme.surface.luminance() < 0.5f
+    val isDark = scheme.surface.luminance() < 0.5f
     return TintColors(
-        container = if (dark) lerp(scheme.surfaceContainerHigh, scheme.error, 0.16f) else scheme.errorContainer,
-        content = if (dark) scheme.onSurface else scheme.onErrorContainer,
+        container = if (isDark) lerp(scheme.surfaceContainerHigh, scheme.error, 0.16f) else scheme.errorContainer,
+        content = if (isDark) scheme.onSurface else scheme.onErrorContainer,
         icon = scheme.error,
     )
 }

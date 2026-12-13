@@ -21,19 +21,19 @@ class MonthYearTextTest {
 
     @Test
     fun `short month and year start with a capital letter`() {
-        assertEquals("Dec 2026", shortMonthText(YearMonth.of(2026, 12), serbian, ShortYear.Full))
-        assertEquals("Dec 2026", shortMonthText(YearMonth.of(2026, 12), Locale.US, ShortYear.Full))
+        assertEquals("Dec 2026", shortMonthText(YearMonth.of(2026, 12), serbian, YearForm.Full))
+        assertEquals("Dec 2026", shortMonthText(YearMonth.of(2026, 12), Locale.US, YearForm.Full))
     }
 
     @Test
     fun `the narrower form keeps the last two digits of the year`() {
-        assertEquals("Dec '26", shortMonthText(YearMonth.of(2026, 12), serbian, ShortYear.TwoDigits))
-        assertEquals("Jan '07", shortMonthText(YearMonth.of(2007, 1), Locale.US, ShortYear.TwoDigits))
+        assertEquals("Dec '26", shortMonthText(YearMonth.of(2026, 12), serbian, YearForm.TwoDigits))
+        assertEquals("Jan '07", shortMonthText(YearMonth.of(2007, 1), Locale.US, YearForm.TwoDigits))
     }
 
     @Test
     fun `the narrowest form is the month alone`() {
-        assertEquals("Dec", shortMonthText(YearMonth.of(2026, 12), serbian, ShortYear.None))
-        assertEquals("Dec", shortMonthText(YearMonth.of(2026, 12), Locale.US, ShortYear.None))
+        assertEquals("Dec", shortMonthText(YearMonth.of(2026, 12), serbian, YearForm.None))
+        assertEquals("Dec", shortMonthText(YearMonth.of(2026, 12), Locale.US, YearForm.None))
     }
 }

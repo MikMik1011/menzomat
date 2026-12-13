@@ -49,7 +49,7 @@ fun ConfirmDialog(
 ) {
     val colors = MaterialTheme.colorScheme
     val spacing = MaterialTheme.spacing
-    val badge = if (destructive) {
+    val badgeColors = if (destructive) {
         MaterialTheme.errorTint.let { it.container to it.icon }
     } else {
         colors.secondaryContainer to colors.onSecondaryContainer
@@ -66,7 +66,7 @@ fun ConfirmDialog(
                     .semantics { paneTitle = title },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                IconBadge(icon, container = badge.first, content = badge.second, size = 64.dp, glyphSize = 32.dp)
+                IconBadge(icon, containerColor = badgeColors.first, contentColor = badgeColors.second, size = 64.dp, glyphSize = 32.dp)
                 Text(
                     title,
                     style = MaterialTheme.typography.titleLarge,

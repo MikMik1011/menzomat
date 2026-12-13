@@ -53,18 +53,18 @@ class ContrastTest {
 
     @Test
     fun `medium contrast schemes reach six to one for text`() = listOf(false, true).forEach { dark ->
-        check(schemeName(dark, ContrastLevel.Medium), brandColorScheme(dark, ContrastLevel.Medium), text = 6.0, component = 4.0)
+        check(schemeName(dark, ContrastLevel.Medium), brandColorScheme(dark, ContrastLevel.Medium), textMinimum = 6.0, componentMinimum = 4.0)
     }
 
     @Test
     fun `high contrast schemes reach seven to one for text`() = listOf(false, true).forEach { dark ->
-        check(schemeName(dark, ContrastLevel.High), brandColorScheme(dark, ContrastLevel.High), text = 7.0, component = 4.5)
+        check(schemeName(dark, ContrastLevel.High), brandColorScheme(dark, ContrastLevel.High), textMinimum = 7.0, componentMinimum = 4.5)
     }
 
     @Test
     fun `standard contrast is the brand scheme as it is`() {
-        assertEquals(MenzomatLightColors, brandColorScheme(dark = false, ContrastLevel.Standard))
-        assertEquals(MenzomatDarkColors, brandColorScheme(dark = true, ContrastLevel.Standard))
+        assertEquals(MenzomatLightColors, brandColorScheme(isDark = false, ContrastLevel.Standard))
+        assertEquals(MenzomatDarkColors, brandColorScheme(isDark = true, ContrastLevel.Standard))
     }
 
     @Test
@@ -168,16 +168,16 @@ class ContrastTest {
         }
     }
 
-    /** Checks every pair; [text] and [component] raise the minimums for the stronger contrast levels. */
-    private fun check(scheme: String, colors: ColorScheme, text: Double = TEXT, component: Double = COMPONENT) {
+    /** Checks every pair; [textMinimum] and [componentMinimum] raise the minimums for the stronger contrast levels. */
+    private fun check(schemeName: String, colors: ColorScheme, textMinimum: Double = TEXT, componentMinimum: Double = COMPONENT) {
         val failures = colors.pairs().mapNotNull { pair ->
             val minimum = when (pair.minimum) {
-                TEXT -> text
-                COMPONENT -> component
+                TEXT -> textMinimum
+                COMPONENT -> componentMinimum
                 else -> pair.minimum
             }
             val ratio = contrast(pair.background, pair.foreground)
-            "$scheme ${pair.name}: ${(ratio * 100).roundToInt() / 100.0} < $minimum".takeIf { ratio < minimum }
+            "$schemeName ${pair.name}: ${(ratio * 100).roundToInt() / 100.0} < $minimum".takeIf { ratio < minimum }
         }
         assertTrue(failures.isEmpty(), failures.joinToString("\n"))
     }

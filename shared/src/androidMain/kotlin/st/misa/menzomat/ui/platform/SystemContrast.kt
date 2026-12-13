@@ -25,18 +25,18 @@ internal fun systemContrastLevel(context: Context): ContrastLevel =
 /** The system contrast, followed while the app is open. */
 @Composable
 internal fun rememberSystemContrastLevel(): ContrastLevel =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) followContrast() else ContrastLevel.Standard
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) followSystemContrastLevel() else ContrastLevel.Standard
 
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 @Composable
-private fun followContrast(): ContrastLevel {
+private fun followSystemContrastLevel(): ContrastLevel {
     val context = LocalContext.current
-    val uiMode = remember(context) { context.getSystemService(UiModeManager::class.java) }
-    var contrast by remember(uiMode) { mutableFloatStateOf(uiMode.contrast) }
-    DisposableEffect(uiMode) {
-        val listener = UiModeManager.ContrastChangeListener { contrast = it }
-        uiMode.addContrastChangeListener(context.mainExecutor, listener)
-        onDispose { uiMode.removeContrastChangeListener(listener) }
+    val uiModeManager = remember(context) { context.getSystemService(UiModeManager::class.java) }
+    var contrastValue by remember(uiModeManager) { mutableFloatStateOf(uiModeManager.contrast) }
+    DisposableEffect(uiModeManager) {
+        val listener = UiModeManager.ContrastChangeListener { contrastValue = it }
+        uiModeManager.addContrastChangeListener(context.mainExecutor, listener)
+        onDispose { uiModeManager.removeContrastChangeListener(listener) }
     }
-    return contrastLevelOf(contrast)
+    return contrastLevelOf(contrastValue)
 }

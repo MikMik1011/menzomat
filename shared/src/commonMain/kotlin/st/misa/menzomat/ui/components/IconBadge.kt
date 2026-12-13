@@ -23,21 +23,21 @@ import androidx.compose.ui.unit.dp
 fun IconBadge(
     icon: ImageVector,
     modifier: Modifier = Modifier,
-    container: Color = MaterialTheme.colorScheme.secondaryContainer,
-    content: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
     crossedOut: Boolean = false,
     size: Dp = BadgeSize,
     glyphSize: Dp = GlyphSize,
 ) {
     Box(
-        modifier = modifier.size(size).background(container, CircleShape),
+        modifier = modifier.size(size).background(containerColor, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(glyphSize).then(if (crossedOut) Modifier.crossedOut(content, container) else Modifier),
+            tint = contentColor,
+            modifier = Modifier.size(glyphSize).then(if (crossedOut) Modifier.crossedOut(contentColor, containerColor) else Modifier),
         )
     }
 }

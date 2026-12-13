@@ -43,26 +43,26 @@ class AndroidNfcReader(context: Context) : NfcReader {
     private val ioLock = Mutex()
 
     /** The activity in the foreground, between [enable] and [disable]. */
-    private var foreground: Activity? = null
+    private var foregroundActivity: Activity? = null
 
-    private val stateReceiver = object : BroadcastReceiver() {
+    private val adapterStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val status = nfcStatusFor(intent.getIntExtra(NfcAdapter.EXTRA_ADAPTER_STATE, -1)) ?: return
             _status.value = status
             // Reader mode asked for while NFC was off may not survive it coming on, so ask again.
-            if (status == NfcStatus.Ready) foreground?.let(::startReaderMode)
+            if (status == NfcStatus.Ready) foregroundActivity?.let(::startReaderMode)
         }
     }
 
     fun enable(activity: Activity) {
-        foreground = activity
+        foregroundActivity = activity
         _status.value = currentStatus()
         if (adapter != null) {
             // The NFC service sends this broadcast, not the system, so a not-exported receiver would
             // miss it. It is a protected broadcast: no other app can send it.
             ContextCompat.registerReceiver(
                 activity,
-                stateReceiver,
+                adapterStateReceiver,
                 IntentFilter(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED),
                 ContextCompat.RECEIVER_EXPORTED,
             )
@@ -71,9 +71,9 @@ class AndroidNfcReader(context: Context) : NfcReader {
     }
 
     fun disable(activity: Activity) {
-        if (foreground === activity) {
-            foreground = null
-            if (adapter != null) activity.unregisterReceiver(stateReceiver)
+        if (foregroundActivity === activity) {
+            foregroundActivity = null
+            if (adapter != null) activity.unregisterReceiver(adapterStateReceiver)
         }
         adapter?.disableReaderMode(activity)
     }

@@ -32,8 +32,8 @@ fun MealCounter(
     contentColor: Color = LocalContentColor.current,
 ) {
     val reducedMotion = LocalReducedMotion.current
-    val slide = spatialSpec<IntOffset>()
-    val fade = effectsSpec<Float>()
+    val slideSpec = spatialSpec<IntOffset>()
+    val fadeSpec = effectsSpec<Float>()
     Column(
         modifier = modifier.clearAndSetSemantics { contentDescription = "$label: $count" },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -44,7 +44,7 @@ fun MealCounter(
                 if (reducedMotion) {
                     EnterTransition.None togetherWith ExitTransition.None
                 } else {
-                    (slideInVertically(slide) { it / 2 } + fadeIn(fade)) togetherWith (slideOutVertically(slide) { -it / 2 } + fadeOut(fade))
+                    (slideInVertically(slideSpec) { it / 2 } + fadeIn(fadeSpec)) togetherWith (slideOutVertically(slideSpec) { -it / 2 } + fadeOut(fadeSpec))
                 }
             },
             label = "meal count",

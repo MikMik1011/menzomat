@@ -159,11 +159,11 @@ internal fun monthYearText(month: java.time.YearMonth, locale: Locale): String =
     DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(month).replaceFirstChar { it.titlecase(locale) }
 
 /** "Dec 2026", "Dec '26" or "Dec", capitalized for the same reason as [monthYearText]. */
-internal fun shortMonthText(month: java.time.YearMonth, locale: Locale, year: ShortYear): String {
-    val pattern = when (year) {
-        ShortYear.Full -> "LLL yyyy"
-        ShortYear.TwoDigits -> "LLL ''yy"
-        ShortYear.None -> "LLL"
+internal fun shortMonthText(month: java.time.YearMonth, locale: Locale, yearForm: YearForm): String {
+    val pattern = when (yearForm) {
+        YearForm.Full -> "LLL yyyy"
+        YearForm.TwoDigits -> "LLL ''yy"
+        YearForm.None -> "LLL"
     }
     return DateTimeFormatter.ofPattern(pattern, locale).format(month).replaceFirstChar { it.titlecase(locale) }
 }
@@ -177,7 +177,7 @@ internal class AndroidDateFormatter : DateFormatter {
 
     override fun monthAndYear(month: YearMonth): String = monthYearText(month.toJava(), locale)
 
-    override fun shortMonth(month: YearMonth, year: ShortYear): String = shortMonthText(month.toJava(), locale, year)
+    override fun shortMonth(month: YearMonth, yearForm: YearForm): String = shortMonthText(month.toJava(), locale, yearForm)
 
     private fun YearMonth.toJava() = java.time.YearMonth.of(year, month.ordinal + 1)
 }

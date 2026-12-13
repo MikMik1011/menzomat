@@ -53,20 +53,20 @@ internal fun MealsHero(card: StudentCard) {
     val spacing = MaterialTheme.spacing
     val colors = MaterialTheme.colorScheme
     HeroSurface(color = colors.primaryContainer, contentColor = colors.onPrimaryContainer, padding = spacing.large) {
-        val month = card.balanceMonth
-        val cash = card.cashBalanceRsd
-        if (month != null || cash != null) {
+        val balanceMonth = card.balanceMonth
+        val cashRsd = card.cashBalanceRsd
+        if (balanceMonth != null || cashRsd != null) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (month != null) {
+                if (balanceMonth != null) {
                     Text(
-                        dates.monthAndYear(month),
+                        dates.monthAndYear(balanceMonth),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
-                cash?.let { CashPill(it) }
+                cashRsd?.let { CashPill(it) }
             }
         }
         if (meals != null) {

@@ -79,30 +79,30 @@ fun MenzomatApp(
 @Composable
 private fun MenzomatNavHost() {
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    val back = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
-    NavigationBackHandler(state = back, isBackEnabled = showSettings, onBackCompleted = { showSettings = false })
+    val backNavigation = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
+    NavigationBackHandler(state = backNavigation, isBackEnabled = showSettings, onBackCompleted = { showSettings = false })
 
     // How far the back gesture has gone, 0 to 1, and from which edge.
-    val preview = remember { Animatable(0f) }
-    var fromRight by remember { mutableStateOf(false) }
-    val gesture = back.transitionState
-    val settle = spatialSpec<Float>()
-    LaunchedEffect(gesture) {
+    val backPreviewProgress = remember { Animatable(0f) }
+    var isSwipeFromRight by remember { mutableStateOf(false) }
+    val backGesture = backNavigation.transitionState
+    val settleSpec = spatialSpec<Float>()
+    LaunchedEffect(backGesture) {
         when {
-            gesture is NavigationEventTransitionState.InProgress -> {
-                fromRight = gesture.latestEvent.swipeEdge == NavigationEvent.EDGE_RIGHT
-                preview.snapTo(gesture.latestEvent.progress)
+            backGesture is NavigationEventTransitionState.InProgress -> {
+                isSwipeFromRight = backGesture.latestEvent.swipeEdge == NavigationEvent.EDGE_RIGHT
+                backPreviewProgress.snapTo(backGesture.latestEvent.progress)
             }
             // A cancelled gesture eases back; after a completed one Settings leaves from where it is.
-            showSettings -> preview.animateTo(0f, settle)
+            showSettings -> backPreviewProgress.animateTo(0f, settleSpec)
         }
     }
-    LaunchedEffect(showSettings) { if (showSettings) preview.snapTo(0f) }
+    LaunchedEffect(showSettings) { if (showSettings) backPreviewProgress.snapTo(0f) }
 
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val shift = with(LocalDensity.current) { SETTINGS_SHIFT.roundToPx() }.let { if (rtl) -it else it }
-    val slide = spatialSpec<IntOffset>()
-    val fade = effectsSpec<Float>()
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val settingsShiftPx = with(LocalDensity.current) { SETTINGS_SHIFT.roundToPx() }.let { if (isRtl) -it else it }
+    val slideSpec = spatialSpec<IntOffset>()
+    val fadeSpec = effectsSpec<Float>()
     Box(Modifier.fillMaxSize()) {
         // Underneath a back preview the card screen is dimmed, so the shrinking Settings stands out from it.
         val scrim = MaterialTheme.colorScheme.scrim
@@ -112,24 +112,24 @@ private fun MenzomatNavHost() {
                 .then(if (showSettings) Modifier.clearAndSetSemantics {} else Modifier)
                 .drawWithContent {
                     drawContent()
-                    if (preview.value > 0f) drawRect(scrim, alpha = PREVIEW_SCRIM * preview.value)
+                    if (backPreviewProgress.value > 0f) drawRect(scrim, alpha = PREVIEW_SCRIM * backPreviewProgress.value)
                 },
         ) {
             CardRoute(onOpenSettings = { showSettings = true })
         }
         AnimatedVisibility(
             visible = showSettings,
-            enter = slideInHorizontally(slide) { shift } + fadeIn(fade),
-            exit = slideOutHorizontally(slide) { shift } + fadeOut(fade),
+            enter = slideInHorizontally(slideSpec) { settingsShiftPx } + fadeIn(fadeSpec),
+            exit = slideOutHorizontally(slideSpec) { settingsShiftPx } + fadeOut(fadeSpec),
         ) {
             Box(
                 Modifier.fillMaxSize().graphicsLayer {
-                    val progress = preview.value
+                    val progress = backPreviewProgress.value
                     val scale = 1f - PREVIEW_SHRINK * progress
                     scaleX = scale
                     scaleY = scale
                     // The screen leans away from the edge the gesture started at.
-                    translationX = (if (fromRight) -1 else 1) * PREVIEW_SHIFT.toPx() * progress
+                    translationX = (if (isSwipeFromRight) -1 else 1) * PREVIEW_SHIFT.toPx() * progress
                     shape = RoundedCornerShape(PREVIEW_CORNER * progress)
                     clip = progress > 0f
                 },

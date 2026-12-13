@@ -42,7 +42,7 @@ import st.misa.menzomat.card.domain.model.get
 import st.misa.menzomat.card.presentation.widget.MealsWidgetState
 import st.misa.menzomat.shared.R
 import st.misa.menzomat.ui.platform.DateFormatter
-import st.misa.menzomat.ui.platform.ShortYear
+import st.misa.menzomat.ui.platform.YearForm
 
 @Composable
 internal fun WidgetContent(
@@ -163,7 +163,7 @@ private fun TextMeasure.extraLineWidth(extras: ExtraLine): Dp {
 
 /** The month abbreviated, with less of the year each: "Dec 2026", "Dec '26", "Dec". */
 private fun DateFormatter.shortMonths(state: MealsWidgetState.Meals): List<String> =
-    state.balanceMonth?.let { month -> ShortYear.entries.map { shortMonth(month, it) } }.orEmpty()
+    state.balanceMonth?.let { month -> YearForm.entries.map { shortMonth(month, it) } }.orEmpty()
 
 /** "December 2026" first, then the short forms for when it does not fit. */
 private fun DateFormatter.longMonths(state: MealsWidgetState.Meals): List<String> =

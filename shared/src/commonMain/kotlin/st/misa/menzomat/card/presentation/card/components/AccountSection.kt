@@ -20,23 +20,23 @@ import st.misa.menzomat.ui.platform.LocalPlatformServices
 
 @Composable
 internal fun AccountSection(card: StudentCard) {
-    val xp = card.extras.firstOrNull { it.key == MENZA_XP_KEY }
-    val tx = card.lastTransaction
-    if (xp == null && tx == null) return
+    val menzaXp = card.extras.firstOrNull { it.key == MENZA_XP_KEY }
+    val lastTransaction = card.lastTransaction
+    if (menzaXp == null && lastTransaction == null) return
     InfoCard {
-        if (xp != null) ExtraRow(xp)
-        if (tx != null) LastTransactionRow(tx)
+        if (menzaXp != null) ExtraRow(menzaXp)
+        if (lastTransaction != null) LastTransactionRow(lastTransaction)
     }
 }
 
 @Composable
-private fun LastTransactionRow(tx: Transaction) {
+private fun LastTransactionRow(transaction: Transaction) {
     val dates = LocalPlatformServices.current.dateFormatter
-    val eaten = buildList {
-        if (tx.mealsEaten.breakfast > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_breakfast), tx.mealsEaten.breakfast))
-        if (tx.mealsEaten.lunch > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_lunch), tx.mealsEaten.lunch))
-        if (tx.mealsEaten.dinner > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_dinner), tx.mealsEaten.dinner))
+    val mealsEaten = buildList {
+        if (transaction.mealsEaten.breakfast > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_breakfast), transaction.mealsEaten.breakfast))
+        if (transaction.mealsEaten.lunch > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_lunch), transaction.mealsEaten.lunch))
+        if (transaction.mealsEaten.dinner > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_dinner), transaction.mealsEaten.dinner))
     }.joinToString(", ").ifEmpty { stringResource(Res.string.transaction_purchase) }
-    val value = tx.date?.let { stringResource(Res.string.transaction_with_date, dates.mediumDate(it), eaten) } ?: eaten
+    val value = transaction.date?.let { stringResource(Res.string.transaction_with_date, dates.mediumDate(it), mealsEaten) } ?: mealsEaten
     InfoRow(label = stringResource(Res.string.last_transaction_label), value = value, icon = Icons.AutoMirrored.Rounded.ReceiptLong)
 }

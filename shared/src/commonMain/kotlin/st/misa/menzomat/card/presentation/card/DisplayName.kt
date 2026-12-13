@@ -8,13 +8,13 @@ package st.misa.menzomat.card.presentation.card
  */
 internal fun displayName(name: String): String {
     if (name.any { it.isLowerCase() }) return name
-    val lower = name.lowercase()
-    return buildString(lower.length) {
-        lower.forEachIndexed { index, char ->
-            val startsPart = index == 0 || lower[index - 1] in PART_BREAKS
+    val lowercaseName = name.lowercase()
+    return buildString(lowercaseName.length) {
+        lowercaseName.forEachIndexed { index, char ->
+            val startsPart = index == 0 || lowercaseName[index - 1] in NAME_PART_SEPARATORS
             append(if (startsPart) char.uppercaseChar() else char)
         }
     }
 }
 
-private val PART_BREAKS = setOf(' ', '-', '\'', '’')
+private val NAME_PART_SEPARATORS = setOf(' ', '-', '\'', '’')

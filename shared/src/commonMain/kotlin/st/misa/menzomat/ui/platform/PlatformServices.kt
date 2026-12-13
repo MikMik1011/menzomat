@@ -45,12 +45,12 @@ interface DateFormatter {
     fun mediumDate(date: LocalDate): String
     fun monthAndYear(month: YearMonth): String
 
-    /** The month abbreviated, with as much of its year as [year] asks for: "Dec 2026", "Dec '26" or "Dec". */
-    fun shortMonth(month: YearMonth, year: ShortYear): String
+    /** The month abbreviated, with as much of its year as [yearForm] asks for: "Dec 2026", "Dec '26" or "Dec". */
+    fun shortMonth(month: YearMonth, yearForm: YearForm): String
 }
 
 /** How much of the year a short month carries, for the space there is. */
-enum class ShortYear { Full, TwoDigits, None }
+enum class YearForm { Full, TwoDigits, None }
 
 /** Theme inputs that only the platform can answer. */
 interface ThemePlatform {

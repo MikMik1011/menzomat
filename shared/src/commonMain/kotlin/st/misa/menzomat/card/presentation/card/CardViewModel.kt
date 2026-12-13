@@ -48,14 +48,14 @@ class CardViewModel(
             decoder.storedCard,
             isReading,
             error,
-        ) { nfc, stored, reading, readError ->
+        ) { nfcStatus, storedCard, isReading, readError ->
             CardUiState(
                 isLoaded = true,
-                nfcStatus = nfc,
-                isReading = reading,
+                nfcStatus = nfcStatus,
+                isReading = isReading,
                 error = readError,
-                selection = stored.selection,
-                content = stored.decoded?.toContent() ?: CardContent.Empty,
+                selection = storedCard.selection,
+                content = storedCard.decoded?.toContent() ?: CardContent.Empty,
             )
         },
         keptProfiles,

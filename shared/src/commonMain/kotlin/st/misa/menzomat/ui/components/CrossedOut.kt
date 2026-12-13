@@ -15,7 +15,7 @@ internal fun Modifier.crossedOut(color: Color, background: Color): Modifier = dr
     val inset = size.minDimension * 0.12f
     val start = Offset(inset, inset)
     val end = Offset(size.width - inset, size.height - inset)
-    val stroke = size.minDimension * 0.09f
-    drawLine(background, start, end, strokeWidth = stroke * 2.6f, cap = StrokeCap.Round)
-    drawLine(color, start, end, strokeWidth = stroke, cap = StrokeCap.Round)
+    val strokeWidth = size.minDimension * 0.09f
+    drawLine(background, start, end, strokeWidth = strokeWidth * 2.6f, cap = StrokeCap.Round)
+    drawLine(color, start, end, strokeWidth = strokeWidth, cap = StrokeCap.Round)
 }

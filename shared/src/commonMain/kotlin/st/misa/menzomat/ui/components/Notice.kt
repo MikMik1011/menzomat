@@ -76,7 +76,7 @@ fun Notice(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                IconBadge(icon, container = colors.badge, content = colors.onBadge, crossedOut = iconCrossedOut)
+                IconBadge(icon, containerColor = colors.badge, contentColor = colors.onBadge, crossedOut = iconCrossedOut)
                 Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 if (action != null) {
                     CompositionLocalProvider(LocalContentColor provides colors.content) { action() }
