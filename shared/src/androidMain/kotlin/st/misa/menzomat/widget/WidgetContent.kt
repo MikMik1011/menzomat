@@ -64,24 +64,24 @@ internal fun WidgetContent(
             MealsWidgetState.Unrecognized -> Prompt(R.drawable.widget_ic_card_off, strings.unrecognizedCard, layout, colors.content, tinyIcon = 20.dp, tinyLines = 3)
             is MealsWidgetState.Meals -> {
                 val showHeader = size.height >= WidgetSizes.Small.height
-                val short = dates.shortMonths(state)
-                val long = dates.longMonths(state)
-                val cash = state.cashRsd
+                val shortMonthNames = dates.shortMonths(state)
+                val longMonthNames = dates.longMonths(state)
+                val cashRsd = state.cashRsd
                 when (layout) {
                     Layout.Tiny -> NextMeal(state, colors, strings)
-                    Layout.Column -> MealColumn(state, colors, strings, ColumnStyle.Regular, textMeasure.columnContent(short, size, ColumnStyle.Regular, state))
-                    Layout.TallColumn -> MealColumn(state, colors, strings, ColumnStyle.Tall, textMeasure.columnContent(short, size, ColumnStyle.Tall, state))
+                    Layout.Column -> MealColumn(state, colors, strings, ColumnStyle.Regular, textMeasure.columnContent(shortMonthNames, size, ColumnStyle.Regular, state))
+                    Layout.TallColumn -> MealColumn(state, colors, strings, ColumnStyle.Tall, textMeasure.columnContent(shortMonthNames, size, ColumnStyle.Tall, state))
                     Layout.Small -> HeaderAndCounters(
-                        state, colors, strings, textMeasure.headerMonth(short, size, HeaderStyle.Small, cash, strings).takeIf { showHeader }, HeaderStyle.Small,
+                        state, colors, strings, textMeasure.headerMonth(shortMonthNames, size, HeaderStyle.Small, cashRsd, strings).takeIf { showHeader }, HeaderStyle.Small,
                     )
                     Layout.Rows -> MealRows(
-                        state, colors, strings, textMeasure.headerMonth(short, size, HeaderStyle.Rows, cash, strings), textMeasure.rowsExtraLine(state, size),
+                        state, colors, strings, textMeasure.headerMonth(shortMonthNames, size, HeaderStyle.Rows, cashRsd, strings), textMeasure.rowsExtraLine(state, size),
                     )
                     Layout.Wide -> HeaderAndCounters(
-                        state, colors, strings, textMeasure.headerMonth(long, size, HeaderStyle.Wide, cash, strings).takeIf { showHeader }, HeaderStyle.Wide,
+                        state, colors, strings, textMeasure.headerMonth(longMonthNames, size, HeaderStyle.Wide, cashRsd, strings).takeIf { showHeader }, HeaderStyle.Wide,
                     )
                     Layout.Large -> LargeCounters(
-                        state, colors, strings, textMeasure.headerMonth(long, size, HeaderStyle.Large, cash, strings), textMeasure.extraRows(state, size, strings),
+                        state, colors, strings, textMeasure.headerMonth(longMonthNames, size, HeaderStyle.Large, cashRsd, strings), textMeasure.extraRows(state, size, strings),
                     )
                 }
             }
@@ -90,7 +90,7 @@ internal fun WidgetContent(
 }
 
 /** A header's month and cash pill, and the padding either side of them: what the month has to fit between. */
-private enum class HeaderStyle(val horizontal: Dp, val vertical: Dp, val monthSize: TextUnit, val pill: PillStyle) {
+private enum class HeaderStyle(val horizontalPadding: Dp, val verticalPadding: Dp, val monthTextSize: TextUnit, val pillStyle: PillStyle) {
     Small(10.dp, 6.dp, 12.sp, PillStyle.Small),
     Rows(12.dp, 12.dp, 12.sp, PillStyle.Small),
     Wide(16.dp, 6.dp, 13.sp, PillStyle.Medium),
@@ -102,28 +102,28 @@ private val HeaderGap = 6.dp
 
 /** The month that fits next to the cash: with the whole year, its last two digits or none, or the long name where there is room. */
 private fun TextMeasure.headerMonth(months: List<String>, size: DpSize, style: HeaderStyle, cash: Int?, strings: WidgetStrings): String {
-    val room = size.width - style.horizontal * 2 - pillWidth(cash, style.pill, strings) - HeaderGap
-    return firstFitting(months, room) { width(it, style.monthSize, mediumWeight = true) } ?: months.lastOrNull().orEmpty()
+    val room = size.width - style.horizontalPadding * 2 - pillWidth(cash, style.pillStyle, strings) - HeaderGap
+    return firstFitting(months, room) { width(it, style.monthTextSize, mediumWeight = true) } ?: months.lastOrNull().orEmpty()
 }
 
-private enum class ColumnStyle(val vertical: Dp, val numberSize: TextUnit) {
+private enum class ColumnStyle(val verticalPadding: Dp, val numberTextSize: TextUnit) {
     Regular(10.dp, 22.sp),
     Tall(14.dp, 28.sp),
 }
 
-private val ColumnHorizontal = 4.dp
-private val ColumnMonthSize = 12.sp
+private val ColumnHorizontalPadding = 4.dp
+private val ColumnMonthTextSize = 12.sp
 private val ColumnMonthGap = 3.dp
-private val ColumnLabelSize = 11.sp
+private val ColumnLabelTextSize = 11.sp
 
 /** The least space left between the top and each meal in a column or the rows; with less, something is left out. */
 private val StackGap = 6.dp
 
-private val ExtraLineSize = 12.sp
-private val ExtraLineIcon = 12.dp
+private val ExtraLineTextSize = 12.sp
+private val ExtraLineIconSize = 12.dp
 private val ExtraLineIconGap = 2.dp
 private val ExtraLineGap = 6.dp
-private val ExtraLineTop = 2.dp
+private val ExtraLineTopGap = 2.dp
 
 /** Under a meal's name in a 1×3 or a 2×3: the meals left to buy and, when there are any, those for next month. */
 private class ExtraLine(val mealsLeftToBuy: MealBalance, val nextMonthMeals: MealBalance?)
@@ -141,7 +141,7 @@ private class ColumnContent(val monthText: String?, val extras: ExtraLine?)
  * each meal; when the column is tight, next month goes first, then left to buy, then the month.
  */
 private fun TextMeasure.columnContent(months: List<String>, size: DpSize, style: ColumnStyle, state: MealsWidgetState.Meals): ColumnContent {
-    val monthText = firstFitting(months, size.width - ColumnHorizontal * 2) { width(it, ColumnMonthSize, mediumWeight = true) }
+    val monthText = firstFitting(months, size.width - ColumnHorizontalPadding * 2) { width(it, ColumnMonthTextSize, mediumWeight = true) }
         ?: return ColumnContent(null, null)
     val extras = if (style == ColumnStyle.Tall) state.extraLines() else emptyList()
     return (extras + null).map { ColumnContent(monthText, it) }.firstOrNull { columnFits(it, size, style, state.cashRsd) } ?: ColumnContent(null, null)
@@ -149,16 +149,16 @@ private fun TextMeasure.columnContent(months: List<String>, size: DpSize, style:
 
 private fun TextMeasure.columnFits(content: ColumnContent, size: DpSize, style: ColumnStyle, cash: Int?): Boolean {
     val extras = content.extras
-    if (extras != null && extraLineWidth(extras) > size.width - ColumnHorizontal * 2) return false
-    val top = height(ColumnMonthSize) + if (cash != null) ColumnMonthGap + pillHeight(PillStyle.Small) else 0.dp
-    val extraLine = if (extras != null) ExtraLineTop + max(ExtraLineIcon, height(ExtraLineSize)) else 0.dp
-    val meal = height(style.numberSize) + height(ColumnLabelSize) + extraLine
-    return stackFits(size.height - style.vertical * 2, listOf(top, meal, meal, meal), StackGap)
+    if (extras != null && extraLineWidth(extras) > size.width - ColumnHorizontalPadding * 2) return false
+    val topHeight = height(ColumnMonthTextSize) + if (cash != null) ColumnMonthGap + pillHeight(PillStyle.Small) else 0.dp
+    val extraLineHeight = if (extras != null) ExtraLineTopGap + max(ExtraLineIconSize, height(ExtraLineTextSize)) else 0.dp
+    val mealHeight = height(style.numberTextSize) + height(ColumnLabelTextSize) + extraLineHeight
+    return stackFits(size.height - style.verticalPadding * 2, listOf(topHeight, mealHeight, mealHeight, mealHeight), StackGap)
 }
 
 private fun TextMeasure.extraLineWidth(extras: ExtraLine): Dp {
-    fun part(meals: MealBalance) = ExtraLineIcon + ExtraLineIconGap + Meal.entries.maxOf { width(meals[it].toString(), ExtraLineSize, mediumWeight = true) }
-    return part(extras.mealsLeftToBuy) + (extras.nextMonthMeals?.let { ExtraLineGap + part(it) } ?: 0.dp)
+    fun partWidth(meals: MealBalance) = ExtraLineIconSize + ExtraLineIconGap + Meal.entries.maxOf { width(meals[it].toString(), ExtraLineTextSize, mediumWeight = true) }
+    return partWidth(extras.mealsLeftToBuy) + (extras.nextMonthMeals?.let { ExtraLineGap + partWidth(it) } ?: 0.dp)
 }
 
 /** The month abbreviated, with less of the year each: "Dec 2026", "Dec '26", "Dec". */
@@ -212,14 +212,14 @@ private fun MealColumn(state: MealsWidgetState.Meals, colors: WidgetColors, stri
     val monthText = content.monthText
     val extras = content.extras
     Column(
-        modifier = GlanceModifier.fillMaxSize().padding(horizontal = ColumnHorizontal, vertical = style.vertical),
+        modifier = GlanceModifier.fillMaxSize().padding(horizontal = ColumnHorizontalPadding, vertical = style.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val cash = state.cashRsd
         if (monthText != null || cash != null) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (monthText != null) {
-                    Text(monthText, style = TextStyle(color, ColumnMonthSize, FontWeight.Medium), maxLines = 1)
+                    Text(monthText, style = TextStyle(color, ColumnMonthTextSize, FontWeight.Medium), maxLines = 1)
                     if (cash != null) Spacer(GlanceModifier.height(ColumnMonthGap))
                 }
                 if (cash != null) CashPill(cash, colors, strings, PillStyle.Small)
@@ -233,8 +233,8 @@ private fun MealColumn(state: MealsWidgetState.Meals, colors: WidgetColors, stri
                 modifier = GlanceModifier.semantics { contentDescription = description },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(state.meals[meal].toString(), style = TextStyle(color, style.numberSize, FontWeight.Medium), maxLines = 1)
-                Text(strings.mealName(meal), style = TextStyle(color, ColumnLabelSize), maxLines = 1)
+                Text(state.meals[meal].toString(), style = TextStyle(color, style.numberTextSize, FontWeight.Medium), maxLines = 1)
+                Text(strings.mealName(meal), style = TextStyle(color, ColumnLabelTextSize), maxLines = 1)
                 if (extras != null) ExtraLineView(extras, meal, color)
             }
         }
@@ -250,7 +250,7 @@ private fun WidgetStrings.mealDescription(meal: Meal, count: Int, extras: ExtraL
 
 @Composable
 private fun ExtraLineView(extras: ExtraLine, meal: Meal, color: ColorProvider) {
-    Spacer(GlanceModifier.height(ExtraLineTop))
+    Spacer(GlanceModifier.height(ExtraLineTopGap))
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconAndCount(R.drawable.widget_ic_cart, extras.mealsLeftToBuy[meal], color)
         extras.nextMonthMeals?.let {
@@ -262,9 +262,9 @@ private fun ExtraLineView(extras: ExtraLine, meal: Meal, color: ColorProvider) {
 
 @Composable
 private fun IconAndCount(icon: Int, count: Int, color: ColorProvider) {
-    Image(ImageProvider(icon), contentDescription = null, modifier = GlanceModifier.size(ExtraLineIcon), colorFilter = ColorFilter.tint(color))
+    Image(ImageProvider(icon), contentDescription = null, modifier = GlanceModifier.size(ExtraLineIconSize), colorFilter = ColorFilter.tint(color))
     Spacer(GlanceModifier.width(ExtraLineIconGap))
-    Text(count.toString(), style = TextStyle(color, ExtraLineSize, FontWeight.Medium), maxLines = 1)
+    Text(count.toString(), style = TextStyle(color, ExtraLineTextSize, FontWeight.Medium), maxLines = 1)
 }
 
 /**
@@ -275,9 +275,9 @@ private fun IconAndCount(icon: Int, count: Int, color: ColorProvider) {
 private fun MealRows(state: MealsWidgetState.Meals, colors: WidgetColors, strings: WidgetStrings, monthText: String, extras: ExtraLine?) {
     val color = if (state.isMonthOver) colors.muted else colors.content
     val style = HeaderStyle.Rows
-    Column(modifier = GlanceModifier.fillMaxSize().padding(horizontal = style.horizontal, vertical = style.vertical)) {
-        Header(monthText, style.monthSize, color) {
-            state.cashRsd?.let { CashPill(it, colors, strings, style.pill) }
+    Column(modifier = GlanceModifier.fillMaxSize().padding(horizontal = style.horizontalPadding, vertical = style.verticalPadding)) {
+        Header(monthText, style.monthTextSize, color) {
+            state.cashRsd?.let { CashPill(it, colors, strings, style.pillStyle) }
         }
         Meal.entries.forEach { meal ->
             val count = state.meals[meal]
@@ -288,18 +288,18 @@ private fun MealRows(state: MealsWidgetState.Meals, colors: WidgetColors, string
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = GlanceModifier.defaultWeight()) {
-                    Text(strings.mealName(meal), style = TextStyle(color, RowLabelSize), maxLines = 1)
+                    Text(strings.mealName(meal), style = TextStyle(color, RowLabelTextSize), maxLines = 1)
                     if (extras != null) ExtraLineView(extras, meal, color)
                 }
-                Text(count.toString(), style = TextStyle(color, RowCountSize, FontWeight.Medium), maxLines = 1)
+                Text(count.toString(), style = TextStyle(color, RowCountTextSize, FontWeight.Medium), maxLines = 1)
             }
         }
         Spacer(GlanceModifier.defaultWeight())
     }
 }
 
-private val RowLabelSize = 13.sp
-private val RowCountSize = 24.sp
+private val RowLabelTextSize = 13.sp
+private val RowCountTextSize = 24.sp
 
 /** The least space between what is under a meal's name and its count. */
 private val RowCountGap = 8.dp
@@ -308,12 +308,12 @@ private val RowCountGap = 8.dp
 private fun TextMeasure.rowsExtraLine(state: MealsWidgetState.Meals, size: DpSize): ExtraLine? {
     if (size.height < WidgetSizes.TallRows.height) return null
     val style = HeaderStyle.Rows
-    val count = Meal.entries.maxOf { width(state.meals[it].toString(), RowCountSize, mediumWeight = true) }
-    val room = size.width - style.horizontal * 2 - count - RowCountGap
-    val header = max(height(style.monthSize), pillHeight(style.pill))
-    val row = max(height(RowLabelSize) + ExtraLineTop + max(ExtraLineIcon, height(ExtraLineSize)), height(RowCountSize))
+    val widestCount = Meal.entries.maxOf { width(state.meals[it].toString(), RowCountTextSize, mediumWeight = true) }
+    val room = size.width - style.horizontalPadding * 2 - widestCount - RowCountGap
+    val headerHeight = max(height(style.monthTextSize), pillHeight(style.pillStyle))
+    val rowHeight = max(height(RowLabelTextSize) + ExtraLineTopGap + max(ExtraLineIconSize, height(ExtraLineTextSize)), height(RowCountTextSize))
     return state.extraLines().firstOrNull { line ->
-        extraLineWidth(line) <= room && stackFits(size.height - style.vertical * 2, listOf(header, row, row, row), StackGap)
+        extraLineWidth(line) <= room && stackFits(size.height - style.verticalPadding * 2, listOf(headerHeight, rowHeight, rowHeight, rowHeight), StackGap)
     }
 }
 
@@ -328,12 +328,12 @@ private fun HeaderAndCounters(
 ) {
     val color = if (state.isMonthOver) colors.muted else colors.content
     Column(
-        modifier = GlanceModifier.fillMaxSize().padding(horizontal = style.horizontal, vertical = style.vertical),
+        modifier = GlanceModifier.fillMaxSize().padding(horizontal = style.horizontalPadding, vertical = style.verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (monthText != null) {
-            Header(monthText, style.monthSize, color) {
-                state.cashRsd?.let { CashPill(it, colors, strings, style.pill) }
+            Header(monthText, style.monthTextSize, color) {
+                state.cashRsd?.let { CashPill(it, colors, strings, style.pillStyle) }
             }
             Spacer(GlanceModifier.height(4.dp))
         }
@@ -343,28 +343,28 @@ private fun HeaderAndCounters(
 
 /** 4×2 and taller: the header on top, the counters large in the space under it, and from 3 rows on the rows under them. */
 @Composable
-private fun LargeCounters(state: MealsWidgetState.Meals, colors: WidgetColors, strings: WidgetStrings, monthText: String, extra: ExtraRows?) {
+private fun LargeCounters(state: MealsWidgetState.Meals, colors: WidgetColors, strings: WidgetStrings, monthText: String, extraRows: ExtraRows?) {
     val color = if (state.isMonthOver) colors.muted else colors.content
     val style = HeaderStyle.Large
-    Column(modifier = GlanceModifier.fillMaxSize().padding(horizontal = style.horizontal, vertical = style.vertical)) {
-        Header(monthText, style.monthSize, color) {
-            state.cashRsd?.let { CashPill(it, colors, strings, style.pill) }
+    Column(modifier = GlanceModifier.fillMaxSize().padding(horizontal = style.horizontalPadding, vertical = style.verticalPadding)) {
+        Header(monthText, style.monthTextSize, color) {
+            state.cashRsd?.let { CashPill(it, colors, strings, style.pillStyle) }
         }
-        if (extra == null) {
+        if (extraRows == null) {
             Box(modifier = GlanceModifier.defaultWeight().fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Counters(state.meals, strings, color, numberSize = LargeNumberSize, labelSize = LargeLabelSize)
+                Counters(state.meals, strings, color, numberSize = LargeNumberTextSize, labelSize = LargeLabelTextSize)
             }
         } else {
             // The free space in parts of 2 above the counters, 2 between them and the rows, and 1 under the rows.
             Spacer(GlanceModifier.defaultWeight())
             Spacer(GlanceModifier.defaultWeight())
-            Counters(state.meals, strings, color, numberSize = LargeNumberSize, labelSize = LargeLabelSize)
+            Counters(state.meals, strings, color, numberSize = LargeNumberTextSize, labelSize = LargeLabelTextSize)
             Spacer(GlanceModifier.defaultWeight())
             Spacer(GlanceModifier.defaultWeight())
             Column(modifier = GlanceModifier.fillMaxWidth()) {
-                extra.rows.forEachIndexed { index, row ->
+                extraRows.rows.forEachIndexed { index, row ->
                     if (index > 0) Spacer(GlanceModifier.height(ExtraRowGap))
-                    ExtraRowView(row, extra.style, color)
+                    ExtraRowView(row, extraRows.style, color)
                 }
             }
             Spacer(GlanceModifier.defaultWeight())
@@ -372,8 +372,8 @@ private fun LargeCounters(state: MealsWidgetState.Meals, colors: WidgetColors, s
     }
 }
 
-private val LargeNumberSize = 40.sp
-private val LargeLabelSize = 12.sp
+private val LargeNumberTextSize = 40.sp
+private val LargeLabelTextSize = 12.sp
 
 /** Three numbers lined up under the counters, marked by an icon instead of a sentence, as in the app. */
 private class ExtraRow(val icon: Int, val meals: MealBalance, val description: String)
@@ -381,7 +381,7 @@ private class ExtraRow(val icon: Int, val meals: MealBalance, val description: S
 private class ExtraRows(val rows: List<ExtraRow>, val style: ExtraRowStyle)
 
 /** Large where there is room; small where the first number would come too close to the icon. */
-private enum class ExtraRowStyle(val text: TextUnit, val icon: Dp) {
+private enum class ExtraRowStyle(val textSize: TextUnit, val iconSize: Dp) {
     Large(24.sp, 24.dp),
     Small(18.sp, 20.dp),
 }
@@ -401,17 +401,17 @@ private fun TextMeasure.extraRows(state: MealsWidgetState.Meals, size: DpSize, s
         state.mealsLeftToBuy?.let { ExtraRow(R.drawable.widget_ic_cart, it, strings.leftToBuyDescription(it)) },
         state.nextMonthMeals?.let { ExtraRow(R.drawable.widget_ic_calendar, it, strings.nextMonthDescription(it)) },
     )
-    val header = HeaderStyle.Large
-    val top = listOf(max(height(header.monthSize), pillHeight(header.pill)), height(LargeNumberSize) + height(LargeLabelSize))
-    val firstColumnMiddle = (size.width - header.horizontal * 2) / 6
-    for (count in rows.size downTo 1) {
+    val headerStyle = HeaderStyle.Large
+    val topHeights = listOf(max(height(headerStyle.monthTextSize), pillHeight(headerStyle.pillStyle)), height(LargeNumberTextSize) + height(LargeLabelTextSize))
+    val firstColumnMiddle = (size.width - headerStyle.horizontalPadding * 2) / 6
+    for (rowCount in rows.size downTo 1) {
         for (style in ExtraRowStyle.entries) {
-            val shown = rows.take(count)
-            val firstNumber = shown.maxOf { width(it.meals[Meal.Breakfast].toString(), style.text, mediumWeight = true) }
-            val clearOfIcon = firstColumnMiddle - firstNumber / 2 >= style.icon + ExtraRowIconGap
-            val row = max(style.icon, height(style.text))
-            if (clearOfIcon && stackFits(size.height - header.vertical * 2, top + shown.map { row }, ExtraRowGap)) {
-                return ExtraRows(shown, style)
+            val shownRows = rows.take(rowCount)
+            val widestFirstNumber = shownRows.maxOf { width(it.meals[Meal.Breakfast].toString(), style.textSize, mediumWeight = true) }
+            val clearOfIcon = firstColumnMiddle - widestFirstNumber / 2 >= style.iconSize + ExtraRowIconGap
+            val rowHeight = max(style.iconSize, height(style.textSize))
+            if (clearOfIcon && stackFits(size.height - headerStyle.verticalPadding * 2, topHeights + shownRows.map { rowHeight }, ExtraRowGap)) {
+                return ExtraRows(shownRows, style)
             }
         }
     }
@@ -424,13 +424,13 @@ private fun ExtraRowView(row: ExtraRow, style: ExtraRowStyle, color: ColorProvid
         modifier = GlanceModifier.fillMaxWidth().semantics { contentDescription = row.description },
         contentAlignment = Alignment.CenterStart,
     ) {
-        Image(ImageProvider(row.icon), contentDescription = null, modifier = GlanceModifier.size(style.icon), colorFilter = ColorFilter.tint(color))
+        Image(ImageProvider(row.icon), contentDescription = null, modifier = GlanceModifier.size(style.iconSize), colorFilter = ColorFilter.tint(color))
         Row(modifier = GlanceModifier.fillMaxWidth()) {
             Meal.entries.forEach { meal ->
                 Text(
                     row.meals[meal].toString(),
                     modifier = GlanceModifier.defaultWeight(),
-                    style = TextStyle(color, style.text, FontWeight.Medium, textAlign = TextAlign.Center),
+                    style = TextStyle(color, style.textSize, FontWeight.Medium, textAlign = TextAlign.Center),
                     maxLines = 1,
                 )
             }
@@ -475,11 +475,11 @@ private fun Counters(meals: MealBalance, strings: WidgetStrings, color: ColorPro
 }
 
 private enum class PillStyle(
-    val text: TextUnit,
-    val icon: Dp,
-    val horizontal: Dp,
-    val vertical: Dp,
-    val gap: Dp,
+    val textSize: TextUnit,
+    val iconSize: Dp,
+    val horizontalPadding: Dp,
+    val verticalPadding: Dp,
+    val iconGap: Dp,
     /** The narrow sizes drop "RSD". */
     val withCurrency: Boolean,
 ) {
@@ -492,29 +492,29 @@ private enum class PillStyle(
 }
 
 private fun TextMeasure.pillWidth(rsd: Int?, style: PillStyle, strings: WidgetStrings): Dp =
-    if (rsd == null) 0.dp else style.horizontal * 2 + style.icon + style.gap + width(style.label(rsd, strings), style.text, mediumWeight = true)
+    if (rsd == null) 0.dp else style.horizontalPadding * 2 + style.iconSize + style.iconGap + width(style.label(rsd, strings), style.textSize, mediumWeight = true)
 
-private fun TextMeasure.pillHeight(style: PillStyle): Dp = max(style.icon, height(style.text)) + style.vertical * 2
+private fun TextMeasure.pillHeight(style: PillStyle): Dp = max(style.iconSize, height(style.textSize)) + style.verticalPadding * 2
 
 @Composable
 private fun CashPill(rsd: Int, colors: WidgetColors, strings: WidgetStrings, style: PillStyle) {
     Row(
         modifier = GlanceModifier
             .background(ImageProvider(R.drawable.widget_pill), colorFilter = ColorFilter.tint(colors.highlight))
-            .padding(horizontal = style.horizontal, vertical = style.vertical)
+            .padding(horizontal = style.horizontalPadding, vertical = style.verticalPadding)
             .semantics { contentDescription = strings.cashDescription(rsd) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
             ImageProvider(R.drawable.widget_ic_cash),
             contentDescription = null,
-            modifier = GlanceModifier.size(style.icon),
+            modifier = GlanceModifier.size(style.iconSize),
             colorFilter = ColorFilter.tint(colors.onHighlight),
         )
-        Spacer(GlanceModifier.width(style.gap))
+        Spacer(GlanceModifier.width(style.iconGap))
         Text(
             style.label(rsd, strings),
-            style = TextStyle(colors.onHighlight, style.text, FontWeight.Medium),
+            style = TextStyle(colors.onHighlight, style.textSize, FontWeight.Medium),
             maxLines = 1,
         )
     }
@@ -523,7 +523,7 @@ private fun CashPill(rsd: Int, colors: WidgetColors, strings: WidgetStrings, sty
 /** No card, or one no profile knows: an icon and what to do, in a row where the widget is one cell high and wide. */
 @Composable
 private fun Prompt(icon: Int, text: String, layout: Layout, color: ColorProvider, tinyIcon: Dp, tinyLines: Int) {
-    val image = @Composable { size: Dp ->
+    val iconOfSize = @Composable { size: Dp ->
         Image(ImageProvider(icon), contentDescription = null, modifier = GlanceModifier.size(size), colorFilter = ColorFilter.tint(color))
     }
     when (layout) {
@@ -532,7 +532,7 @@ private fun Prompt(icon: Int, text: String, layout: Layout, color: ColorProvider
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            image(tinyIcon)
+            iconOfSize(tinyIcon)
             Spacer(GlanceModifier.height(2.dp))
             Text(
                 text,
@@ -545,17 +545,17 @@ private fun Prompt(icon: Int, text: String, layout: Layout, color: ColorProvider
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val wide = layout == Layout.Wide
-            image(if (wide) 28.dp else 24.dp)
-            Spacer(GlanceModifier.width(if (wide) 10.dp else 8.dp))
-            Text(text, style = TextStyle(color, if (wide) 15.sp else 13.sp, FontWeight.Medium), maxLines = 2)
+            val isWide = layout == Layout.Wide
+            iconOfSize(if (isWide) 28.dp else 24.dp)
+            Spacer(GlanceModifier.width(if (isWide) 10.dp else 8.dp))
+            Text(text, style = TextStyle(color, if (isWide) 15.sp else 13.sp, FontWeight.Medium), maxLines = 2)
         }
         Layout.Rows, Layout.Large -> Column(
             modifier = GlanceModifier.fillMaxSize().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            image(40.dp)
+            iconOfSize(40.dp)
             Spacer(GlanceModifier.height(8.dp))
             Text(text, style = TextStyle(color, 15.sp, FontWeight.Medium, textAlign = TextAlign.Center), maxLines = 2)
         }

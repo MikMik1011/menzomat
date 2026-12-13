@@ -18,7 +18,7 @@ abstract class MealsWidgetReceiver(entry: WidgetPickerEntry) : GlanceAppWidgetRe
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            MenzomatWidgets.resized(this, context, appWidgetId)
+            MenzomatWidgets.onResized(this, context, appWidgetId)
         } else {
             super.onAppWidgetOptionsChanged(context, manager, appWidgetId, newOptions)
         }
@@ -47,7 +47,7 @@ class MealsRowsWidgetReceiver : MealsWidgetReceiver(WidgetPickerEntry.MealsRows)
 /** "Meals", 4×2. */
 class MealsLargeWidgetReceiver : MealsWidgetReceiver(WidgetPickerEntry.MealsLarge)
 
-val widgetPickerEntries = listOf(
+val widgetPickerReceivers = listOf(
     NextMealWidgetReceiver::class.java,
     MealsWideWidgetReceiver::class.java,
     MealsRowsWidgetReceiver::class.java,

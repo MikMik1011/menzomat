@@ -39,15 +39,15 @@ object MenzomatWidgets {
      * the real layout.
      *
      * @param refreshReceiver declared in the manifest; its `onReceive` calls [refresh].
-     * @param pickerEntries the widget's receivers, one per picker entry.
+     * @param pickerReceivers the widget's receivers, one per picker entry.
      */
     fun install(
         context: Context,
         refreshReceiver: Class<out BroadcastReceiver>,
-        pickerEntries: List<Class<out GlanceAppWidgetReceiver>>,
+        pickerReceivers: List<Class<out GlanceAppWidgetReceiver>>,
     ) {
         val app = context.applicationContext
-        WidgetRefresh.receiver = refreshReceiver
+        WidgetRefresh.receiverClass = refreshReceiver
         val koin = KoinPlatform.getKoin()
         scope.launch {
             val inputs = widgetInputs(koin.get(), koin.get())
@@ -56,11 +56,11 @@ object MenzomatWidgets {
             val version = InstalledVersion(app)
             (if (version.isDone(DRAWN)) inputs.drop(1) else inputs).collect {
                 MenzomatWidget().updateAll(app)
-                version.done(DRAWN)
+                version.markDone(DRAWN)
             }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            scope.launch { WidgetPreviews.publish(app, pickerEntries) }
+            scope.launch { WidgetPreviews.publish(app, pickerReceivers) }
         }
     }
 
@@ -85,7 +85,7 @@ object MenzomatWidgets {
      * a resize to the launcher there. The widget's session learns the launcher's grid from the new size, so later
      * resizes are drawn ahead ([WidgetBreakpoints]), and redraws the widget wherever its new size is not one of those.
      */
-    fun resized(receiver: BroadcastReceiver, context: Context, appWidgetId: Int) {
+    fun onResized(receiver: BroadcastReceiver, context: Context, appWidgetId: Int) {
         WidgetResizes.count.update { it + 1 }
         val pending = receiver.goAsync()
         scope.launch {
@@ -121,7 +121,7 @@ object MenzomatWidgets {
 
 /**
  * Counts resizes. Glance reads a widget's size only when its session starts, so a running session reads it again
- * when this changes; [MenzomatWidgets.resized] starts one when none runs.
+ * when this changes; [MenzomatWidgets.onResized] starts one when none runs.
  */
 internal object WidgetResizes {
     val count = MutableStateFlow(0)
@@ -141,23 +141,23 @@ internal object WidgetClock {
  * no permission and may come a few minutes late. Alarms do not survive a reboot; the widget's next update sets it again.
  */
 internal object WidgetRefresh {
-    var receiver: Class<out BroadcastReceiver>? = null
+    var receiverClass: Class<out BroadcastReceiver>? = null
 
-    private val WINDOW = 10.minutes
+    private val ALARM_WINDOW = 10.minutes
 
     fun schedule(context: Context, at: LocalDateTime?) {
-        val target = receiver ?: return
+        val receiver = receiverClass ?: return
         val alarms = context.getSystemService(AlarmManager::class.java)
-        val intent = PendingIntent.getBroadcast(
+        val alarmIntent = PendingIntent.getBroadcast(
             context,
             0,
-            Intent(context, target),
+            Intent(context, receiver),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         if (at == null) {
-            alarms.cancel(intent)
+            alarms.cancel(alarmIntent)
         } else {
-            alarms.setWindow(AlarmManager.RTC, at.toEpochMillis(), WINDOW.inWholeMilliseconds, intent)
+            alarms.setWindow(AlarmManager.RTC, at.toEpochMillis(), ALARM_WINDOW.inWholeMilliseconds, alarmIntent)
         }
     }
 }
@@ -171,7 +171,7 @@ private class InstalledVersion(context: Context) {
 
     fun isDone(key: String): Boolean = preferences.getLong(key, 0) == installedAt
 
-    fun done(key: String) = preferences.edit().putLong(key, installedAt).apply()
+    fun markDone(key: String) = preferences.edit().putLong(key, installedAt).apply()
 }
 
 /**
@@ -185,15 +185,15 @@ private object WidgetPreviews {
     private val START_DELAY = 10.seconds
     private val RETRY_DELAY = 1.hours
 
-    suspend fun publish(context: Context, entries: List<Class<out GlanceAppWidgetReceiver>>) {
+    suspend fun publish(context: Context, receivers: List<Class<out GlanceAppWidgetReceiver>>) {
         val version = InstalledVersion(context)
-        val pending = entries.filterNot { version.isDone(key(it)) }
-        if (pending.isEmpty() || System.currentTimeMillis() < version.preferences.getLong(RETRY_AT, 0)) return
+        val unsent = receivers.filterNot { version.isDone(previewKey(it)) }
+        if (unsent.isEmpty() || System.currentTimeMillis() < version.preferences.getLong(RETRY_AT, 0)) return
         delay(START_DELAY)
         val manager = GlanceAppWidgetManager(context)
-        val refused = pending.filterNot { entry ->
-            val result = runCatching { manager.setWidgetPreviews(entry.kotlin) }.getOrNull()
-            (result == GlanceAppWidgetManager.SET_WIDGET_PREVIEWS_RESULT_SUCCESS).also { if (it) version.done(key(entry)) }
+        val refused = unsent.filterNot { receiver ->
+            val result = runCatching { manager.setWidgetPreviews(receiver.kotlin) }.getOrNull()
+            (result == GlanceAppWidgetManager.SET_WIDGET_PREVIEWS_RESULT_SUCCESS).also { if (it) version.markDone(previewKey(receiver)) }
         }
         if (refused.isNotEmpty()) {
             val retryAt = System.currentTimeMillis() + RETRY_DELAY.inWholeMilliseconds
@@ -202,5 +202,5 @@ private object WidgetPreviews {
         }
     }
 
-    private fun key(entry: Class<*>) = "preview_${entry.name}"
+    private fun previewKey(receiver: Class<*>) = "preview_${receiver.name}"
 }
