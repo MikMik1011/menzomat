@@ -50,14 +50,14 @@ internal fun WidgetContent(
     colors: WidgetColors,
     strings: WidgetStrings,
     dates: DateFormatter,
-    text: TextMeasure,
-    knownSizes: Map<DpSize, DpSize>,
-    open: Action?,
+    textMeasure: TextMeasure,
+    realSizeByBreakpoint: Map<DpSize, DpSize>,
+    openApp: Action?,
 ) {
-    val size = designSize(LocalSize.current, knownSizes)
+    val size = designSize(LocalSize.current, realSizeByBreakpoint)
     val layout = layoutFor(size)
     var root = GlanceModifier.fillMaxSize().appWidgetBackground().widgetBackground(colors.background)
-    if (open != null) root = root.clickable(open)
+    if (openApp != null) root = root.clickable(openApp)
     Box(modifier = root, contentAlignment = Alignment.Center) {
         when (state) {
             MealsWidgetState.NoCard -> Prompt(R.drawable.widget_ic_nfc, strings.tapCard, layout, colors.content, tinyIcon = 24.dp, tinyLines = 2)
@@ -69,19 +69,19 @@ internal fun WidgetContent(
                 val cash = state.cashRsd
                 when (layout) {
                     Layout.Tiny -> NextMeal(state, colors, strings)
-                    Layout.Column -> MealColumn(state, colors, strings, ColumnStyle.Regular, text.columnContent(short, size, ColumnStyle.Regular, state))
-                    Layout.TallColumn -> MealColumn(state, colors, strings, ColumnStyle.Tall, text.columnContent(short, size, ColumnStyle.Tall, state))
+                    Layout.Column -> MealColumn(state, colors, strings, ColumnStyle.Regular, textMeasure.columnContent(short, size, ColumnStyle.Regular, state))
+                    Layout.TallColumn -> MealColumn(state, colors, strings, ColumnStyle.Tall, textMeasure.columnContent(short, size, ColumnStyle.Tall, state))
                     Layout.Small -> HeaderAndCounters(
-                        state, colors, strings, text.headerMonth(short, size, HeaderStyle.Small, cash, strings).takeIf { showHeader }, HeaderStyle.Small,
+                        state, colors, strings, textMeasure.headerMonth(short, size, HeaderStyle.Small, cash, strings).takeIf { showHeader }, HeaderStyle.Small,
                     )
                     Layout.Rows -> MealRows(
-                        state, colors, strings, text.headerMonth(short, size, HeaderStyle.Rows, cash, strings), text.rowsExtraLine(state, size),
+                        state, colors, strings, textMeasure.headerMonth(short, size, HeaderStyle.Rows, cash, strings), textMeasure.rowsExtraLine(state, size),
                     )
                     Layout.Wide -> HeaderAndCounters(
-                        state, colors, strings, text.headerMonth(long, size, HeaderStyle.Wide, cash, strings).takeIf { showHeader }, HeaderStyle.Wide,
+                        state, colors, strings, textMeasure.headerMonth(long, size, HeaderStyle.Wide, cash, strings).takeIf { showHeader }, HeaderStyle.Wide,
                     )
                     Layout.Large -> LargeCounters(
-                        state, colors, strings, text.headerMonth(long, size, HeaderStyle.Large, cash, strings), text.extraRows(state, size, strings),
+                        state, colors, strings, textMeasure.headerMonth(long, size, HeaderStyle.Large, cash, strings), textMeasure.extraRows(state, size, strings),
                     )
                 }
             }
@@ -103,7 +103,7 @@ private val HeaderGap = 6.dp
 /** The month that fits next to the cash: with the whole year, its last two digits or none, or the long name where there is room. */
 private fun TextMeasure.headerMonth(months: List<String>, size: DpSize, style: HeaderStyle, cash: Int?, strings: WidgetStrings): String {
     val room = size.width - style.horizontal * 2 - pillWidth(cash, style.pill, strings) - HeaderGap
-    return firstFitting(months, room) { width(it, style.monthSize, medium = true) } ?: months.lastOrNull().orEmpty()
+    return firstFitting(months, room) { width(it, style.monthSize, mediumWeight = true) } ?: months.lastOrNull().orEmpty()
 }
 
 private enum class ColumnStyle(val vertical: Dp, val numberSize: TextUnit) {
@@ -141,7 +141,7 @@ private class ColumnContent(val monthText: String?, val extras: ExtraLine?)
  * each meal; when the column is tight, next month goes first, then left to buy, then the month.
  */
 private fun TextMeasure.columnContent(months: List<String>, size: DpSize, style: ColumnStyle, state: MealsWidgetState.Meals): ColumnContent {
-    val monthText = firstFitting(months, size.width - ColumnHorizontal * 2) { width(it, ColumnMonthSize, medium = true) }
+    val monthText = firstFitting(months, size.width - ColumnHorizontal * 2) { width(it, ColumnMonthSize, mediumWeight = true) }
         ?: return ColumnContent(null, null)
     val extras = if (style == ColumnStyle.Tall) state.extraLines() else emptyList()
     return (extras + null).map { ColumnContent(monthText, it) }.firstOrNull { columnFits(it, size, style, state.cashRsd) } ?: ColumnContent(null, null)
@@ -157,7 +157,7 @@ private fun TextMeasure.columnFits(content: ColumnContent, size: DpSize, style: 
 }
 
 private fun TextMeasure.extraLineWidth(extras: ExtraLine): Dp {
-    fun part(meals: MealBalance) = ExtraLineIcon + ExtraLineIconGap + Meal.entries.maxOf { width(meals[it].toString(), ExtraLineSize, medium = true) }
+    fun part(meals: MealBalance) = ExtraLineIcon + ExtraLineIconGap + Meal.entries.maxOf { width(meals[it].toString(), ExtraLineSize, mediumWeight = true) }
     return part(extras.mealsLeftToBuy) + (extras.nextMonthMeals?.let { ExtraLineGap + part(it) } ?: 0.dp)
 }
 
@@ -308,7 +308,7 @@ private val RowCountGap = 8.dp
 private fun TextMeasure.rowsExtraLine(state: MealsWidgetState.Meals, size: DpSize): ExtraLine? {
     if (size.height < WidgetSizes.TallRows.height) return null
     val style = HeaderStyle.Rows
-    val count = Meal.entries.maxOf { width(state.meals[it].toString(), RowCountSize, medium = true) }
+    val count = Meal.entries.maxOf { width(state.meals[it].toString(), RowCountSize, mediumWeight = true) }
     val room = size.width - style.horizontal * 2 - count - RowCountGap
     val header = max(height(style.monthSize), pillHeight(style.pill))
     val row = max(height(RowLabelSize) + ExtraLineTop + max(ExtraLineIcon, height(ExtraLineSize)), height(RowCountSize))
@@ -407,7 +407,7 @@ private fun TextMeasure.extraRows(state: MealsWidgetState.Meals, size: DpSize, s
     for (count in rows.size downTo 1) {
         for (style in ExtraRowStyle.entries) {
             val shown = rows.take(count)
-            val firstNumber = shown.maxOf { width(it.meals[Meal.Breakfast].toString(), style.text, medium = true) }
+            val firstNumber = shown.maxOf { width(it.meals[Meal.Breakfast].toString(), style.text, mediumWeight = true) }
             val clearOfIcon = firstColumnMiddle - firstNumber / 2 >= style.icon + ExtraRowIconGap
             val row = max(style.icon, height(style.text))
             if (clearOfIcon && stackFits(size.height - header.vertical * 2, top + shown.map { row }, ExtraRowGap)) {
@@ -492,7 +492,7 @@ private enum class PillStyle(
 }
 
 private fun TextMeasure.pillWidth(rsd: Int?, style: PillStyle, strings: WidgetStrings): Dp =
-    if (rsd == null) 0.dp else style.horizontal * 2 + style.icon + style.gap + width(style.label(rsd, strings), style.text, medium = true)
+    if (rsd == null) 0.dp else style.horizontal * 2 + style.icon + style.gap + width(style.label(rsd, strings), style.text, mediumWeight = true)
 
 private fun TextMeasure.pillHeight(style: PillStyle): Dp = max(style.icon, height(style.text)) + style.vertical * 2
 

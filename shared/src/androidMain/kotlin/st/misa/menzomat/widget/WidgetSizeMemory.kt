@@ -15,13 +15,13 @@ internal class WidgetSizeMemory(context: Context) {
     private val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
     /** What [appWidgetId] is shown at, with [realSizes] (what the launcher reports now) remembered. */
-    fun update(appWidgetId: Int, realSizes: List<DpSize>): Map<DpSize, DpSize> {
+    fun rememberRealSizes(appWidgetId: Int, realSizes: List<DpSize>): Map<DpSize, DpSize> {
         val key = key(appWidgetId)
         val saved = preferences.getString(key, null)
-        val known = rememberSizes(decodeSizes(saved.orEmpty()), realSizes, WidgetBreakpoints.toSet(), WidgetBreakpoints.exact)
-        val encoded = encodeSizes(known)
+        val realSizeByBreakpoint = mergeRealSizes(decodeSizes(saved.orEmpty()), realSizes, WidgetBreakpoints.toSet(), WidgetBreakpoints.exact)
+        val encoded = encodeSizes(realSizeByBreakpoint)
         if (encoded != saved) preferences.edit().putString(key, encoded).apply()
-        return known
+        return realSizeByBreakpoint
     }
 
     fun forget(appWidgetIds: IntArray) {

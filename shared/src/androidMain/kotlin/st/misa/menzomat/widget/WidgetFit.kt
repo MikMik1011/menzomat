@@ -55,47 +55,48 @@ internal fun layoutFor(size: DpSize): Layout = when {
 }
 
 /**
- * The one of [sizes] the launcher shows for a widget of [widget]: of those that fit, the closest, or the smallest
+ * The one of [breakpoints] the launcher shows for a widget of [widgetSize]: of those that fit, the closest, or the smallest
  * when none does. RemoteViews picks so from Android 12 on, and Glance the same way before.
  */
-internal fun launcherPick(widget: DpSize, sizes: Collection<DpSize>): DpSize =
-    sizes.filter { it.fitsIn(widget) }.minByOrNull { it.squareDistanceTo(widget) }
-        ?: sizes.minBy { it.width.value * it.height.value }
+internal fun breakpointShownAt(widgetSize: DpSize, breakpoints: Collection<DpSize>): DpSize =
+    breakpoints.filter { it.fitsIn(widgetSize) }.minByOrNull { it.squareDistanceTo(widgetSize) }
+        ?: breakpoints.minBy { it.width.value * it.height.value }
 
 /**
- * The real size each of [sizes] was shown at, with the sizes the launcher shows now ([realSizes]) in place of those
+ * The real size each of [breakpoints] was shown at, with the sizes the launcher shows now ([realSizes]) in place of those
  * [remembered] from before. Portrait and landscape can show the same one, so it is made to fit both. A remembered size
  * the launcher would not show there (after the sizes change in an update) is dropped. A size that is already a real
  * one ([exact], the spans of a learned grid) stays drawn for itself, though a landscape size may show it as well.
  */
-internal fun rememberSizes(
+internal fun mergeRealSizes(
     remembered: Map<DpSize, DpSize>,
     realSizes: List<DpSize>,
-    sizes: Collection<DpSize>,
+    breakpoints: Collection<DpSize>,
     exact: Set<DpSize> = emptySet(),
 ): Map<DpSize, DpSize> {
-    val now = realSizes.groupBy { launcherPick(it, sizes) }
+    val shownNow = realSizes.groupBy { breakpointShownAt(it, breakpoints) }
         .mapValues { (_, real) -> DpSize(real.minOf { it.width }, real.minOf { it.height }) }
-    return (remembered.filter { (shown, real) -> shown in sizes && launcherPick(real, sizes) == shown } + now)
+    return (remembered.filter { (breakpoint, real) -> breakpoint in breakpoints && breakpointShownAt(real, breakpoints) == breakpoint } + shownNow)
         .filterKeys { it !in exact }
 }
 
 /**
- * The size [shown]'s layout is made for: the real size it is or was last shown at, or its own when it never was. That
+ * The size [breakpoint]'s layout is made for: the real size it is or was last shown at, or its own when it never was. That
  * one is on screen only for a moment, the first time the widget is resized to it, until the redraw.
  */
-internal fun designSize(shown: DpSize, known: Map<DpSize, DpSize>): DpSize = known[shown] ?: shown
+internal fun designSize(breakpoint: DpSize, realSizeByBreakpoint: Map<DpSize, DpSize>): DpSize =
+    realSizeByBreakpoint[breakpoint] ?: breakpoint
 
 internal fun encodeSizes(sizes: Map<DpSize, DpSize>): String =
-    sizes.entries.joinToString(";") { (shown, real) -> "${shown.encode()}=${real.encode()}" }
+    sizes.entries.joinToString(";") { (breakpoint, real) -> "${breakpoint.encode()}=${real.encode()}" }
 
 /** Anything unreadable is left out: at worst a layout is redrawn once more after a resize. */
 internal fun decodeSizes(text: String): Map<DpSize, DpSize> = text.split(';').mapNotNull { entry ->
     val parts = entry.split('=')
     if (parts.size != 2) return@mapNotNull null
-    val shown = parts[0].decodeSize() ?: return@mapNotNull null
+    val breakpoint = parts[0].decodeSize() ?: return@mapNotNull null
     val real = parts[1].decodeSize() ?: return@mapNotNull null
-    shown to real
+    breakpoint to real
 }.toMap()
 
 internal fun DpSize.encode() = "${width.value}x${height.value}"
@@ -127,34 +128,34 @@ private fun DpSize.squareDistanceTo(other: DpSize): Float {
 
 /** How wide and tall the launcher draws a line of text, at the user's font size. */
 internal interface TextMeasure {
-    fun width(text: String, size: TextUnit, medium: Boolean): Dp
+    fun width(text: String, size: TextUnit, mediumWeight: Boolean): Dp
     fun height(size: TextUnit): Dp
 }
 
 /** Measures with the system font, as the launcher's text views draw it. */
 internal class PaintTextMeasure(context: Context) : TextMeasure {
     private val metrics = context.resources.displayMetrics
-    private val regular = Typeface.create("sans-serif", Typeface.NORMAL)
-    private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private val regularTypeface = Typeface.create("sans-serif", Typeface.NORMAL)
+    private val mediumTypeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
-    override fun width(text: String, size: TextUnit, medium: Boolean): Dp =
-        (paint(size, medium).measureText(text) / metrics.density).dp
+    override fun width(text: String, size: TextUnit, mediumWeight: Boolean): Dp =
+        (paintFor(size, mediumWeight).measureText(text) / metrics.density).dp
 
     override fun height(size: TextUnit): Dp {
         // Text views keep the font's padding, so a line is as tall as its top to its bottom.
-        val font = paint(size, medium = false).fontMetrics
-        return ((font.bottom - font.top) / metrics.density).dp
+        val fontMetrics = paintFor(size, mediumWeight = false).fontMetrics
+        return ((fontMetrics.bottom - fontMetrics.top) / metrics.density).dp
     }
 
     // From Android 14 on, large font sizes grow less than small ones: applyDimension knows by how much.
-    private fun paint(size: TextUnit, medium: Boolean) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private fun paintFor(size: TextUnit, mediumWeight: Boolean) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size.value, metrics)
-        typeface = if (medium) this@PaintTextMeasure.medium else regular
+        typeface = if (mediumWeight) mediumTypeface else regularTypeface
     }
 }
 
 /** The sizes the launcher shows the widget at, one per orientation (or per screen); empty when it has not said. */
-internal fun Bundle.widgetSizes(): List<DpSize> {
+internal fun Bundle.realWidgetSizes(): List<DpSize> {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val sizes = sizeList()
         if (!sizes.isNullOrEmpty()) return sizes.map { DpSize(it.width.dp, it.height.dp) }

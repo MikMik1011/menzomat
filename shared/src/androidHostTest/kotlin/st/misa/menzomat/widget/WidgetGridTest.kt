@@ -14,10 +14,10 @@ class WidgetGridTest {
     private val rows = GridAxis.Known(pitch = 114f, gap = 12f)
     private val maxSize = DpSize(312.dp, 270.dp)
 
-    private fun real(cellsX: Int, cellsY: Int) = DpSize(columns.size(cellsX).dp, rows.size(cellsY).dp)
+    private fun realSize(cellsX: Int, cellsY: Int) = DpSize(columns.size(cellsX).dp, rows.size(cellsY).dp)
 
     private fun placed(cellsX: Int, cellsY: Int, grid: WidgetGrid = WidgetGrid(null, null)) =
-        learn(grid, seen = null, size = real(cellsX, cellsY), placedCells = cellsX to cellsY)
+        learn(grid, seen = null, size = realSize(cellsX, cellsY), placedCells = cellsX to cellsY)
 
     @Test
     fun `a placed widget gives a rough grid that never makes a span bigger than it is`() {
@@ -29,7 +29,7 @@ class WidgetGridTest {
     @Test
     fun `a resize to another span makes the grid exact`() {
         val first = placed(2, 1)
-        val resized = learn(first.grid, first.widget, real(3, 2), placedCells = 2 to 1)
+        val resized = learn(first.grid, first.widget, realSize(3, 2), placedCells = 2 to 1)
         assertEquals(columns, resized.grid.x)
         assertEquals(rows, resized.grid.y)
         assertEquals(3, resized.widget.cellsX)
@@ -39,48 +39,48 @@ class WidgetGridTest {
     @Test
     fun `a resize of several cells at once is still read right`() {
         val first = placed(1, 1)
-        val resized = learn(first.grid, first.widget, real(4, 3), placedCells = 1 to 1)
+        val resized = learn(first.grid, first.widget, realSize(4, 3), placedCells = 1 to 1)
         assertEquals(columns, resized.grid.x)
         assertEquals(rows, resized.grid.y)
     }
 
     @Test
     fun `with the grid known each span from one cell to four by three gets its own size`() {
-        val sizes = WidgetGrid(columns, rows).breakpoints(maxSize)!!
-        assertEquals(12 + WidgetSizes.compact.size, sizes.size)
+        val breakpoints = WidgetGrid(columns, rows).breakpoints(maxSize)!!
+        assertEquals(12 + WidgetSizes.compact.size, breakpoints.size)
         for (cellsX in 1..4) {
             for (cellsY in 1..3) {
-                assertEquals(real(cellsX, cellsY), launcherPick(real(cellsX, cellsY), sizes), "$cellsX by $cellsY")
+                assertEquals(realSize(cellsX, cellsY), breakpointShownAt(realSize(cellsX, cellsY), breakpoints), "$cellsX by $cellsY")
             }
         }
     }
 
     @Test
     fun `with the grid rough each span still gets the layout made for it`() {
-        val sizes = placed(2, 1).grid.breakpoints(maxSize)!!
+        val breakpoints = placed(2, 1).grid.breakpoints(maxSize)!!
         for (cellsX in 1..4) {
             for (cellsY in 1..3) {
-                val shown = launcherPick(real(cellsX, cellsY), sizes)
-                assertEquals(layoutFor(real(cellsX, cellsY)), layoutFor(shown), "$cellsX by $cellsY")
+                val breakpoint = breakpointShownAt(realSize(cellsX, cellsY), breakpoints)
+                assertEquals(layoutFor(realSize(cellsX, cellsY)), layoutFor(breakpoint), "$cellsX by $cellsY")
             }
         }
     }
 
     @Test
     fun `a span of a known grid is drawn for itself though a landscape size shows it too`() {
-        val sizes = WidgetGrid(columns, rows).breakpoints(maxSize)!!
-        val exact = sizes - WidgetSizes.compact
+        val breakpoints = WidgetGrid(columns, rows).breakpoints(maxSize)!!
+        val exact = breakpoints - WidgetSizes.compact
         val landscape = DpSize(190.dp, 260.dp)
-        assertEquals(real(2, 2), launcherPick(landscape, sizes))
-        val known = rememberSizes(emptyMap(), listOf(real(1, 3), landscape), sizes, exact)
-        assertEquals(real(2, 2), designSize(real(2, 2), known))
+        assertEquals(realSize(2, 2), breakpointShownAt(landscape, breakpoints))
+        val realSizeByBreakpoint = mergeRealSizes(emptyMap(), listOf(realSize(1, 3), landscape), breakpoints, exact)
+        assertEquals(realSize(2, 2), designSize(realSize(2, 2), realSizeByBreakpoint))
     }
 
     @Test
     fun `a launcher with small cells gets no more than sixteen sizes and keeps the tiny one`() {
-        val sizes = WidgetGrid(GridAxis.Known(60f, 8f), GridAxis.Known(60f, 8f)).breakpoints(maxSize)!!
-        assertTrue(sizes.size <= 16)
-        assertTrue(WidgetSizes.Tiny in sizes)
+        val breakpoints = WidgetGrid(GridAxis.Known(60f, 8f), GridAxis.Known(60f, 8f)).breakpoints(maxSize)!!
+        assertTrue(breakpoints.size <= 16)
+        assertTrue(WidgetSizes.Tiny in breakpoints)
     }
 
     @Test
@@ -102,8 +102,8 @@ class WidgetGridTest {
     @Test
     fun `a widget that fit the grid and stops fitting starts it over`() {
         val grid = WidgetGrid(columns, rows)
-        val seen = SeenWidget(cellsX = 2, cellsY = 1, size = real(2, 1))
-        val changed = learn(grid, seen, DpSize(160.dp, real(2, 1).height), placedCells = 2 to 1)
+        val seen = SeenWidget(cellsX = 2, cellsY = 1, size = realSize(2, 1))
+        val changed = learn(grid, seen, DpSize(160.dp, realSize(2, 1).height), placedCells = 2 to 1)
         assertEquals(GridAxis.Estimated(cells = 2, measured = 160f), changed.grid.x)
         assertEquals(rows, changed.grid.y)
         assertEquals(2, changed.widget.cellsX)
@@ -111,7 +111,7 @@ class WidgetGridTest {
 
     @Test
     fun `a widget placed smaller than its cells is not trusted`() {
-        val learned = learn(WidgetGrid(null, null), seen = null, size = real(1, 1), placedCells = 2 to 1)
+        val learned = learn(WidgetGrid(null, null), seen = null, size = realSize(1, 1), placedCells = 2 to 1)
         assertNull(learned.grid.x)
         assertIs<GridAxis.Estimated>(learned.grid.y)
     }
@@ -132,8 +132,8 @@ class WidgetGridTest {
 
     @Test
     fun `a widget placed before the grid was learned teaches nothing`() {
-        val before = SeenWidget(cellsX = null, cellsY = null, size = real(4, 3))
-        val resized = learn(WidgetGrid(null, null), before, real(2, 1), placedCells = 1 to 1)
+        val before = SeenWidget(cellsX = null, cellsY = null, size = realSize(4, 3))
+        val resized = learn(WidgetGrid(null, null), before, realSize(2, 1), placedCells = 1 to 1)
         assertEquals(WidgetGrid(null, null), resized.grid)
         assertNull(resized.widget.cellsX)
     }
@@ -141,8 +141,8 @@ class WidgetGridTest {
     @Test
     fun `a widget placed before can still be read against a grid learned since`() {
         val grid = placed(2, 1).grid
-        val before = SeenWidget(cellsX = null, cellsY = null, size = real(4, 3))
-        val resized = learn(grid, before, real(3, 2), placedCells = 1 to 1)
+        val before = SeenWidget(cellsX = null, cellsY = null, size = realSize(4, 3))
+        val resized = learn(grid, before, realSize(3, 2), placedCells = 1 to 1)
         assertEquals(columns, resized.grid.x)
         assertEquals(rows, resized.grid.y)
     }

@@ -60,7 +60,7 @@ internal object WidgetGridStore {
         synchronized(this) {
             if (loaded) return
             val preferences = preferences(context)
-            if (!preferences.getBoolean(SEEDED, false)) markPlacedBefore(context, preferences)
+            if (!preferences.getBoolean(SEEDED, false)) markEarlierWidgetsSeen(context, preferences)
             val maxSize = preferences.getString(MAX_SIZE, null)?.decodeSize()
             if (maxSize != null) WidgetBreakpoints.use(decodeGrid(preferences.getString(GRID, null)), maxSize)
             loaded = true
@@ -75,21 +75,21 @@ internal object WidgetGridStore {
         val category = options.getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
         if (category != AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN) return false
         // The launcher reports a size per orientation; the grid is learned for the upright one, the tallest.
-        val size = options.widgetSizes().minByOrNull { it.width.value / it.height.value } ?: return false
-        val info = AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId) ?: return false
+        val uprightSize = options.realWidgetSizes().minByOrNull { it.width.value / it.height.value } ?: return false
+        val providerInfo = AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId) ?: return false
         val density = context.resources.displayMetrics.density
-        val maxSize = DpSize((info.maxResizeWidth / density).dp, (info.maxResizeHeight / density).dp)
-        val placedCells = (info.targetCellWidth to info.targetCellHeight).takeIf { it.first > 0 && it.second > 0 }
+        val maxSize = DpSize((providerInfo.maxResizeWidth / density).dp, (providerInfo.maxResizeHeight / density).dp)
+        val placedCells = (providerInfo.targetCellWidth to providerInfo.targetCellHeight).takeIf { it.first > 0 && it.second > 0 }
 
         val preferences = preferences(context)
         val savedGrid = preferences.getString(GRID, null)
         val savedWidget = preferences.getString(key(appWidgetId), null)
-        val learned = learn(decodeGrid(savedGrid), decodeSeen(savedWidget), size, placedCells)
-        val grid = encodeGrid(learned.grid)
-        val widget = encodeSeen(learned.widget)
-        val max = maxSize.encode()
-        if (grid != savedGrid || widget != savedWidget || max != preferences.getString(MAX_SIZE, null)) {
-            preferences.edit().putString(GRID, grid).putString(key(appWidgetId), widget).putString(MAX_SIZE, max).apply()
+        val learned = learn(decodeGrid(savedGrid), decodeSeen(savedWidget), uprightSize, placedCells)
+        val encodedGrid = encodeGrid(learned.grid)
+        val encodedWidget = encodeSeen(learned.widget)
+        val encodedMaxSize = maxSize.encode()
+        if (encodedGrid != savedGrid || encodedWidget != savedWidget || encodedMaxSize != preferences.getString(MAX_SIZE, null)) {
+            preferences.edit().putString(GRID, encodedGrid).putString(key(appWidgetId), encodedWidget).putString(MAX_SIZE, encodedMaxSize).apply()
         }
         return WidgetBreakpoints.use(learned.grid, maxSize)
     }
@@ -99,12 +99,12 @@ internal object WidgetGridStore {
      * say nothing about them: they are kept as seen, with their cells unknown. They are the ones whose sizes were
      * remembered before ([WidgetSizeMemory]); on a new install there are none.
      */
-    private fun markPlacedBefore(context: Context, preferences: SharedPreferences) {
+    private fun markEarlierWidgetsSeen(context: Context, preferences: SharedPreferences) {
         val manager = AppWidgetManager.getInstance(context)
         val editor = preferences.edit()
         WidgetSizeMemory.placedWidgets(context).filterNot { preferences.contains(key(it)) }.forEach { appWidgetId ->
-            val size = manager.getAppWidgetOptions(appWidgetId).widgetSizes().minByOrNull { it.width.value / it.height.value }
-            editor.putString(key(appWidgetId), encodeSeen(SeenWidget(null, null, size ?: DpSize.Zero)))
+            val uprightSize = manager.getAppWidgetOptions(appWidgetId).realWidgetSizes().minByOrNull { it.width.value / it.height.value }
+            editor.putString(key(appWidgetId), encodeSeen(SeenWidget(null, null, uprightSize ?: DpSize.Zero)))
         }
         editor.putBoolean(SEEDED, true).apply()
     }

@@ -75,29 +75,29 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val koin = KoinPlatform.getKoin()
         val inputs = widgetInputs(koin.get(), koin.get())
-        val first = inputs.first()
+        val initialInput = inputs.first()
         val strings = WidgetStrings.load()
         val dates = AndroidDateFormatter()
-        val open = openApp(context)
-        val text = PaintTextMeasure(context)
+        val openApp = openAppAction(context)
+        val textMeasure = PaintTextMeasure(context)
         val manager = AppWidgetManager.getInstance(context)
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val memory = WidgetSizeMemory(context)
+        val sizeMemory = WidgetSizeMemory(context)
         WidgetGridStore.load(context)
-        val sizes = WidgetResizes.count
+        val realSizeUpdates = WidgetResizes.count
             .map {
                 val options = manager.getAppWidgetOptions(appWidgetId)
                 // A running session draws the new sizes by itself; the other widgets may need a session for them.
                 if (WidgetGridStore.learn(context, appWidgetId, options)) MenzomatWidgets.redrawAll(context)
-                memory.update(appWidgetId, options.widgetSizes())
+                sizeMemory.rememberRealSizes(appWidgetId, options.realWidgetSizes())
             }
             .flowOn(Dispatchers.IO)
         coroutineScope {
             // Shared by the composition for every size, so the launcher's report is read once per resize.
-            val knownSizes = sizes.stateIn(this)
+            val realSizes = realSizeUpdates.stateIn(this)
             provideContent {
-                val input by inputs.collectAsState(first)
-                val known by knownSizes.collectAsState()
+                val input by inputs.collectAsState(initialInput)
+                val realSizeByBreakpoint by realSizes.collectAsState()
                 val clockChanges by WidgetClock.changes.collectAsState()
                 var now by remember(clockChanges) { mutableStateOf(localNow()) }
                 val state = mealsWidgetState(input.stored.decoded, now)
@@ -110,7 +110,7 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
                         now = localNow()
                     }
                 }
-                WidgetContent(state, widgetColors(context, input.themeMode, input.useDynamicColor), strings, dates, text, known, open)
+                WidgetContent(state, widgetColors(context, input.themeMode, input.useDynamicColor), strings, dates, textMeasure, realSizeByBreakpoint, openApp)
             }
         }
     }
@@ -130,13 +130,13 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
             mealsLeftToBuy = MealBalance(breakfast = 3, lunch = 4, dinner = 6),
         )
         val colors = widgetColors(context, settings.themeMode, settings.useDynamicColor)
-        val text = PaintTextMeasure(context)
-        provideContent { WidgetContent(sample, colors, strings, dates, text, knownSizes = emptyMap(), open = null) }
+        val textMeasure = PaintTextMeasure(context)
+        provideContent { WidgetContent(sample, colors, strings, dates, textMeasure, realSizeByBreakpoint = emptyMap(), openApp = null) }
     }
 }
 
 /** Like the launcher icon: brings an open app to the front. The app reads a card only while it is open. */
-private fun openApp(context: Context): Action? =
+private fun openAppAction(context: Context): Action? =
     context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { actionStartActivity(it) }
 
 internal fun localNow(): LocalDateTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())

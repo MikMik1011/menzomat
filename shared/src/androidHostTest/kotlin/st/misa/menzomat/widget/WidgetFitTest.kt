@@ -9,41 +9,41 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class WidgetFitTest {
-    private val sizes = WidgetSizes.fallback
+    private val breakpoints = WidgetSizes.fallback
 
-    private fun known(real: List<DpSize>, before: Map<DpSize, DpSize> = emptyMap()) = rememberSizes(before, real, sizes)
+    private fun mergedRealSizes(real: List<DpSize>, before: Map<DpSize, DpSize> = emptyMap()) = mergeRealSizes(before, real, breakpoints)
 
     private fun shownAs(width: Int, height: Int): Layout {
         val real = DpSize(width.dp, height.dp)
-        return layoutFor(designSize(launcherPick(real, sizes), known(listOf(real))))
+        return layoutFor(designSize(breakpointShownAt(real, breakpoints), mergedRealSizes(listOf(real))))
     }
 
     @Test
     fun `the launcher shows the closest size that fits`() {
-        assertEquals(WidgetSizes.Small, launcherPick(DpSize(181.dp, 103.dp), sizes))
-        assertEquals(WidgetSizes.Rows, launcherPick(DpSize(181.dp, 217.dp), sizes))
-        assertEquals(WidgetSizes.Column, launcherPick(DpSize(85.dp, 217.dp), sizes))
-        assertEquals(WidgetSizes.TallColumn, launcherPick(DpSize(85.dp, 329.dp), sizes))
-        assertEquals(WidgetSizes.TallRows, launcherPick(DpSize(181.dp, 329.dp), sizes))
-        assertEquals(WidgetSizes.TallLarge, launcherPick(DpSize(276.dp, 329.dp), sizes))
+        assertEquals(WidgetSizes.Small, breakpointShownAt(DpSize(181.dp, 103.dp), breakpoints))
+        assertEquals(WidgetSizes.Rows, breakpointShownAt(DpSize(181.dp, 217.dp), breakpoints))
+        assertEquals(WidgetSizes.Column, breakpointShownAt(DpSize(85.dp, 217.dp), breakpoints))
+        assertEquals(WidgetSizes.TallColumn, breakpointShownAt(DpSize(85.dp, 329.dp), breakpoints))
+        assertEquals(WidgetSizes.TallRows, breakpointShownAt(DpSize(181.dp, 329.dp), breakpoints))
+        assertEquals(WidgetSizes.TallLarge, breakpointShownAt(DpSize(276.dp, 329.dp), breakpoints))
     }
 
     @Test
     fun `a widget smaller than every size is shown the smallest`() {
-        assertEquals(WidgetSizes.Tiny, launcherPick(DpSize(30.dp, 30.dp), sizes))
+        assertEquals(WidgetSizes.Tiny, breakpointShownAt(DpSize(30.dp, 30.dp), breakpoints))
     }
 
     @Test
     fun `a narrow two by three snaps to the tall column but is drawn as rows`() {
         val real = DpSize(130.dp, 329.dp)
-        assertEquals(WidgetSizes.TallColumn, launcherPick(real, sizes))
-        assertEquals(real, designSize(WidgetSizes.TallColumn, known(listOf(real))))
+        assertEquals(WidgetSizes.TallColumn, breakpointShownAt(real, breakpoints))
+        assertEquals(real, designSize(WidgetSizes.TallColumn, mergedRealSizes(listOf(real))))
         assertEquals(Layout.Rows, shownAs(130, 329))
     }
 
     @Test
     fun `a size no real size ever picked keeps its own`() {
-        assertEquals(WidgetSizes.Wide, designSize(WidgetSizes.Wide, known(listOf(DpSize(181.dp, 103.dp)))))
+        assertEquals(WidgetSizes.Wide, designSize(WidgetSizes.Wide, mergedRealSizes(listOf(DpSize(181.dp, 103.dp)))))
         assertEquals(WidgetSizes.Small, designSize(WidgetSizes.Small, emptyMap()))
     }
 
@@ -51,26 +51,26 @@ class WidgetFitTest {
     fun `a size the widget was shown at before is drawn for that size again`() {
         val twoByOne = DpSize(181.dp, 103.dp)
         val oneByOne = DpSize(85.dp, 103.dp)
-        val afterResize = known(listOf(oneByOne), before = known(listOf(twoByOne)))
+        val afterResize = mergedRealSizes(listOf(oneByOne), before = mergedRealSizes(listOf(twoByOne)))
         assertEquals(oneByOne, designSize(WidgetSizes.Tiny, afterResize))
         assertEquals(twoByOne, designSize(WidgetSizes.Small, afterResize))
     }
 
     @Test
     fun `the size shown now replaces the one remembered for the same layout`() {
-        val before = known(listOf(DpSize(181.dp, 103.dp)))
-        assertEquals(DpSize(150.dp, 100.dp), designSize(WidgetSizes.Small, known(listOf(DpSize(150.dp, 100.dp)), before = before)))
+        val before = mergedRealSizes(listOf(DpSize(181.dp, 103.dp)))
+        assertEquals(DpSize(150.dp, 100.dp), designSize(WidgetSizes.Small, mergedRealSizes(listOf(DpSize(150.dp, 100.dp)), before = before)))
     }
 
     @Test
     fun `a remembered size the launcher would not show there is dropped`() {
         val wide = DpSize(300.dp, 103.dp)
-        assertEquals(emptyMap(), known(emptyList(), before = mapOf(WidgetSizes.Small to wide)))
+        assertEquals(emptyMap(), mergedRealSizes(emptyList(), before = mapOf(WidgetSizes.Small to wide)))
     }
 
     @Test
     fun `remembered sizes survive being saved`() {
-        val remembered = known(listOf(DpSize(181.43.dp, 102.48.dp), DpSize(393.14.dp, 47.62.dp)))
+        val remembered = mergedRealSizes(listOf(DpSize(181.43.dp, 102.48.dp), DpSize(393.14.dp, 47.62.dp)))
         assertEquals(remembered, decodeSizes(encodeSizes(remembered)))
         assertEquals(emptyMap(), decodeSizes(""))
         assertEquals(emptyMap(), decodeSizes("110x70=oops;garbage"))
@@ -80,7 +80,7 @@ class WidgetFitTest {
     fun `portrait and landscape on one size are drawn to fit both`() {
         val portrait = DpSize(181.dp, 103.dp)
         val landscape = DpSize(190.dp, 95.dp)
-        assertEquals(DpSize(181.dp, 95.dp), designSize(WidgetSizes.Small, known(listOf(portrait, landscape))))
+        assertEquals(DpSize(181.dp, 95.dp), designSize(WidgetSizes.Small, mergedRealSizes(listOf(portrait, landscape))))
     }
 
     @Test
@@ -98,7 +98,7 @@ class WidgetFitTest {
             WidgetSizes.Large to Layout.Large,
             WidgetSizes.TallLarge to Layout.Large,
         )
-        assertEquals(sizes, expected.keys)
+        assertEquals(breakpoints, expected.keys)
         expected.forEach { (size, layout) -> assertEquals(layout, layoutFor(designSize(size, emptyMap())), "$size") }
     }
 
