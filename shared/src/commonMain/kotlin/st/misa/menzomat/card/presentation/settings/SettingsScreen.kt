@@ -1,6 +1,5 @@
 package st.misa.menzomat.card.presentation.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,16 +7,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LunchDining
+import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -25,7 +27,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -35,9 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,8 +68,11 @@ import st.misa.menzomat.shared.resources.settings_theme_section
 import st.misa.menzomat.shared.resources.settings_theme_system
 import st.misa.menzomat.shared.resources.settings_title
 import st.misa.menzomat.ui.components.ChoiceRow
+import st.misa.menzomat.ui.components.InfoCard
 import st.misa.menzomat.ui.components.InfoRow
+import st.misa.menzomat.ui.components.LinkRow
 import st.misa.menzomat.ui.components.SectionHeader
+import st.misa.menzomat.ui.components.SwitchRow
 import st.misa.menzomat.ui.theme.ScreenInsets
 import st.misa.menzomat.ui.theme.contentMaxWidth
 import st.misa.menzomat.ui.platform.LocalPlatformServices
@@ -148,6 +150,7 @@ fun SettingsScreen(
                     .contentMaxWidth()
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
+                    .padding(horizontal = MaterialTheme.spacing.medium)
                     .padding(top = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.medium + innerPadding.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             ) {
@@ -163,17 +166,19 @@ fun SettingsScreen(
 private fun ProfileSection(state: SettingsUiState, actions: SettingsActions) {
     val selection = state.settings.selection
     SectionTitle(stringResource(Res.string.settings_profile_section))
-    ChoiceRow(
-        title = stringResource(Res.string.settings_profile_auto),
-        selected = selection is ProfileSelection.Auto,
-        onClick = { actions.onSelectProfile(ProfileSelection.Auto) },
-    )
-    state.profiles.forEach { profile ->
+    InfoCard {
         ChoiceRow(
-            title = profile.name,
-            selected = (selection as? ProfileSelection.Manual)?.profileId == profile.id,
-            onClick = { actions.onSelectProfile(ProfileSelection.Manual(profile.id)) },
+            title = stringResource(Res.string.settings_profile_auto),
+            selected = selection is ProfileSelection.Auto,
+            onClick = { actions.onSelectProfile(ProfileSelection.Auto) },
         )
+        state.profiles.forEach { profile ->
+            ChoiceRow(
+                title = profile.name,
+                selected = (selection as? ProfileSelection.Manual)?.profileId == profile.id,
+                onClick = { actions.onSelectProfile(ProfileSelection.Manual(profile.id)) },
+            )
+        }
     }
 }
 
@@ -185,26 +190,26 @@ private fun ThemeSection(state: SettingsUiState, actions: SettingsActions) {
         ThemeMode.Light to Res.string.settings_theme_light,
         ThemeMode.Dark to Res.string.settings_theme_dark,
     )
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium)) {
-        modes.forEachIndexed { index, (mode, label) ->
-            SegmentedButton(
-                selected = state.settings.themeMode == mode,
-                onClick = { actions.onSelectTheme(mode) },
-                shape = SegmentedButtonDefaults.itemShape(index, modes.size),
-            ) { Text(stringResource(label)) }
+    InfoCard(rowGap = MaterialTheme.spacing.small) {
+        SingleChoiceSegmentedButtonRow(
+            Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
+        ) {
+            modes.forEachIndexed { index, (mode, label) ->
+                SegmentedButton(
+                    selected = state.settings.themeMode == mode,
+                    onClick = { actions.onSelectTheme(mode) },
+                    shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                ) { Text(stringResource(label)) }
+            }
         }
-    }
-    if (LocalPlatformServices.current.theme.supportsDynamicColor) {
-        ListItem(
-            modifier = Modifier.toggleable(
-                value = state.settings.useDynamicColor,
-                role = Role.Switch,
-                onValueChange = actions::onToggleDynamicColor,
-            ),
-            headlineContent = { Text(stringResource(Res.string.settings_dynamic_color)) },
-            trailingContent = { Switch(checked = state.settings.useDynamicColor, onCheckedChange = null) },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        )
+        if (LocalPlatformServices.current.theme.supportsDynamicColor) {
+            SwitchRow(
+                label = stringResource(Res.string.settings_dynamic_color),
+                icon = Icons.Rounded.Wallpaper,
+                checked = state.settings.useDynamicColor,
+                onCheckedChange = actions::onToggleDynamicColor,
+            )
+        }
     }
 }
 
@@ -212,29 +217,16 @@ private fun ThemeSection(state: SettingsUiState, actions: SettingsActions) {
 private fun AboutSection(actions: SettingsActions) {
     SectionTitle(stringResource(Res.string.settings_about_section))
     val version = LocalPlatformServices.current.appInfo.versionName
-    if (version.isNotBlank()) InfoRow(stringResource(Res.string.about_version), version)
-    LinkRow(stringResource(Res.string.about_source), SOURCE_URL)
-    LinkRow(stringResource(Res.string.about_tip), TIP_URL)
-    ExternalRow(stringResource(Res.string.about_report), actions::onReportBug)
-    LinkRow(stringResource(Res.string.about_privacy), PRIVACY_URL)
-    LinkRow(stringResource(Res.string.about_license), LICENSE_URL)
-}
-
-@Composable
-private fun LinkRow(label: String, url: String) {
     val uriHandler = LocalUriHandler.current
-    ExternalRow(label) { runCatching { uriHandler.openUri(url) } }
-}
-
-/** A row that leaves the app when tapped; the trailing icon says so. */
-@Composable
-private fun ExternalRow(label: String, onClick: () -> Unit) {
-    ListItem(
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
-        headlineContent = { Text(label) },
-        trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    )
+    val open = { url: String -> { runCatching { uriHandler.openUri(url) }; Unit } }
+    InfoCard(rowGap = MaterialTheme.spacing.small) {
+        if (version.isNotBlank()) InfoRow(stringResource(Res.string.about_version), version, icon = Icons.Rounded.Info)
+        LinkRow(stringResource(Res.string.about_source), Icons.Rounded.Code, open(SOURCE_URL))
+        LinkRow(stringResource(Res.string.about_tip), Icons.Rounded.LunchDining, open(TIP_URL))
+        LinkRow(stringResource(Res.string.about_report), Icons.Rounded.BugReport, actions::onReportBug)
+        LinkRow(stringResource(Res.string.about_privacy), Icons.Rounded.PrivacyTip, open(PRIVACY_URL))
+        LinkRow(stringResource(Res.string.about_license), Icons.Rounded.Gavel, open(LICENSE_URL))
+    }
 }
 
 private const val SOURCE_URL = "https://github.com/MikMik1011/menzomat"

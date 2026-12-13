@@ -13,6 +13,7 @@ import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.card.domain.model.StudyLevel
+import st.misa.menzomat.card.presentation.card.displayName
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.faculty_bg_arh
 import st.misa.menzomat.shared.resources.faculty_bg_bio
@@ -67,7 +68,7 @@ internal fun knownFacultyName(key: String): StringResource? = when (key) {
 
 @Composable
 internal fun HolderHeader(card: StudentCard) {
-    val name = listOfNotNull(card.holder?.firstName, card.holder?.lastName).joinToString(" ")
+    val name = displayName(listOfNotNull(card.holder?.firstName, card.holder?.lastName).joinToString(" "))
         .ifBlank { stringResource(Res.string.holder_unknown) }
     val institution = card.institution
     val faculty = institution?.faculty?.let { facultyName(it) }

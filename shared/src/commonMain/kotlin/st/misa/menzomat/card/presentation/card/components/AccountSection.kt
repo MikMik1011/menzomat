@@ -1,5 +1,7 @@
 package st.misa.menzomat.card.presentation.card.components
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.StudentCard
@@ -11,8 +13,8 @@ import st.misa.menzomat.shared.resources.meals_dinner
 import st.misa.menzomat.shared.resources.meals_lunch
 import st.misa.menzomat.shared.resources.transaction_purchase
 import st.misa.menzomat.shared.resources.transaction_with_date
-import st.misa.menzomat.ui.components.InfoRow
 import st.misa.menzomat.ui.components.InfoCard
+import st.misa.menzomat.ui.components.InfoRow
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 
 @Composable
@@ -26,6 +28,6 @@ internal fun AccountSection(card: StudentCard) {
     }.joinToString(", ").ifEmpty { stringResource(Res.string.transaction_purchase) }
     val value = tx.date?.let { stringResource(Res.string.transaction_with_date, dates.mediumDate(it), eaten) } ?: eaten
     InfoCard {
-        InfoRow(label = stringResource(Res.string.last_transaction_label), value = value)
+        InfoRow(label = stringResource(Res.string.last_transaction_label), value = value, icon = Icons.AutoMirrored.Rounded.ReceiptLong)
     }
 }

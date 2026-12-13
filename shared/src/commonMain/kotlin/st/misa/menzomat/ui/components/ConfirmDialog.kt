@@ -1,25 +1,41 @@
 package st.misa.menzomat.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import st.misa.menzomat.ui.theme.errorTint
+import st.misa.menzomat.ui.theme.spacing
 
 /** Fixed, so the dialog is the same size in every language instead of shrinking around its text. */
 private val DIALOG_WIDTH = 312.dp
 
 /**
  * A question with two answers. The icon says what it is about and the question is centered under it, so there is
- * no body text; [destructive] tints the icon as a warning. Used for every yes or no the app asks.
+ * no body text. The two answers share the width under it, the one that acts filled. [destructive] turns the icon's
+ * badge and that button red, so a question that throws something away cannot be mistaken for any other.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConfirmDialog(
     icon: ImageVector,
@@ -31,13 +47,48 @@ fun ConfirmDialog(
     modifier: Modifier = Modifier,
     destructive: Boolean = false,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = modifier.width(DIALOG_WIDTH),
-        icon = { Icon(icon, contentDescription = null) },
-        title = { Text(title, textAlign = TextAlign.Center) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirmText) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissText) } },
-        iconContentColor = if (destructive) MaterialTheme.colorScheme.error else AlertDialogDefaults.iconContentColor,
-    )
+    val colors = MaterialTheme.colorScheme
+    val spacing = MaterialTheme.spacing
+    val badge = if (destructive) {
+        MaterialTheme.errorTint.let { it.container to it.icon }
+    } else {
+        colors.secondaryContainer to colors.onSecondaryContainer
+    }
+    BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier.width(DIALOG_WIDTH)) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = AlertDialogDefaults.containerColor,
+            tonalElevation = AlertDialogDefaults.TonalElevation,
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(start = spacing.large, end = spacing.large, top = spacing.large + spacing.small, bottom = spacing.large)
+                    .semantics { paneTitle = title },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                IconBadge(icon, container = badge.first, content = badge.second, size = 64.dp, glyphSize = 32.dp)
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = AlertDialogDefaults.titleContentColor,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = spacing.medium, bottom = spacing.large),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        Text(dismissText, maxLines = 1)
+                    }
+                    Button(
+                        onClick = onConfirm,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        colors = if (destructive) {
+                            ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
+                        } else {
+                            ButtonDefaults.buttonColors()
+                        },
+                    ) { Text(confirmText, maxLines = 1) }
+                }
+            }
+        }
+    }
 }
