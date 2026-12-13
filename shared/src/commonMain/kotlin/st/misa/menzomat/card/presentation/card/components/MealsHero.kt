@@ -13,8 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,6 +39,7 @@ import st.misa.menzomat.shared.resources.meals_left_to_buy
 import st.misa.menzomat.shared.resources.meals_line
 import st.misa.menzomat.shared.resources.meals_lunch
 import st.misa.menzomat.shared.resources.meals_next_month
+import st.misa.menzomat.ui.components.HeroSurface
 import st.misa.menzomat.ui.components.MealCounter
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.ui.theme.brand
@@ -53,41 +52,35 @@ internal fun MealsHero(card: StudentCard) {
     val dates = LocalPlatformServices.current.dateFormatter
     val spacing = MaterialTheme.spacing
     val colors = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
-    ) {
-        Column(Modifier.padding(spacing.large), verticalArrangement = Arrangement.spacedBy(spacing.medium)) {
-            val month = card.balanceMonth
-            val cash = card.cashBalanceRsd
-            if (month != null || cash != null) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    if (month != null) {
-                        Text(
-                            dates.monthAndYear(month),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.weight(1f).semantics { heading() },
-                        )
-                    } else {
-                        Spacer(Modifier.weight(1f))
-                    }
-                    cash?.let { CashPill(it) }
+    HeroSurface(color = colors.primaryContainer, contentColor = colors.onPrimaryContainer, padding = spacing.large) {
+        val month = card.balanceMonth
+        val cash = card.cashBalanceRsd
+        if (month != null || cash != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (month != null) {
+                    Text(
+                        dates.monthAndYear(month),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
+                cash?.let { CashPill(it) }
             }
-            if (meals != null) {
-                Row(Modifier.fillMaxWidth()) {
-                    MealCounter(stringResource(Res.string.meals_breakfast), meals.breakfast, Modifier.weight(1f), colors.onPrimaryContainer)
-                    MealCounter(stringResource(Res.string.meals_lunch), meals.lunch, Modifier.weight(1f), colors.onPrimaryContainer)
-                    MealCounter(stringResource(Res.string.meals_dinner), meals.dinner, Modifier.weight(1f), colors.onPrimaryContainer)
-                }
+        }
+        if (meals != null) {
+            Row(Modifier.fillMaxWidth()) {
+                MealCounter(stringResource(Res.string.meals_breakfast), meals.breakfast, Modifier.weight(1f), colors.onPrimaryContainer)
+                MealCounter(stringResource(Res.string.meals_lunch), meals.lunch, Modifier.weight(1f), colors.onPrimaryContainer)
+                MealCounter(stringResource(Res.string.meals_dinner), meals.dinner, Modifier.weight(1f), colors.onPrimaryContainer)
             }
-            card.mealsLeftToBuy?.let {
-                MealRow(Icons.Rounded.AddShoppingCart, stringResource(Res.string.meals_left_to_buy, it.summary()), it)
-            }
-            card.nextMonthMeals?.takeIf { !it.isEmpty }?.let {
-                MealRow(Icons.Rounded.CalendarMonth, stringResource(Res.string.meals_next_month, it.summary()), it)
-            }
+        }
+        card.mealsLeftToBuy?.let {
+            MealRow(Icons.Rounded.AddShoppingCart, stringResource(Res.string.meals_left_to_buy, it.summary()), it)
+        }
+        card.nextMonthMeals?.takeIf { !it.isEmpty }?.let {
+            MealRow(Icons.Rounded.CalendarMonth, stringResource(Res.string.meals_next_month, it.summary()), it)
         }
     }
 }

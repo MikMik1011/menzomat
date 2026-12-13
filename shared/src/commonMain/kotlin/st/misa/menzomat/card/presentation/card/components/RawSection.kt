@@ -20,9 +20,7 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.Card
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -61,6 +59,7 @@ import st.misa.menzomat.shared.resources.raw_save
 import st.misa.menzomat.shared.resources.raw_share
 import st.misa.menzomat.shared.resources.raw_title
 import st.misa.menzomat.ui.components.HexDump
+import st.misa.menzomat.ui.components.InfoCard
 import st.misa.menzomat.ui.components.hexDumpStyle
 import st.misa.menzomat.ui.theme.spacing
 
@@ -70,56 +69,50 @@ import st.misa.menzomat.ui.theme.spacing
 internal fun RawSection(dump: CardDump, actions: CardActions, initiallyExpanded: Boolean) {
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     val spacing = MaterialTheme.spacing
-    Card(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Column(Modifier.padding(vertical = spacing.small)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button, onClickLabel = stringResource(if (expanded) Res.string.raw_collapse else Res.string.raw_expand)) {
-                        expanded = !expanded
-                    }
-                    .padding(horizontal = spacing.medium, vertical = spacing.small),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+    InfoCard(Modifier.animateContentSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClickLabel = stringResource(if (expanded) Res.string.raw_collapse else Res.string.raw_expand)) {
+                    expanded = !expanded
+                }
+                .padding(horizontal = spacing.medium, vertical = spacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                stringResource(Res.string.raw_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() },
+            )
+            Icon(
+                imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                contentDescription = null,
+            )
+        }
+        if (expanded) {
+            Column(
+                modifier = Modifier.padding(horizontal = spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(spacing.small),
             ) {
+                dump.apps.forEach { app ->
+                    Text(stringResource(Res.string.raw_app, app.aid.toString()), style = MaterialTheme.typography.labelLarge)
+                    app.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                    RawFiles(app.files)
+                }
                 Text(
-                    stringResource(Res.string.raw_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.semantics { heading() },
+                    stringResource(Res.string.raw_privacy),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Icon(
-                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = null,
-                )
-            }
-            if (expanded) {
-                Column(
-                    modifier = Modifier.padding(horizontal = spacing.medium),
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.small),
                     verticalArrangement = Arrangement.spacedBy(spacing.small),
                 ) {
-                    dump.apps.forEach { app ->
-                        Text(stringResource(Res.string.raw_app, app.aid.toString()), style = MaterialTheme.typography.labelLarge)
-                        app.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
-                        RawFiles(app.files)
-                    }
-                    Text(
-                        stringResource(Res.string.raw_privacy),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(spacing.small),
-                        verticalArrangement = Arrangement.spacedBy(spacing.small),
-                    ) {
-                        RawAction(Icons.Rounded.Share, stringResource(Res.string.raw_share), actions::onShareDump)
-                        RawAction(Icons.Rounded.ContentCopy, stringResource(Res.string.raw_copy), actions::onCopyDump)
-                        RawAction(Icons.Rounded.Save, stringResource(Res.string.raw_save), actions::onSaveDump)
-                    }
+                    RawAction(Icons.Rounded.Share, stringResource(Res.string.raw_share), actions::onShareDump)
+                    RawAction(Icons.Rounded.ContentCopy, stringResource(Res.string.raw_copy), actions::onCopyDump)
+                    RawAction(Icons.Rounded.Save, stringResource(Res.string.raw_save), actions::onSaveDump)
                 }
             }
         }
