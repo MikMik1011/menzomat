@@ -131,7 +131,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
             }
             app?.file(StudentCenterLayout.TRANSACTION_COUNTER)?.data?.let { data ->
                 runCatching { ByteCursor(data).u32le() }.getOrNull()?.let {
-                    add(ExtraField("transaction-counter", "Transaction counter", ExtraValue.Text(it.toString())))
+                    add(ExtraField("transaction-counter", "Menza XP", ExtraValue.Text(it.toString())))
                 }
             }
         }

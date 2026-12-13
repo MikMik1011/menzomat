@@ -259,7 +259,7 @@ def decode(files, center, read_on):
         extras.append(("Last medical check-up", fmt_date(medical_check) if medical_check else "Not done"))
     counter = file_data(files, COUNTER)
     if counter is not None and len(counter) >= 4:
-        extras.append(("Transaction counter", str(int.from_bytes(counter[:4], "little"))))
+        extras.append(("Menza XP", str(int.from_bytes(counter[:4], "little"))))
 
     # File 0x07 holds the year from before the yearly renewal; the validated-until date only exists once renewed.
     stored_year = student[1] + (1 if validated_until else 0) if student else None

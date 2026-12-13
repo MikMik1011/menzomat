@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.StudentCard
+import st.misa.menzomat.card.domain.model.Transaction
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.last_transaction_label
 import st.misa.menzomat.shared.resources.meal_times
@@ -19,7 +20,17 @@ import st.misa.menzomat.ui.platform.LocalPlatformServices
 
 @Composable
 internal fun AccountSection(card: StudentCard) {
-    val tx = card.lastTransaction ?: return
+    val xp = card.extras.firstOrNull { it.key == MENZA_XP_KEY }
+    val tx = card.lastTransaction
+    if (xp == null && tx == null) return
+    InfoCard {
+        if (xp != null) ExtraRow(xp)
+        if (tx != null) LastTransactionRow(tx)
+    }
+}
+
+@Composable
+private fun LastTransactionRow(tx: Transaction) {
     val dates = LocalPlatformServices.current.dateFormatter
     val eaten = buildList {
         if (tx.mealsEaten.breakfast > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_breakfast), tx.mealsEaten.breakfast))
@@ -27,7 +38,5 @@ internal fun AccountSection(card: StudentCard) {
         if (tx.mealsEaten.dinner > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_dinner), tx.mealsEaten.dinner))
     }.joinToString(", ").ifEmpty { stringResource(Res.string.transaction_purchase) }
     val value = tx.date?.let { stringResource(Res.string.transaction_with_date, dates.mediumDate(it), eaten) } ?: eaten
-    InfoCard {
-        InfoRow(label = stringResource(Res.string.last_transaction_label), value = value, icon = Icons.AutoMirrored.Rounded.ReceiptLong)
-    }
+    InfoRow(label = stringResource(Res.string.last_transaction_label), value = value, icon = Icons.AutoMirrored.Rounded.ReceiptLong)
 }
