@@ -28,7 +28,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import kotlinx.datetime.plusMonth
 import st.misa.menzomat.card.domain.model.MealBalance
+import st.misa.menzomat.card.domain.model.MealsToday
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.cash_label
@@ -43,17 +45,18 @@ import st.misa.menzomat.ui.components.HeroSurface
 import st.misa.menzomat.ui.components.MealCounter
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.ui.theme.brand
+import st.misa.menzomat.ui.theme.mutedOnPrimaryContainer
 import st.misa.menzomat.ui.theme.spacing
 
 @Composable
-internal fun MealsHero(card: StudentCard) {
-    val meals = card.meals
-    if (meals == null && card.cashBalanceRsd == null) return
+internal fun MealsHero(card: StudentCard, mealsToday: MealsToday?) {
+    if (mealsToday == null && card.cashBalanceRsd == null) return
     val dates = LocalPlatformServices.current.dateFormatter
     val spacing = MaterialTheme.spacing
     val colors = MaterialTheme.colorScheme
     HeroSurface(color = colors.primaryContainer, contentColor = colors.onPrimaryContainer, padding = spacing.large) {
-        val balanceMonth = card.balanceMonth
+        // Carried-over meals count for this month, so the header names it.
+        val balanceMonth = if (mealsToday is MealsToday.CarriedOver) mealsToday.from.plusMonth() else card.balanceMonth
         val cashRsd = card.cashBalanceRsd
         if (balanceMonth != null || cashRsd != null) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -69,13 +72,18 @@ internal fun MealsHero(card: StudentCard) {
                 cashRsd?.let { CashPill(it) }
             }
         }
-        if (meals != null) {
+        if (mealsToday != null) {
+            val meals = mealsToday.meals
+            val countColor = if (mealsToday is MealsToday.Expired) mutedOnPrimaryContainer(colors) else colors.onPrimaryContainer
             Row(Modifier.fillMaxWidth()) {
-                MealCounter(stringResource(Res.string.meals_breakfast), meals.breakfast, Modifier.weight(1f), colors.onPrimaryContainer)
-                MealCounter(stringResource(Res.string.meals_lunch), meals.lunch, Modifier.weight(1f), colors.onPrimaryContainer)
-                MealCounter(stringResource(Res.string.meals_dinner), meals.dinner, Modifier.weight(1f), colors.onPrimaryContainer)
+                MealCounter(stringResource(Res.string.meals_breakfast), meals.breakfast, Modifier.weight(1f), countColor)
+                MealCounter(stringResource(Res.string.meals_lunch), meals.lunch, Modifier.weight(1f), countColor)
+                MealCounter(stringResource(Res.string.meals_dinner), meals.dinner, Modifier.weight(1f), countColor)
             }
         }
+        // What is left to buy and what was bought ahead belong to the card's own month: carried over, the meals bought
+        // ahead are already in the counts, and this month's purchases are not on the card yet.
+        if (mealsToday is MealsToday.CarriedOver || mealsToday is MealsToday.Expired) return@HeroSurface
         card.mealsLeftToBuy?.let {
             MealRow(Icons.Rounded.AddShoppingCart, stringResource(Res.string.meals_left_to_buy, it.summary()), it)
         }

@@ -24,7 +24,7 @@ import kotlin.time.Clock
 
 /** A card that has expired, or soon will, says how long ago or how soon, in a calm warning tint. Nothing is shown for a valid card. */
 @Composable
-internal fun ExpiryBanner(validity: Validity?, today: LocalDate = rememberToday()) {
+internal fun ExpiryBanner(validity: Validity?, today: LocalDate) {
     val expiry = expiryWarning(validity, today) ?: return
     val icon = if (expiry is ExpiryWarning.Expired) Icons.Rounded.EventBusy else Icons.Rounded.Schedule
     val text = when (expiry) {
@@ -44,5 +44,6 @@ internal fun ExpiryBanner(validity: Validity?, today: LocalDate = rememberToday(
     Notice(text = text, icon = icon, tone = NoticeTone.Warning)
 }
 
+/** Today's date, read once while the screen is shown. */
 @Composable
-private fun rememberToday(): LocalDate = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+internal fun rememberToday(): LocalDate = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }

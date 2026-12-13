@@ -54,6 +54,8 @@
     <string name="meals_line">Breakfast %1$d · Lunch %2$d · Dinner %3$d</string>
     <string name="meals_left_to_buy">Left to buy: %1$s</string>
     <string name="meals_next_month">For next month: %1$s</string>
+    <string name="meals_carried_over">Meals carried over from last month</string>
+    <string name="meals_expired">These meals have expired</string>
 
     <string name="cash_label">Cash balance</string>
     <string name="cash_value">%1$d RSD</string>

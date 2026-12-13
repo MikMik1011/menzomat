@@ -133,6 +133,7 @@ class CardViewModel(
             betterMatch = resolution.candidates.firstOrNull()
                 ?.takeIf { it.profile.id != resolution.profile.id && it.score > resolution.score }
                 ?.toCandidate(),
+            carriesMealsOver = resolution.profile.carriesMealsOver,
         )
         is DecodedDump.Unrecognized -> CardContent.Unrecognized(dump, resolution.candidates.map { it.toCandidate() })
     }
