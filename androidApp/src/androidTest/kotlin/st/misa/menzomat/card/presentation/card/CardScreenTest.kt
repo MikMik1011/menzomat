@@ -94,7 +94,7 @@ class CardScreenTest {
     private val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
     private fun validUntil(daysFromToday: Int) =
-        card.copy(validity = Validity(issuedOn = null, cardValidUntil = today.plus(DatePeriod(days = daysFromToday)), validatedUntil = null))
+        card.copy(validity = Validity(issuedOn = null, validUntil = today.plus(DatePeriod(days = daysFromToday))))
 
     private fun decoded(
         isAuto: Boolean = true,

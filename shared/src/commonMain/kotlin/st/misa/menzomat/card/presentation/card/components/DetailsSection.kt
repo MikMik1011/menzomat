@@ -23,6 +23,6 @@ internal fun DetailsSection(card: StudentCard) {
     InfoCard {
         card.cardNumber?.let { InfoRow(stringResource(Res.string.card_number), it, icon = Icons.Rounded.CreditCard) }
         validity?.issuedOn?.let { InfoRow(stringResource(Res.string.issued_on), dates.mediumDate(it), icon = Icons.Rounded.Event) }
-        validity?.cardValidUntil?.let { InfoRow(stringResource(Res.string.card_valid_until), dates.mediumDate(it), icon = Icons.Rounded.EventAvailable) }
+        validity?.validUntil?.let { InfoRow(stringResource(Res.string.card_valid_until), dates.mediumDate(it), icon = Icons.Rounded.EventAvailable) }
     }
 }

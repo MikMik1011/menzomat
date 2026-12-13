@@ -17,7 +17,7 @@ sealed interface ExpiryWarning {
 
 /** Null when the card is valid for longer than [EXPIRES_SOON_DAYS] or carries no date at all. */
 fun expiryWarning(validity: Validity?, today: LocalDate): ExpiryWarning? {
-    val on = validity?.expiresOn ?: return null
+    val on = validity?.validUntil ?: return null
     val daysLeft = today.daysUntil(on)
     return when {
         daysLeft < 0 -> ExpiryWarning.Expired(on, daysAgo = -daysLeft)

@@ -32,6 +32,12 @@ internal class StudentCenter(
     val writesMedicalCheck: Boolean,
     /** Whether meals left at the end of a month still count through the next one. */
     val carriesMealsOver: Boolean,
+    /**
+     * Whether file 0x01 holds the day the card itself expires, two years after it is issued, instead of the day
+     * it must next be renewed. Cards are renewed yearly, so the renewal is a year before that expiry until the
+     * renewal date (file 0x06) is written.
+     */
+    val writesCardExpiry: Boolean,
 )
 
 internal object StudentCenters {
@@ -59,6 +65,7 @@ internal object StudentCenters {
         ),
         writesMedicalCheck = true,
         carriesMealsOver = true,
+        writesCardExpiry = true,
     )
 
     val Belgrade = StudentCenter(
@@ -88,6 +95,8 @@ internal object StudentCenters {
         writesMedicalCheck = false,
         // Belgrade does not carry meals over: they expire with their month.
         carriesMealsOver = false,
+        // Belgrade writes the renewal date into file 0x01 and leaves file 0x06's empty.
+        writesCardExpiry = false,
     )
 
     val all = listOf(NoviSad, Belgrade)
