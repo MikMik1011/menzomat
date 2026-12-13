@@ -129,7 +129,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    // The bar takes the page color and turns a tinted gray once content scrolls under it.
+    // Material's colors, not the hero's teal, so the bar never merges with the hero; it tints once content scrolls under it.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),

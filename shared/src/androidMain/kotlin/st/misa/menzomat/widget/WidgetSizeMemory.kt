@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.DpSize
 internal class WidgetSizeMemory(context: Context) {
     private val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
-    /** What [appWidgetId] is shown at, with [realSizes] (what the launcher reports now) remembered. */
+    /** Remembers [realSizes], what the launcher reports for [appWidgetId] now, and returns the real size of each breakpoint. */
     fun rememberRealSizes(appWidgetId: Int, realSizes: List<DpSize>): Map<DpSize, DpSize> {
         val key = key(appWidgetId)
         val saved = preferences.getString(key, null)

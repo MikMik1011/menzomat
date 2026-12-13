@@ -82,7 +82,6 @@ private fun MenzomatNavHost() {
     val backNavigation = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
     NavigationBackHandler(state = backNavigation, isBackEnabled = showSettings, onBackCompleted = { showSettings = false })
 
-    // How far the back gesture has gone, 0 to 1, and from which edge.
     val backPreviewProgress = remember { Animatable(0f) }
     var isSwipeFromRight by remember { mutableStateOf(false) }
     val backGesture = backNavigation.transitionState
@@ -140,7 +139,6 @@ private fun MenzomatNavHost() {
     }
 }
 
-/** How far Settings travels as it opens and closes. */
 private val SETTINGS_SHIFT = 30.dp
 
 /** Material's back preview: the screen shrinks to 90%, moves a little and takes the extra-large corner. */

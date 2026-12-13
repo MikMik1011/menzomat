@@ -71,7 +71,7 @@ fun CardScreen(
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
 
     val margin = screenMargin()
-    // The bar takes the page color and turns a tinted gray once content scrolls under it.
+    // Material's colors, not the hero's teal, so the bar never merges with the hero; it tints once content scrolls under it.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(

@@ -49,7 +49,6 @@ internal class WidgetStrings(
     /** The same for one meal's count: "Left to buy: 4". */
     fun leftToBuyDescription(count: Int): String = leftToBuyTemplate.replace(AMOUNT, count.toString())
 
-    /** The same for the next-month row. */
     fun nextMonthDescription(meals: MealBalance): String = nextMonthTemplate.replace(AMOUNT, mealsLine(meals))
 
     /** The same for one meal's count: "For next month: 22". */

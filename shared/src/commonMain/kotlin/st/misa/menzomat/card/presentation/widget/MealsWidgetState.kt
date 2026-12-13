@@ -30,7 +30,7 @@ sealed interface MealsWidgetState {
         val balanceMonth: YearMonth?,
         val meals: MealBalance,
         val cashRsd: Int?,
-        /** The card's month is over, so its meals no longer count. Cash is a balance and stays. */
+        /** Its meals no longer count. Cash is a balance, so it stays. */
         val isMonthOver: Boolean,
         val nextMeal: UpcomingMeal?,
         val mealsLeftToBuy: MealBalance? = null,
