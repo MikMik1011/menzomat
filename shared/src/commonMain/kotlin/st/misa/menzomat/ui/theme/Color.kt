@@ -169,11 +169,11 @@ private const val MUTED_MIX = 0.4f
  * it green) and its deep shade for the icon. A full Khaki banner is too loud for something shown on every visit.
  */
 @Immutable
-class WarningColors(val container: Color, val content: Color, val icon: Color)
+class TintColors(val container: Color, val content: Color, val icon: Color)
 
-internal fun warningColors(scheme: ColorScheme): WarningColors {
+internal fun warningColors(scheme: ColorScheme): TintColors {
     val dark = scheme.surface.luminance() < 0.5f
-    return WarningColors(
+    return TintColors(
         container = if (dark) lerp(scheme.surfaceContainerHigh, Isic.Khaki, 0.16f) else Isic.KhakiTint,
         content = scheme.onSurface,
         icon = if (dark) Isic.Khaki else Isic.KhakiDeep,
@@ -181,5 +181,23 @@ internal fun warningColors(scheme: ColorScheme): WarningColors {
 }
 
 /** The warning colors of the current theme, so they follow wallpaper colors too. */
-val MaterialTheme.warning: WarningColors
+val MaterialTheme.warning: TintColors
     @Composable @ReadOnlyComposable get() = warningColors(colorScheme)
+
+/**
+ * A read error in the same calm form as a warning. Dark: Material's error container is a loud brick red next to the
+ * warnings, so the error color is mixed into the surface instead and kept at full strength for the icon. Light: the
+ * pale error container already is that tint.
+ */
+internal fun errorTintColors(scheme: ColorScheme): TintColors {
+    val dark = scheme.surface.luminance() < 0.5f
+    return TintColors(
+        container = if (dark) lerp(scheme.surfaceContainerHigh, scheme.error, 0.16f) else scheme.errorContainer,
+        content = if (dark) scheme.onSurface else scheme.onErrorContainer,
+        icon = scheme.error,
+    )
+}
+
+/** The error colors of the current theme for notices, so they follow wallpaper colors too. */
+val MaterialTheme.errorTint: TintColors
+    @Composable @ReadOnlyComposable get() = errorTintColors(colorScheme)

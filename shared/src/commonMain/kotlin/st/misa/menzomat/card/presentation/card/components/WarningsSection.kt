@@ -1,24 +1,19 @@
 package st.misa.menzomat.card.presentation.card.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.rotate
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.card.domain.model.WarningReason
@@ -29,30 +24,35 @@ import st.misa.menzomat.shared.resources.warning_missing
 import st.misa.menzomat.shared.resources.warning_truncated
 import st.misa.menzomat.shared.resources.warning_unreadable
 import st.misa.menzomat.shared.resources.warning_unreadable_unknown
+import st.misa.menzomat.shared.resources.warnings_collapse
+import st.misa.menzomat.shared.resources.warnings_expand
 import st.misa.menzomat.shared.resources.warnings_title
-import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.components.Notice
+import st.misa.menzomat.ui.components.NoticeTone
 
+/** Fields the profile could not decode, folded into one warning line; a tap lists them. */
 @Composable
 internal fun WarningsSection(card: StudentCard) {
     if (card.warnings.isEmpty()) return
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Column(Modifier.padding(MaterialTheme.spacing.medium), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-                Icon(Icons.Rounded.Warning, contentDescription = null)
-                Text(
-                    stringResource(Res.string.warnings_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.semantics { heading() },
-                )
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "warnings chevron")
+    Notice(
+        text = stringResource(Res.string.warnings_title),
+        icon = Icons.Rounded.WarningAmber,
+        tone = NoticeTone.Warning,
+        onClick = { expanded = !expanded },
+        onClickLabel = stringResource(if (expanded) Res.string.warnings_collapse else Res.string.warnings_expand),
+        action = { Icon(Icons.Rounded.ExpandMore, contentDescription = null, modifier = Modifier.rotate(rotation)) },
+        details = if (expanded) {
+            {
+                card.warnings.forEach {
+                    Text(stringResource(Res.string.warning_line, it.field, reasonText(it.reason)), style = MaterialTheme.typography.bodyMedium)
+                }
             }
-            card.warnings.forEach {
-                Text(stringResource(Res.string.warning_line, it.field, reasonText(it.reason)), style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
+        } else {
+            null
+        },
+    )
 }
 
 @Composable
