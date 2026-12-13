@@ -60,10 +60,10 @@ class MealsWidgetStateTest {
     @Test
     fun `a recognized card shows its month meals and cash`() {
         val state = assertIs<MealsWidgetState.Meals>(state())
-        assertEquals(december, state.month)
+        assertEquals(december, state.balanceMonth)
         assertEquals(meals, state.meals)
         assertEquals(1250, state.cashRsd)
-        assertEquals(false, state.isStale)
+        assertEquals(false, state.isMonthOver)
     }
 
     @Test
@@ -71,16 +71,16 @@ class MealsWidgetStateTest {
         val leftToBuy = MealBalance(breakfast = 3, lunch = 4, dinner = 6)
         val nextMonth = MealBalance(breakfast = 0, lunch = 10, dinner = 0)
         val state = assertIs<MealsWidgetState.Meals>(state(card.copy(mealsLeftToBuy = leftToBuy, nextMonthMeals = nextMonth)))
-        assertEquals(leftToBuy, state.leftToBuy)
-        assertEquals(nextMonth, state.nextMonth)
+        assertEquals(leftToBuy, state.mealsLeftToBuy)
+        assertEquals(nextMonth, state.nextMonthMeals)
     }
 
     @Test
     fun `an empty next month is left out as in the app`() {
         val empty = MealBalance(breakfast = 0, lunch = 0, dinner = 0)
         val state = assertIs<MealsWidgetState.Meals>(state(card.copy(mealsLeftToBuy = empty, nextMonthMeals = empty)))
-        assertEquals(empty, state.leftToBuy)
-        assertNull(state.nextMonth)
+        assertEquals(empty, state.mealsLeftToBuy)
+        assertNull(state.nextMonthMeals)
     }
 
     @Test
@@ -98,20 +98,20 @@ class MealsWidgetStateTest {
     }
 
     @Test
-    fun `a month that is over is stale`() {
-        assertEquals(true, meals(state(now = LocalDateTime(2027, 1, 1, 0, 0))).isStale)
+    fun `a month that has passed is over`() {
+        assertEquals(true, meals(state(now = LocalDateTime(2027, 1, 1, 0, 0))).isMonthOver)
     }
 
     @Test
-    fun `the last minute of the month is not stale`() {
-        assertEquals(false, meals(state(now = LocalDateTime(2026, 12, 31, 23, 59))).isStale)
+    fun `the last minute of the month is not over yet`() {
+        assertEquals(false, meals(state(now = LocalDateTime(2026, 12, 31, 23, 59))).isMonthOver)
     }
 
     @Test
-    fun `a card without a month is never stale`() {
+    fun `a card without a month is never over`() {
         val state = meals(state(card.copy(balanceMonth = null)))
-        assertNull(state.month)
-        assertEquals(false, state.isStale)
+        assertNull(state.balanceMonth)
+        assertEquals(false, state.isMonthOver)
     }
 
     @Test

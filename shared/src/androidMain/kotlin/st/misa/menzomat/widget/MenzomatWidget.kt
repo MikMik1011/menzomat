@@ -122,12 +122,12 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
         val dates = AndroidDateFormatter()
         val now = localNow()
         val sample = MealsWidgetState.Meals(
-            month = now.date.yearMonth,
+            balanceMonth = now.date.yearMonth,
             meals = MealBalance(breakfast = 12, lunch = 18, dinner = 9),
             cashRsd = 1250,
-            isStale = false,
+            isMonthOver = false,
             nextMeal = UpcomingMeal(Meal.Lunch, now),
-            leftToBuy = MealBalance(breakfast = 3, lunch = 4, dinner = 6),
+            mealsLeftToBuy = MealBalance(breakfast = 3, lunch = 4, dinner = 6),
         )
         val colors = widgetColors(context, settings.themeMode, settings.useDynamicColor)
         val text = PaintTextMeasure(context)

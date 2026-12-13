@@ -24,38 +24,38 @@ internal class WidgetStrings(
     private val lunch: String,
     private val dinner: String,
     val tapCard: String,
-    val unrecognized: String,
+    val unrecognizedCard: String,
     private val cashLabel: String,
     private val cashTemplate: String,
     private val lineTemplate: String,
     private val leftToBuyTemplate: String,
     private val nextMonthTemplate: String,
 ) {
-    fun meal(meal: Meal): String = when (meal) {
+    fun mealName(meal: Meal): String = when (meal) {
         Meal.Breakfast -> breakfast
         Meal.Lunch -> lunch
         Meal.Dinner -> dinner
     }
 
     /** "1250 RSD", as the app writes it. */
-    fun cash(rsd: Int): String = cashTemplate.replace(AMOUNT, rsd.toString())
+    fun cashValue(rsd: Int): String = cashTemplate.replace(AMOUNT, rsd.toString())
 
     /** What a screen reader says for the pill, always with the currency. */
-    fun cashDescription(rsd: Int): String = "$cashLabel: ${cash(rsd)}"
+    fun cashDescription(rsd: Int): String = "$cashLabel: ${cashValue(rsd)}"
 
     /** What a screen reader says for the left-to-buy row: "Left to buy: Breakfast 3 · Lunch 4 · Dinner 6". */
-    fun leftToBuy(meals: MealBalance): String = leftToBuyTemplate.replace(AMOUNT, line(meals))
+    fun leftToBuyDescription(meals: MealBalance): String = leftToBuyTemplate.replace(AMOUNT, mealsLine(meals))
 
     /** The same for one meal's count: "Left to buy: 4". */
-    fun leftToBuy(count: Int): String = leftToBuyTemplate.replace(AMOUNT, count.toString())
+    fun leftToBuyDescription(count: Int): String = leftToBuyTemplate.replace(AMOUNT, count.toString())
 
     /** The same for the next-month row. */
-    fun nextMonth(meals: MealBalance): String = nextMonthTemplate.replace(AMOUNT, line(meals))
+    fun nextMonthDescription(meals: MealBalance): String = nextMonthTemplate.replace(AMOUNT, mealsLine(meals))
 
     /** The same for one meal's count: "For next month: 22". */
-    fun nextMonth(count: Int): String = nextMonthTemplate.replace(AMOUNT, count.toString())
+    fun nextMonthDescription(count: Int): String = nextMonthTemplate.replace(AMOUNT, count.toString())
 
-    private fun line(meals: MealBalance): String = lineTemplate
+    private fun mealsLine(meals: MealBalance): String = lineTemplate
         .replace(BREAKFAST, meals.breakfast.toString())
         .replace(LUNCH, meals.lunch.toString())
         .replace(DINNER, meals.dinner.toString())
@@ -72,7 +72,7 @@ internal class WidgetStrings(
             lunch = getString(Res.string.meals_lunch),
             dinner = getString(Res.string.meals_dinner),
             tapCard = getString(Res.string.prompt_title),
-            unrecognized = getString(Res.string.unrecognized_title),
+            unrecognizedCard = getString(Res.string.unrecognized_title),
             cashLabel = getString(Res.string.cash_label),
             cashTemplate = getString(Res.string.cash_value, AMOUNT),
             lineTemplate = getString(Res.string.meals_line, BREAKFAST, LUNCH, DINNER),

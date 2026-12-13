@@ -27,15 +27,15 @@ sealed interface MealsWidgetState {
     data object Unrecognized : MealsWidgetState
 
     data class Meals(
-        val month: YearMonth?,
+        val balanceMonth: YearMonth?,
         val meals: MealBalance,
         val cashRsd: Int?,
         /** The card's month is over, so its meals no longer count. Cash is a balance and stays. */
-        val isStale: Boolean,
+        val isMonthOver: Boolean,
         val nextMeal: UpcomingMeal?,
-        val leftToBuy: MealBalance? = null,
+        val mealsLeftToBuy: MealBalance? = null,
         /** Null when there are none, as the app leaves the row out. */
-        val nextMonth: MealBalance? = null,
+        val nextMonthMeals: MealBalance? = null,
     ) : MealsWidgetState
 }
 
@@ -51,13 +51,13 @@ fun mealsWidgetState(decoded: DecodedDump?, now: LocalDateTime): MealsWidgetStat
         } else {
             val schedule = decoded.resolution.profile.mealSchedule ?: MealSchedule.DEFAULT
             MealsWidgetState.Meals(
-                month = card.balanceMonth,
+                balanceMonth = card.balanceMonth,
                 meals = meals,
                 cashRsd = card.cashBalanceRsd,
-                isStale = card.balanceMonth?.let { it < now.date.yearMonth } ?: false,
+                isMonthOver = card.balanceMonth?.let { it < now.date.yearMonth } ?: false,
                 nextMeal = nextMeal(schedule, now),
-                leftToBuy = card.mealsLeftToBuy,
-                nextMonth = card.nextMonthMeals?.takeIf { !it.isEmpty },
+                mealsLeftToBuy = card.mealsLeftToBuy,
+                nextMonthMeals = card.nextMonthMeals?.takeIf { !it.isEmpty },
             )
         }
     }
@@ -69,8 +69,8 @@ fun mealsWidgetState(decoded: DecodedDump?, now: LocalDateTime): MealsWidgetStat
  */
 fun MealsWidgetState.refreshAt(now: LocalDateTime): LocalDateTime? = when (this) {
     is MealsWidgetState.Meals -> {
-        val nextMonth = now.date.yearMonth.plusMonth().firstDay.atTime(LocalTime(0, 0))
-        listOfNotNull(nextMeal?.endsAt, nextMonth).min()
+        val nextMonthStart = now.date.yearMonth.plusMonth().firstDay.atTime(LocalTime(0, 0))
+        listOfNotNull(nextMeal?.endsAt, nextMonthStart).min()
     }
     MealsWidgetState.NoCard, MealsWidgetState.Unrecognized -> null
 }
@@ -81,5 +81,5 @@ data class WidgetInput(val stored: StoredCard, val themeMode: ThemeMode, val use
 fun widgetInputs(decoder: StoredCardDecoder, settings: SettingsRepository): Flow<WidgetInput> = combine(
     decoder.storedCard,
     settings.settings.map { it.themeMode to it.useDynamicColor }.distinctUntilChanged(),
-) { stored, (themeMode, dynamic) -> WidgetInput(stored, themeMode, dynamic) }
+) { stored, (themeMode, useDynamicColor) -> WidgetInput(stored, themeMode, useDynamicColor) }
     .distinctUntilChanged()

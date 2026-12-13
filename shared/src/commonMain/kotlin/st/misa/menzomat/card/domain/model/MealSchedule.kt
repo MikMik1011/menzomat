@@ -55,8 +55,8 @@ data class UpcomingMeal(val meal: Meal, val endsAt: LocalDateTime)
  * order, that ends after [now]. Null only when the schedule serves nothing on any day.
  */
 fun nextMeal(schedule: MealSchedule, now: LocalDateTime): UpcomingMeal? {
-    for (offset in 0..DAYS_IN_WEEK) {
-        val date = now.date.plus(DatePeriod(days = offset))
+    for (daysAhead in 0..DAYS_IN_WEEK) {
+        val date = now.date.plus(DatePeriod(days = daysAhead))
         val upcoming = Meal.entries
             .filter { date.dayOfWeek in schedule.window(it).days }
             .map { UpcomingMeal(it, date.atTime(schedule.window(it).end)) }
