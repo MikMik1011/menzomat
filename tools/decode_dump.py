@@ -40,6 +40,7 @@ class Center:
     profile_id: str
     name: str
     faculties: dict  # faculty id -> English name
+    writes_medical_check: bool  # False: an empty check-up date is left out (Belgrade never writes it)
 
 
 # Sorted by name, like ProfileRegistry: a tie in score goes to the first.
@@ -55,7 +56,7 @@ CENTERS = [
         32: "Faculty of Mathematics",
         42: "School of Electrical and Computer Engineering of Applied Studies",
         58: "Faculty of Biology",
-    }),
+    }, writes_medical_check=False),
     Center(0x02, "ns", "Novi Sad", {
         1: "Faculty of Technical Sciences",
         2: "Faculty of Philosophy",
@@ -67,7 +68,7 @@ CENTERS = [
         9: "Academy of Arts",
         15: "Faculty of Economics",
         21: "Higher Education Technical School of Professional Studies",
-    }),
+    }, writes_medical_check=True),
 ]
 
 
@@ -254,7 +255,7 @@ def decode(files, center, read_on):
                     "expires_on": max((d for d in (card_valid_until, validated_until) if d), default=None)}
 
     extras = []
-    if file_data(files, MEDICAL_CHECK) is not None:
+    if file_data(files, MEDICAL_CHECK) is not None and (medical_check or center.writes_medical_check):
         extras.append(("Last medical check-up", fmt_date(medical_check) if medical_check else "Not done"))
     counter = file_data(files, COUNTER)
     if counter is not None and len(counter) >= 4:

@@ -126,7 +126,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
         }
 
         val extras = buildList {
-            if (app?.file(StudentCenterLayout.MEDICAL_CHECK)?.data != null) {
+            if (app?.file(StudentCenterLayout.MEDICAL_CHECK)?.data != null && (medical != null || center.writesMedicalCheck)) {
                 add(ExtraField("medical-check", "Last medical check-up", medical?.let(ExtraValue::Date) ?: ExtraValue.Absent))
             }
             app?.file(StudentCenterLayout.TRANSACTION_COUNTER)?.data?.let { data ->

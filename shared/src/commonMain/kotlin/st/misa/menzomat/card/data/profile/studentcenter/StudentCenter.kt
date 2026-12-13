@@ -24,6 +24,12 @@ internal class StudentCenter(
      */
     val facultyKeys: Map<Int, String>,
     val mealSchedule: MealSchedule,
+    /**
+     * Whether this center writes the medical check-up date (file 0x09). Where it does not, an empty one says
+     * nothing about the student, so the row is left out instead of showing "not done"; a date that is there
+     * is still shown.
+     */
+    val writesMedicalCheck: Boolean,
 )
 
 internal object StudentCenters {
@@ -49,6 +55,7 @@ internal object StudentCenters {
             lunch = ServingWindow(LocalTime(11, 0), LocalTime(15, 0)),
             dinner = ServingWindow(LocalTime(17, 0), LocalTime(20, 0), WEEKDAYS),
         ),
+        writesMedicalCheck = true,
     )
 
     val Belgrade = StudentCenter(
@@ -74,6 +81,8 @@ internal object StudentCenters {
             lunch = ServingWindow(LocalTime(11, 0), LocalTime(15, 0)),
             dinner = ServingWindow(LocalTime(17, 0), LocalTime(20, 30), WEEKDAYS),
         ),
+        // Belgrade's terminals leave the check-up date empty.
+        writesMedicalCheck = false,
     )
 
     val all = listOf(NoviSad, Belgrade)

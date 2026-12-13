@@ -303,6 +303,19 @@ class StudentCenterProfileTest {
     }
 
     @Test
+    fun `a belgrade card without a medical check up date leaves the row out`() {
+        val files = currentCard.with(9 to padded("010100 000101", 128)).withCity(0x01)
+        val card = belgrade.decode(cardDump(files))
+        assertTrue(card.extras.none { it.key == "medical-check" }, "Belgrade does not write the check-up date")
+    }
+
+    @Test
+    fun `a belgrade card that does carry a medical check up date shows it`() {
+        val card = belgrade.decode(cardDump(currentCard.withCity(0x01)))
+        assertEquals(ExtraValue.Date(LocalDate(2025, 12, 22)), card.extras.single { it.key == "medical-check" }.value)
+    }
+
+    @Test
     fun `the same faculty id is a different faculty in each city`() {
         val files = currentCard.with(7 to padded("06 03 06 323039 2f3232", 22))
         assertEquals(Faculty(6, "ns-polj"), profile.decode(cardDump(files)).institution?.faculty)
