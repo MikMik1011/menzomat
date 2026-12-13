@@ -1,14 +1,18 @@
 package st.misa.menzomat.ui.theme
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowSizeClass
 
 /** The 8dp spacing system. */
 @Immutable
@@ -35,3 +39,19 @@ val MaterialTheme.brand: BrandColors
     get() = LocalBrandColors.current
 
 fun Modifier.contentMaxWidth(max: Dp = Spacing().contentMaxWidth): Modifier = widthIn(max = max)
+
+/** The page's side margin: 16dp on a phone, 24dp from a medium window up, as Material's layout guidance sets it. */
+@Composable
+fun screenMargin(): Dp {
+    val wide = currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    return if (wide) MaterialTheme.spacing.large else MaterialTheme.spacing.medium
+}
+
+/**
+ * Moves a top app bar's title so it starts [textStart] from the window edge, on the same line as the page's text.
+ * The bar already insets a title without a navigation icon by 16dp.
+ */
+@Composable
+fun Modifier.titleStartingAt(textStart: Dp): Modifier = padding(start = (textStart - TITLE_INSET).coerceAtLeast(0.dp))
+
+private val TITLE_INSET = 16.dp

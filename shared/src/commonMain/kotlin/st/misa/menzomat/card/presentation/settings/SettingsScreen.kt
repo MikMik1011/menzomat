@@ -3,10 +3,12 @@ package st.misa.menzomat.card.presentation.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -17,17 +19,17 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LunchDining
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -36,7 +38,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,9 +79,10 @@ import st.misa.menzomat.ui.components.InfoRow
 import st.misa.menzomat.ui.components.LinkRow
 import st.misa.menzomat.ui.components.SectionHeader
 import st.misa.menzomat.ui.components.SwitchRow
+import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.ui.theme.ScreenInsets
 import st.misa.menzomat.ui.theme.contentMaxWidth
-import st.misa.menzomat.ui.platform.LocalPlatformServices
+import st.misa.menzomat.ui.theme.screenMargin
 import st.misa.menzomat.ui.theme.spacing
 import st.misa.menzomat.ui.theme.withoutBottom
 
@@ -122,9 +129,10 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    val colors = MaterialTheme.colorScheme
+    // The bar takes the page color and turns a tinted gray once content scrolls under it.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = ScreenInsets.scaffold,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
@@ -136,11 +144,7 @@ fun SettingsScreen(
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.settings_back))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.primaryContainer,
-                    titleContentColor = colors.onPrimaryContainer,
-                    navigationIconContentColor = colors.onPrimaryContainer,
-                ),
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { innerPadding ->
@@ -150,7 +154,7 @@ fun SettingsScreen(
                     .contentMaxWidth()
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = MaterialTheme.spacing.medium)
+                    .padding(horizontal = screenMargin())
                     .padding(top = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.medium + innerPadding.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             ) {
@@ -182,6 +186,7 @@ private fun ProfileSection(state: SettingsUiState, actions: SettingsActions) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ThemeSection(state: SettingsUiState, actions: SettingsActions) {
     SectionTitle(stringResource(Res.string.settings_theme_section))
@@ -191,15 +196,24 @@ private fun ThemeSection(state: SettingsUiState, actions: SettingsActions) {
         ThemeMode.Dark to Res.string.settings_theme_dark,
     )
     InfoCard(rowGap = MaterialTheme.spacing.small) {
-        SingleChoiceSegmentedButtonRow(
-            Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
+        // A connected button group, which replaces segmented buttons in Material 3 Expressive.
+        Row(
+            Modifier.fillMaxWidth()
+                .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         ) {
             modes.forEachIndexed { index, (mode, label) ->
-                SegmentedButton(
-                    selected = state.settings.themeMode == mode,
-                    onClick = { actions.onSelectTheme(mode) },
-                    shape = SegmentedButtonDefaults.itemShape(index, modes.size),
-                ) { Text(stringResource(label)) }
+                ToggleButton(
+                    checked = state.settings.themeMode == mode,
+                    onCheckedChange = { actions.onSelectTheme(mode) },
+                    modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                    shapes = when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+                ) { Text(stringResource(label), maxLines = 1) }
             }
         }
         if (LocalPlatformServices.current.theme.supportsDynamicColor) {

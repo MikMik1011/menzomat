@@ -21,9 +21,9 @@ import st.misa.menzomat.shared.resources.faculty_bg_ekof
 import st.misa.menzomat.shared.resources.faculty_bg_etf
 import st.misa.menzomat.shared.resources.faculty_bg_fon
 import st.misa.menzomat.shared.resources.faculty_bg_mas
-import st.misa.menzomat.shared.resources.faculty_bg_sf
 import st.misa.menzomat.shared.resources.faculty_bg_matf
 import st.misa.menzomat.shared.resources.faculty_bg_mf
+import st.misa.menzomat.shared.resources.faculty_bg_sf
 import st.misa.menzomat.shared.resources.faculty_bg_viser
 import st.misa.menzomat.shared.resources.faculty_ns_auns
 import st.misa.menzomat.shared.resources.faculty_ns_ef
@@ -79,6 +79,7 @@ internal fun HolderHeader(card: StudentCard) {
         },
         institution?.studentId,
     ).joinToString(" · ")
+    // Set in from the cards, as the top bar's title is, so the page's text starts on one line.
     Column(Modifier.padding(horizontal = MaterialTheme.spacing.small)) {
         Text(name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         if (faculty != null) Text(faculty, style = MaterialTheme.typography.titleMedium)

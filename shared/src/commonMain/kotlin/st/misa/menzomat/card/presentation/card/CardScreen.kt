@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
 import androidx.window.core.layout.WindowSizeClass
 import org.jetbrains.compose.resources.stringResource
@@ -50,7 +51,9 @@ import st.misa.menzomat.shared.resources.action_settings
 import st.misa.menzomat.shared.resources.card_title
 import st.misa.menzomat.ui.theme.ScreenInsets
 import st.misa.menzomat.ui.theme.contentMaxWidth
+import st.misa.menzomat.ui.theme.screenMargin
 import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.theme.titleStartingAt
 import st.misa.menzomat.ui.theme.withoutBottom
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,15 +69,19 @@ fun CardScreen(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val isWide = currentWindowAdaptiveInfo().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val colors = MaterialTheme.colorScheme
+
+    val margin = screenMargin()
+    // The bar takes the page color and turns a tinted gray once content scrolls under it.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = ScreenInsets.scaffold,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.card_title)) },
+                title = { Text(stringResource(Res.string.card_title), Modifier.titleStartingAt(margin + MaterialTheme.spacing.small)) },
                 windowInsets = ScreenInsets.topBar,
+                scrollBehavior = scrollBehavior,
                 actions = {
                     if (state.content != CardContent.Empty) {
                         IconButton(onClick = { confirmDelete = true }) {
@@ -85,11 +92,6 @@ fun CardScreen(
                         Icon(Icons.Rounded.Settings, contentDescription = stringResource(Res.string.action_settings))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.primaryContainer,
-                    titleContentColor = colors.onPrimaryContainer,
-                    actionIconContentColor = colors.onPrimaryContainer,
-                ),
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -100,7 +102,7 @@ fun CardScreen(
         ) {
             if (state.isLoaded) {
                 Body(
-                    state, actions, isWide,
+                    state, actions, isWide, margin,
                     bottomInset = innerPadding.calculateBottomPadding(),
                     onPickProfile = { pickerOpen = true },
                 )
@@ -147,6 +149,7 @@ private fun Body(
     state: CardUiState,
     actions: CardActions,
     isWide: Boolean,
+    margin: Dp,
     bottomInset: Dp,
     onPickProfile: () -> Unit,
 ) {
@@ -160,7 +163,7 @@ private fun Body(
         }
         Column(
             modifier = Modifier.contentMaxWidth().fillMaxWidth()
-                .padding(start = spacing.medium, top = spacing.medium, end = spacing.medium, bottom = spacing.medium + bottomInset),
+                .padding(start = margin, top = spacing.medium, end = margin, bottom = spacing.medium + bottomInset),
             verticalArrangement = Arrangement.spacedBy(spacing.medium),
         ) {
             state.error?.let { ErrorCard(it, actions::onDismissError) }
