@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ButtonDefaults
@@ -32,9 +30,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -58,10 +56,12 @@ import st.misa.menzomat.shared.resources.raw_privacy
 import st.misa.menzomat.shared.resources.raw_save
 import st.misa.menzomat.shared.resources.raw_share
 import st.misa.menzomat.shared.resources.raw_title
+import st.misa.menzomat.ui.components.ExpandChevron
 import st.misa.menzomat.ui.components.HexDump
 import st.misa.menzomat.ui.components.InfoCard
 import st.misa.menzomat.ui.components.hexDumpStyle
 import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.theme.spatialSpec
 
 /** Every file as read from the card, for checking decoded values and for supporting new universities. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -69,7 +69,7 @@ import st.misa.menzomat.ui.theme.spacing
 internal fun RawSection(dump: CardDump, actions: CardActions, initiallyExpanded: Boolean) {
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     val spacing = MaterialTheme.spacing
-    InfoCard(Modifier.animateContentSize()) {
+    InfoCard(Modifier.animateContentSize(spatialSpec())) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -86,10 +86,7 @@ internal fun RawSection(dump: CardDump, actions: CardActions, initiallyExpanded:
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.semantics { heading() },
             )
-            Icon(
-                imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                contentDescription = null,
-            )
+            ExpandChevron(expanded)
         }
         if (expanded) {
             Column(

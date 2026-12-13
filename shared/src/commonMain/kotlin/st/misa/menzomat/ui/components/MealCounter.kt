@@ -18,7 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.IntOffset
 import st.misa.menzomat.ui.theme.LocalReducedMotion
+import st.misa.menzomat.ui.theme.effectsSpec
+import st.misa.menzomat.ui.theme.spatialSpec
 
 /** One big number with a caption. Reads as a single unit: "Ručak: 2". */
 @Composable
@@ -29,6 +32,8 @@ fun MealCounter(
     contentColor: Color = LocalContentColor.current,
 ) {
     val reducedMotion = LocalReducedMotion.current
+    val slide = spatialSpec<IntOffset>()
+    val fade = effectsSpec<Float>()
     Column(
         modifier = modifier.clearAndSetSemantics { contentDescription = "$label: $count" },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -39,7 +44,7 @@ fun MealCounter(
                 if (reducedMotion) {
                     EnterTransition.None togetherWith ExitTransition.None
                 } else {
-                    (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut())
+                    (slideInVertically(slide) { it / 2 } + fadeIn(fade)) togetherWith (slideOutVertically(slide) { -it / 2 } + fadeOut(fade))
                 }
             },
             label = "meal count",

@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import st.misa.menzomat.ui.theme.errorTintColors
 import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.theme.spatialSpec
 import st.misa.menzomat.ui.theme.warningColors
 
 /** How serious a [Notice] is: something went wrong, something to keep an eye on, or plain information. */
@@ -61,7 +62,7 @@ fun Notice(
     // Between the badge and the text, and around the line: a little more than small, so the badge breathes.
     val gap = spacing.small + spacing.extraSmall
     Surface(
-        modifier = modifier.fillMaxWidth().animateContentSize(),
+        modifier = modifier.fillMaxWidth().animateContentSize(spatialSpec()),
         shape = MaterialTheme.shapes.large,
         color = colors.container,
         contentColor = colors.content,
