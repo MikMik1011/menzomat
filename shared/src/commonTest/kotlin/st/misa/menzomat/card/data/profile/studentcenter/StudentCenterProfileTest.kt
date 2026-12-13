@@ -148,6 +148,12 @@ class StudentCenterProfileTest {
     }
 
     @Test
+    fun `a renewal date earlier than the one in the card number file does not shorten the card`() {
+        val card = decode(currentCard.with(6 to padded("160a18 160a18 00 1e0919", 24)))
+        assertEquals(LocalDate(2025, 10, 31), card.validity?.validUntil, "a year before the expiry in file 0x01 beats 30 September 2025")
+    }
+
+    @Test
     fun `a renewed card whose card number file cannot be read is valid until its renewal date`() {
         assertEquals(LocalDate(2026, 10, 31), decode(currentCard.with(1 to null)).validity?.validUntil)
     }
