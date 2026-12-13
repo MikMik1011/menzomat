@@ -12,9 +12,10 @@ import st.misa.menzomat.shared.resources.meals_expired
 import st.misa.menzomat.ui.components.Notice
 import st.misa.menzomat.ui.components.NoticeTone
 
-/** Meals carried over from last month, or expired; nothing for the current month's. */
+/** Meals carried over from last month, or expired; nothing for the current month's or when there are none. */
 @Composable
 internal fun MealsNotice(meals: MealsToday) {
+    if (meals.meals.isEmpty) return
     when (meals) {
         is MealsToday.Current -> Unit
         is MealsToday.CarriedOver ->

@@ -336,9 +336,9 @@ def format_card(card, center, today):
         state, ym, meals = meals_today(bal, center.carries_meals_over, today)
         title = f"Meals · {MONTHS[ym[1] - 1]} {ym[0]}" if ym else "Meals"
         out += ["", f"{title:<40}{cash}" if cash else title]
-        if state == "carried":
+        if state == "carried" and any(meals.values()):
             out.append("  Meals carried over from last month")
-        elif state == "expired":
+        elif state == "expired" and any(meals.values()):
             out.append("  !! These meals have expired")
         rows = [("Balance", meals)]
         if state == "current":
