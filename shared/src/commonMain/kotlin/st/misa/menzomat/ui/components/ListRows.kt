@@ -1,6 +1,8 @@
 package st.misa.menzomat.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
@@ -13,11 +15,14 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import st.misa.menzomat.ui.theme.spacing
 
 /**
  * Every row of the app: an optional [IconBadge], the text, and something at the end, on no background of its own
@@ -33,18 +38,26 @@ private fun PlainRow(
     supporting: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    ListItem(
-        modifier = modifier,
-        overlineContent = overline?.let { { Text(it) } },
-        headlineContent = { Text(headline) },
-        supportingContent = supporting,
-        leadingContent = icon?.let { { IconBadge(it) } },
-        trailingContent = trailing,
-        colors = ListItemDefaults.colors(
-            containerColor = Color.Transparent,
-            headlineColor = headlineColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
-        ),
-    )
+    // The badge sits outside the ListItem because ListItem top-aligns its leading content once a row has three
+    // lines; here it stays centered on every row. The start padding matches the ListItem's own, so the text
+    // starts where it would with the badge inside.
+    Row(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) IconBadge(icon, Modifier.padding(start = MaterialTheme.spacing.medium))
+        ListItem(
+            modifier = Modifier.weight(1f),
+            overlineContent = overline?.let { { Text(it) } },
+            headlineContent = { Text(headline) },
+            supportingContent = supporting,
+            trailingContent = trailing,
+            colors = ListItemDefaults.colors(
+                containerColor = Color.Transparent,
+                headlineColor = headlineColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
+            ),
+        )
+    }
 }
 
 /** A label above a value, with optional [supporting] content under it; the whole row is announced as one item. */
