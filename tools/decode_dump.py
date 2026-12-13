@@ -42,6 +42,7 @@ class Center:
     faculties: dict  # faculty id -> English name
     writes_medical_check: bool  # False: an empty check-up date is left out (Belgrade never writes it)
     carries_meals_over: bool  # meals left at the end of a month still count through the next one
+    writes_card_expiry: bool  # file 0x01 holds the card's own expiry, so the yearly renewal is a year earlier
 
 
 # Sorted by name, like ProfileRegistry: a tie in score goes to the first.
@@ -57,7 +58,8 @@ CENTERS = [
         32: "Faculty of Mathematics",
         42: "School of Electrical and Computer Engineering of Applied Studies",
         58: "Faculty of Biology",
-    }, writes_medical_check=False, carries_meals_over=False),
+    }, writes_medical_check=False, carries_meals_over=False,
+       writes_card_expiry=False),
     Center(0x02, "ns", "Novi Sad", {
         1: "Faculty of Technical Sciences",
         2: "Faculty of Philosophy",
@@ -69,7 +71,8 @@ CENTERS = [
         9: "Academy of Arts",
         15: "Faculty of Economics",
         21: "Higher Education Technical School of Professional Studies",
-    }, writes_medical_check=True, carries_meals_over=True),
+    }, writes_medical_check=True, carries_meals_over=True,
+       writes_card_expiry=True),
 ]
 
 
@@ -132,6 +135,14 @@ def resolve_transaction_date(day, month, year, balance_month, today):
     prefer_zero = balance_month is not None and month == balance_month - 1
     ordered = [zero, one] if prefer_zero else [one, zero]
     return next((d for d in ordered if d and d <= today), next((d for d in ordered if d), None))
+
+
+def minus_one_year(d):
+    """Like kotlinx-datetime's minus(DatePeriod(years = 1)): 29 February becomes 28 February."""
+    try:
+        return d.replace(year=d.year - 1)
+    except ValueError:
+        return d.replace(year=d.year - 1, day=28)
 
 
 def resolve_card_date(raw, validated_until):
@@ -250,10 +261,11 @@ def decode(files, center, read_on):
     validated_until = validity_file[1] if validity_file else None
     validity = None
     if validity_file or card:
-        card_valid_until = resolve_card_date(card[0], validated_until) if card else None
+        card_date = resolve_card_date(card[0], validated_until) if card else None
+        renewal_due = minus_one_year(card_date) if card_date and center.writes_card_expiry else card_date
         validity = {"issued_on": validity_file[0] if validity_file else None,
-                    "card_valid_until": card_valid_until, "validated_until": validated_until,
-                    "expires_on": max((d for d in (card_valid_until, validated_until) if d), default=None)}
+                    # The later date, so a card that was renewed is never taken for one that was not.
+                    "valid_until": max((d for d in (renewal_due, validated_until) if d), default=None)}
 
     extras = []
     if file_data(files, MEDICAL_CHECK) is not None and (medical_check or center.writes_medical_check):
@@ -288,7 +300,7 @@ def fmt_date(d):
 
 
 def expiry_message(validity, today):
-    on = validity["expires_on"] if validity else None
+    on = validity["valid_until"] if validity else None
     if on is None:
         return None
     left = (on - today).days
@@ -370,8 +382,8 @@ def format_card(card, center, today):
         details.append(("Card number", card["card_number"]))
     if validity and validity["issued_on"]:
         details.append(("Issued", fmt_date(validity["issued_on"])))
-    if validity and validity["card_valid_until"]:
-        details.append(("Card valid until", fmt_date(validity["card_valid_until"])))
+    if validity and validity["valid_until"]:
+        details.append(("Card valid until", fmt_date(validity["valid_until"])))
 
     for rows in (account, details, extras):
         if rows:
