@@ -150,6 +150,64 @@ internal val MenzomatDarkColors: ColorScheme = darkColorScheme(
     surfaceContainerHighest = Neutral.T22,
 )
 
+/** How much contrast the user asked the system for: Material's three levels. */
+enum class ContrastLevel { Standard, Medium, High }
+
+/** The level for a system contrast value (Android: -1 to 1, with 0 standard, 0.5 medium and 1 high). */
+internal fun contrastLevelOf(value: Float): ContrastLevel = when {
+    value >= 0.75f -> ContrastLevel.High
+    value >= 0.25f -> ContrastLevel.Medium
+    else -> ContrastLevel.Standard
+}
+
+/**
+ * The brand scheme at a contrast level. Medium and high move everything that is read on a fill (text, accents,
+ * outlines) towards the scheme's ink, near-black in light and white in dark, and leave the surfaces and fills as they
+ * are (but one, below), so the app keeps its look and only reads more firmly. `ContrastTest` holds each level to its minimums.
+ */
+internal fun brandColorScheme(dark: Boolean, contrast: ContrastLevel): ColorScheme {
+    val base = if (dark) MenzomatDarkColors else MenzomatLightColors
+    val (firm, variant) = when (contrast) {
+        ContrastLevel.Standard -> return base
+        ContrastLevel.Medium -> MEDIUM_FIRM to MEDIUM_VARIANT
+        ContrastLevel.High -> HIGH_FIRM to HIGH_VARIANT
+    }
+    val ink = if (dark) Isic.White else Neutral.T4
+    val inverseInk = if (dark) Neutral.T4 else Isic.White
+    fun Color.firmer() = lerp(this, ink, firm)
+    val onSurface = base.onSurface.firmer()
+    val primary = base.primary.firmer()
+    // White on the deep teal stops short of 7:1, so dark high contrast fills the hero with the light Sea Green and
+    // dark text, as Material's own high-contrast dark schemes light up their containers.
+    val heroLight = dark && contrast == ContrastLevel.High
+    return base.copy(
+        primaryContainer = if (heroLight) Isic.Sea else base.primaryContainer,
+        onPrimaryContainer = if (heroLight) Neutral.T6 else base.onPrimaryContainer.firmer(),
+        primary = primary,
+        surfaceTint = primary,
+        secondary = base.secondary.firmer(),
+        tertiary = base.tertiary.firmer(),
+        error = base.error.firmer(),
+        onSecondaryContainer = base.onSecondaryContainer.firmer(),
+        onTertiaryContainer = base.onTertiaryContainer.firmer(),
+        onErrorContainer = base.onErrorContainer.firmer(),
+        onBackground = onSurface,
+        onSurface = onSurface,
+        onSurfaceVariant = lerp(base.onSurfaceVariant, onSurface, variant),
+        outline = lerp(base.outline, onSurface, variant * OUTLINE_SHARE),
+        outlineVariant = lerp(base.outlineVariant, base.outline, variant),
+        inverseOnSurface = lerp(base.inverseOnSurface, inverseInk, firm),
+        inversePrimary = lerp(base.inversePrimary, inverseInk, firm),
+    )
+}
+
+/** How far text and accents move towards the ink, and how far the variant roles move towards the main ones. */
+private const val MEDIUM_FIRM = 0.35f
+private const val MEDIUM_VARIANT = 0.5f
+private const val HIGH_FIRM = 0.6f
+private const val HIGH_VARIANT = 1f
+private const val OUTLINE_SHARE = 0.7f
+
 /** Brand colors that have no Material role. Khaki is an accent: used sparingly, per the guide's proportions. */
 @Immutable
 class BrandColors(

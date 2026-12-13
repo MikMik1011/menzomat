@@ -8,9 +8,9 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.glance.unit.ColorProvider
 import st.misa.menzomat.card.domain.model.ThemeMode
+import st.misa.menzomat.ui.platform.systemContrastLevel
 import st.misa.menzomat.ui.theme.MenzomatBrandColors
-import st.misa.menzomat.ui.theme.MenzomatDarkColors
-import st.misa.menzomat.ui.theme.MenzomatLightColors
+import st.misa.menzomat.ui.theme.brandColorScheme
 import st.misa.menzomat.ui.theme.mutedOnPrimaryContainer
 import androidx.glance.color.ColorProvider as DayNightColorProvider
 
@@ -26,13 +26,14 @@ internal class WidgetColors(
 )
 
 /**
- * Wallpaper colors when the user turned them on (Android 12+), the brand colors otherwise. System follows the
+ * Wallpaper colors when the user turned them on (Android 12+), the brand colors at the system contrast otherwise. System follows the
  * launcher's light or dark mode by itself; Light and Dark use that one scheme for both.
  */
 internal fun widgetColors(context: Context, themeMode: ThemeMode, useDynamicColor: Boolean): WidgetColors {
     val dynamic = useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val light = if (dynamic) dynamicLightColorScheme(context) else MenzomatLightColors
-    val dark = if (dynamic) dynamicDarkColorScheme(context) else MenzomatDarkColors
+    val contrast = systemContrastLevel(context)
+    val light = if (dynamic) dynamicLightColorScheme(context) else brandColorScheme(dark = false, contrast)
+    val dark = if (dynamic) dynamicDarkColorScheme(context) else brandColorScheme(dark = true, contrast)
 
     fun role(pick: (ColorScheme) -> Color): ColorProvider = when (themeMode) {
         ThemeMode.System -> DayNightColorProvider(day = pick(light), night = pick(dark))

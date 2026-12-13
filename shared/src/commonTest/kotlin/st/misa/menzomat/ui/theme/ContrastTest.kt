@@ -8,6 +8,7 @@ import st.misa.menzomat.ui.components.noticeColors
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Every foreground/background pair of the brand schemes must stay readable (WCAG AA). */
@@ -49,6 +50,58 @@ class ContrastTest {
 
     @Test
     fun `dark scheme is readable`() = check("dark", MenzomatDarkColors)
+
+    @Test
+    fun `medium contrast schemes reach six to one for text`() = listOf(false, true).forEach { dark ->
+        check(schemeName(dark, ContrastLevel.Medium), brandColorScheme(dark, ContrastLevel.Medium), text = 6.0, component = 4.0)
+    }
+
+    @Test
+    fun `high contrast schemes reach seven to one for text`() = listOf(false, true).forEach { dark ->
+        check(schemeName(dark, ContrastLevel.High), brandColorScheme(dark, ContrastLevel.High), text = 7.0, component = 4.5)
+    }
+
+    @Test
+    fun `standard contrast is the brand scheme as it is`() {
+        assertEquals(MenzomatLightColors, brandColorScheme(dark = false, ContrastLevel.Standard))
+        assertEquals(MenzomatDarkColors, brandColorScheme(dark = true, ContrastLevel.Standard))
+    }
+
+    @Test
+    fun `every pair is at least as strong at each higher contrast level`() = listOf(false, true).forEach { dark ->
+        val levels = ContrastLevel.entries.map { brandColorScheme(dark, it).pairs() }
+        levels.zipWithNext().forEachIndexed { step, (lower, higher) ->
+            lower.zip(higher).forEach { (a, b) ->
+                val before = contrast(a.background, a.foreground)
+                val after = contrast(b.background, b.foreground)
+                assertTrue(after >= before - 0.01, "${schemeName(dark, ContrastLevel.entries[step + 1])} ${a.name}: $after < $before")
+            }
+        }
+    }
+
+    @Test
+    fun `notice text and badges hold at every contrast level`() = listOf(false, true).forEach { dark ->
+        ContrastLevel.entries.forEach { level ->
+            val scheme = brandColorScheme(dark, level)
+            NoticeTone.entries.forEach { tone ->
+                val colors = noticeColors(tone, scheme)
+                val text = contrast(colors.container, colors.content)
+                assertTrue(text >= TEXT, "${schemeName(dark, level)} $tone notice text $text")
+                val badge = contrast(colors.container, colors.badge)
+                assertTrue(badge >= COMPONENT, "${schemeName(dark, level)} $tone notice badge $badge")
+            }
+        }
+    }
+
+    @Test
+    fun `system contrast values map to the three levels`() {
+        assertEquals(ContrastLevel.Standard, contrastLevelOf(-1f))
+        assertEquals(ContrastLevel.Standard, contrastLevelOf(0f))
+        assertEquals(ContrastLevel.Medium, contrastLevelOf(0.5f))
+        assertEquals(ContrastLevel.High, contrastLevelOf(1f))
+    }
+
+    private fun schemeName(dark: Boolean, level: ContrastLevel) = "${if (dark) "dark" else "light"} $level"
 
     @Test
     fun `highlight carries near black text`() {
@@ -115,10 +168,16 @@ class ContrastTest {
         }
     }
 
-    private fun check(scheme: String, colors: ColorScheme) {
+    /** Checks every pair; [text] and [component] raise the minimums for the stronger contrast levels. */
+    private fun check(scheme: String, colors: ColorScheme, text: Double = TEXT, component: Double = COMPONENT) {
         val failures = colors.pairs().mapNotNull { pair ->
+            val minimum = when (pair.minimum) {
+                TEXT -> text
+                COMPONENT -> component
+                else -> pair.minimum
+            }
             val ratio = contrast(pair.background, pair.foreground)
-            "$scheme ${pair.name}: ${(ratio * 100).roundToInt() / 100.0} < ${pair.minimum}".takeIf { ratio < pair.minimum }
+            "$scheme ${pair.name}: ${(ratio * 100).roundToInt() / 100.0} < $minimum".takeIf { ratio < minimum }
         }
         assertTrue(failures.isEmpty(), failures.joinToString("\n"))
     }

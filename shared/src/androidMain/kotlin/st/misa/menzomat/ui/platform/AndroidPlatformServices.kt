@@ -30,6 +30,7 @@ import java.io.File
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import st.misa.menzomat.ui.theme.ContrastLevel
 
 /** The Android bindings of the shared UI's platform needs. Activity-owned: the share sheet and settings are launched from it. */
 fun androidPlatformServices(activity: ComponentActivity): PlatformServices = PlatformServices(
@@ -197,4 +198,6 @@ private class AndroidThemePlatform : ThemePlatform {
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         }
     }
+    @Composable
+    override fun contrastLevel(): ContrastLevel = rememberSystemContrastLevel()
 }

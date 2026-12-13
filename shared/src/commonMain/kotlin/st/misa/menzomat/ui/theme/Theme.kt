@@ -23,7 +23,8 @@ fun isDarkTheme(mode: ThemeMode): Boolean = when (mode) {
 }
 
 /**
- * ISIC brand colors by default; wallpaper-derived Material You colors only when the user opts in.
+ * ISIC brand colors by default, at the contrast the system asks for; wallpaper-derived Material You colors only
+ * when the user opts in (those follow the system contrast on their own).
  * Type and shape use the Material 3 scales as they are.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -37,8 +38,7 @@ fun MenzomatTheme(
     val dark = isDarkTheme(themeMode)
     val colorScheme = when {
         useDynamicColor && platform.supportsDynamicColor -> platform.dynamicColorScheme(dark)
-        dark -> MenzomatDarkColors
-        else -> MenzomatLightColors
+        else -> brandColorScheme(dark, platform.contrastLevel())
     }
     CompositionLocalProvider(
         LocalSpacing provides Spacing(),

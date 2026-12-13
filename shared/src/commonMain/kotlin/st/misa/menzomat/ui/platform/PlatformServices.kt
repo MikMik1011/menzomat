@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import st.misa.menzomat.ui.theme.ContrastLevel
 
 /** Launches the system share sheet. Returns once the sheet is presented, not when the user finishes with it. */
 interface ShareSheet {
@@ -62,6 +63,10 @@ interface ThemePlatform {
     /** True when the user turned animations off in the system settings. */
     @Composable
     fun prefersReducedMotion(): Boolean
+
+    /** The contrast the user set in the system settings; the brand colors follow it. */
+    @Composable
+    fun contrastLevel(): ContrastLevel
 }
 
 /** What the running app says about itself, for the About section. */
@@ -92,4 +97,7 @@ object NoPlatformTheme : ThemePlatform {
 
     @Composable
     override fun prefersReducedMotion(): Boolean = false
+
+    @Composable
+    override fun contrastLevel(): ContrastLevel = ContrastLevel.Standard
 }
