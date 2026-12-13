@@ -2,6 +2,7 @@ package st.misa.menzomat.card.presentation.card.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.StudentCard
@@ -13,7 +14,6 @@ import st.misa.menzomat.shared.resources.meals_breakfast
 import st.misa.menzomat.shared.resources.meals_dinner
 import st.misa.menzomat.shared.resources.meals_lunch
 import st.misa.menzomat.shared.resources.transaction_purchase
-import st.misa.menzomat.shared.resources.transaction_with_date
 import st.misa.menzomat.ui.components.InfoCard
 import st.misa.menzomat.ui.components.InfoRow
 import st.misa.menzomat.ui.platform.LocalPlatformServices
@@ -32,11 +32,16 @@ internal fun AccountSection(card: StudentCard) {
 @Composable
 private fun LastTransactionRow(transaction: Transaction) {
     val dates = LocalPlatformServices.current.dateFormatter
-    val mealsEaten = buildList {
-        if (transaction.mealsEaten.breakfast > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_breakfast), transaction.mealsEaten.breakfast))
-        if (transaction.mealsEaten.lunch > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_lunch), transaction.mealsEaten.lunch))
-        if (transaction.mealsEaten.dinner > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_dinner), transaction.mealsEaten.dinner))
-    }.joinToString(", ").ifEmpty { stringResource(Res.string.transaction_purchase) }
-    val value = transaction.date?.let { stringResource(Res.string.transaction_with_date, dates.mediumDate(it), mealsEaten) } ?: mealsEaten
-    InfoRow(label = stringResource(Res.string.last_transaction_label), value = value, icon = Icons.AutoMirrored.Rounded.ReceiptLong)
+    val eaten = transaction.mealsEaten
+    val meals = buildList {
+        if (eaten.breakfast > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_breakfast), eaten.breakfast))
+        if (eaten.lunch > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_lunch), eaten.lunch))
+        if (eaten.dinner > 0) add(stringResource(Res.string.meal_times, stringResource(Res.string.meals_dinner), eaten.dinner))
+    }.joinToString(" · ").ifEmpty { stringResource(Res.string.transaction_purchase) }
+    val label = stringResource(Res.string.last_transaction_label)
+    val icon = Icons.AutoMirrored.Rounded.ReceiptLong
+    when (val date = transaction.date) {
+        null -> InfoRow(label = label, value = meals, icon = icon)
+        else -> InfoRow(label = label, value = dates.mediumDate(date), icon = icon, supporting = { Text(meals) })
+    }
 }

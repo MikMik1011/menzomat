@@ -30,12 +30,14 @@ private fun PlainRow(
     overline: String? = null,
     icon: ImageVector? = null,
     headlineColor: Color = Color.Unspecified,
+    supporting: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     ListItem(
         modifier = modifier,
         overlineContent = overline?.let { { Text(it) } },
         headlineContent = { Text(headline) },
+        supportingContent = supporting,
         leadingContent = icon?.let { { IconBadge(it) } },
         trailingContent = trailing,
         colors = ListItemDefaults.colors(
@@ -45,16 +47,17 @@ private fun PlainRow(
     )
 }
 
-/** A label above a value; the whole row is announced as one item. */
+/** A label above a value, with optional [supporting] content under it; the whole row is announced as one item. */
 @Composable
 fun InfoRow(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    supporting: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    PlainRow(headline = value, overline = label, icon = icon, trailing = trailing, modifier = modifier)
+    PlainRow(headline = value, overline = label, icon = icon, supporting = supporting, trailing = trailing, modifier = modifier)
 }
 
 /** One option of a single choice list. [dimmed] marks an option that is available but unlikely to be right. */

@@ -63,7 +63,6 @@
     <string name="cash_value">%1$d RSD</string>
     <string name="last_transaction_label">Poslednja transakcija</string>
     <string name="transaction_purchase">Kupovina / dopuna</string>
-    <string name="transaction_with_date">%1$s · %2$s</string>
     <string name="meal_times">%1$s ×%2$d</string>
 
     <string name="card_number">Broj kartice</string>
