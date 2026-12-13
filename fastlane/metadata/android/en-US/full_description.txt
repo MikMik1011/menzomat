@@ -4,7 +4,7 @@ WHAT YOU CAN READ
 • Meals left this month, how many you can still buy, and meals bought for next month
 • Your cash balance and last transaction
 • Name, faculty, year of study, student ID number and card number
-• Issue date and expiry date, with a warning if the card has expired or expires within 30 days
+• Issue date and the date the card must be renewed by, with a warning if that date has passed or is within 30 days
 • The date of your last medical check-up
 • The raw data from the card, to copy, share or save
 
