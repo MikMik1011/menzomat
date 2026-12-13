@@ -148,6 +148,11 @@ class StudentCenterProfileTest {
     }
 
     @Test
+    fun `a renewed card whose card number file cannot be read is valid until its renewal date`() {
+        assertEquals(LocalDate(2026, 10, 31), decode(currentCard.with(1 to null)).validity?.validUntil)
+    }
+
+    @Test
     fun `a belgrade card is valid until the date in its card number file`() {
         val files = currentCard.with(6 to padded("160a18 160a18 00 010100", 24)).withCity(0x01)
         assertEquals(LocalDate(2026, 10, 31), belgrade.decode(cardDump(files)).validity?.validUntil, "Belgrade writes the renewal date there")
