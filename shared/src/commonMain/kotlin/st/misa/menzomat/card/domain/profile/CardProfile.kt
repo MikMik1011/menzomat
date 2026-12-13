@@ -17,6 +17,9 @@ interface CardProfile {
     /** When the canteens of this card serve each meal; null when unknown, and the widget then uses [MealSchedule.DEFAULT]. */
     val mealSchedule: MealSchedule? get() = null
 
+    /** Whether meals left at the end of a month still count through the next one (see `mealsToday`). */
+    val carriesMealsOver: Boolean get() = false
+
     /** 0 means "not this card"; higher is a more confident match (max 100). */
     fun score(dump: CardDump): Int
 

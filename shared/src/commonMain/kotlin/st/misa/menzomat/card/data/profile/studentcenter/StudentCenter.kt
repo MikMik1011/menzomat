@@ -30,6 +30,8 @@ internal class StudentCenter(
      * is still shown.
      */
     val writesMedicalCheck: Boolean,
+    /** Whether meals left at the end of a month still count through the next one. */
+    val carriesMealsOver: Boolean,
 )
 
 internal object StudentCenters {
@@ -56,6 +58,7 @@ internal object StudentCenters {
             dinner = ServingWindow(LocalTime(17, 0), LocalTime(20, 0), WEEKDAYS),
         ),
         writesMedicalCheck = true,
+        carriesMealsOver = true,
     )
 
     val Belgrade = StudentCenter(
@@ -83,6 +86,8 @@ internal object StudentCenters {
         ),
         // Belgrade's terminals leave the check-up date empty.
         writesMedicalCheck = false,
+        // Belgrade does not carry meals over: they expire with their month.
+        carriesMealsOver = false,
     )
 
     val all = listOf(NoviSad, Belgrade)
