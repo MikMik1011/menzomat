@@ -60,6 +60,13 @@ data class MealBalance(
 ) {
     val total: Int get() = breakfast + lunch + dinner
     val isEmpty: Boolean get() = total == 0
+
+    operator fun plus(other: MealBalance) =
+        MealBalance(breakfast + other.breakfast, lunch + other.lunch, dinner + other.dinner)
+
+    companion object {
+        val NONE = MealBalance(0, 0, 0)
+    }
 }
 
 data class Transaction(
