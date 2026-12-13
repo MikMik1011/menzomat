@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.presentation.card.CardActions
@@ -15,6 +13,7 @@ import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.unrecognized_pick
 import st.misa.menzomat.shared.resources.unrecognized_title
 import st.misa.menzomat.ui.components.Notice
+import st.misa.menzomat.ui.components.NoticeTextAction
 import st.misa.menzomat.ui.components.NoticeTone
 import st.misa.menzomat.ui.theme.spacing
 
@@ -26,7 +25,7 @@ internal fun UnrecognizedCard(content: CardContent.Unrecognized, actions: CardAc
             text = stringResource(Res.string.unrecognized_title),
             icon = Icons.AutoMirrored.Rounded.HelpOutline,
             tone = NoticeTone.Warning,
-            action = { TextButton(onClick = onPickProfile) { Text(stringResource(Res.string.unrecognized_pick)) } },
+            action = { NoticeTextAction(stringResource(Res.string.unrecognized_pick), onPickProfile) },
         )
         RawSection(content.dump, actions, initiallyExpanded = true)
     }

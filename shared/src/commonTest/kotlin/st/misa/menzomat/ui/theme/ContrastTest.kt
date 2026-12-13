@@ -2,6 +2,9 @@ package st.misa.menzomat.ui.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import st.misa.menzomat.ui.components.NoticeColors
+import st.misa.menzomat.ui.components.NoticeTone
+import st.misa.menzomat.ui.components.noticeColors
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.test.Test
@@ -33,6 +36,10 @@ class ContrastTest {
         Pair("primary on surface", surface, primary, TEXT),
         Pair("secondary on surface", surface, secondary, TEXT),
         Pair("tertiary on surface", surface, tertiary, TEXT),
+        // Primary is also text on containers: headings inside cards, text buttons in dialogs and sheets.
+        Pair("primary on surfaceContainerLow", surfaceContainerLow, primary, TEXT),
+        Pair("primary on surfaceContainer", surfaceContainer, primary, TEXT),
+        Pair("primary on surfaceContainerHigh", surfaceContainerHigh, primary, TEXT),
         Pair("outline on surface", surface, outline, COMPONENT),
         Pair("container edge", surface, primaryContainer, COMPONENT_FILL),
     )
@@ -60,6 +67,27 @@ class ContrastTest {
         // The badge is the icon color with the glyph in the container color, so one pair covers both.
         val ratio = contrast(tint.container, tint.icon)
         assertTrue(ratio >= COMPONENT, "$name icon contrast $ratio")
+    }
+
+    @Test
+    fun `notice text and its action are readable in every tone of both schemes`() = eachNotice { name, colors ->
+        // A text action takes the notice's text color, so this pair covers the action too.
+        val ratio = contrast(colors.container, colors.content)
+        assertTrue(ratio >= TEXT, "$name notice text contrast $ratio")
+    }
+
+    @Test
+    fun `notice badges stand out in every tone of both schemes`() = eachNotice { name, colors ->
+        val badge = contrast(colors.container, colors.badge)
+        assertTrue(badge >= COMPONENT, "$name notice badge contrast $badge")
+        val glyph = contrast(colors.badge, colors.onBadge)
+        assertTrue(glyph >= COMPONENT, "$name notice glyph contrast $glyph")
+    }
+
+    private fun eachNotice(check: (String, NoticeColors) -> Unit) {
+        listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
+            NoticeTone.entries.forEach { tone -> check("$name $tone", noticeColors(tone, scheme)) }
+        }
     }
 
     private fun eachTint(check: (String, TintColors) -> Unit) {

@@ -65,9 +65,15 @@ private object MaterialError {
     val DarkContainer = Color(0xFF8C1D18)
 }
 
+/**
+ * The light primary: Sea600 moved a little towards Sea800. Sea600 itself reads on the white page but not on the
+ * tinted containers, where primary is text too (headings in cards, text buttons in dialogs).
+ */
+private val LightPrimary = lerp(Isic.Sea600, Isic.Sea800, 0.35f)
+
 /** Light: the Light Sea Green fills the hero surfaces and always carries near-black text. */
 internal val MenzomatLightColors: ColorScheme = lightColorScheme(
-    primary = Isic.Sea600,
+    primary = LightPrimary,
     onPrimary = Isic.White,
     primaryContainer = Isic.Sea,
     onPrimaryContainer = Neutral.T6,
@@ -90,7 +96,7 @@ internal val MenzomatLightColors: ColorScheme = lightColorScheme(
     onSurface = Neutral.T10,
     surfaceVariant = Neutral.Variant90,
     onSurfaceVariant = Neutral.Variant30,
-    surfaceTint = Isic.Sea600,
+    surfaceTint = LightPrimary,
     inverseSurface = Neutral.T20,
     inverseOnSurface = Isic.Sea50,
     outline = Neutral.Variant50,

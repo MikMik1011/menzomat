@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -20,30 +23,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import st.misa.menzomat.ui.theme.errorTint
+import st.misa.menzomat.ui.theme.errorTintColors
 import st.misa.menzomat.ui.theme.spacing
-import st.misa.menzomat.ui.theme.warning
+import st.misa.menzomat.ui.theme.warningColors
 
 /** How serious a [Notice] is: something went wrong, something to keep an eye on, or plain information. */
 enum class NoticeTone { Error, Warning, Neutral }
 
 @Immutable
-private class NoticeColors(val container: Color, val content: Color, val badge: Color, val onBadge: Color)
+internal class NoticeColors(val container: Color, val content: Color, val badge: Color, val onBadge: Color)
 
-@Composable
-private fun noticeColors(tone: NoticeTone): NoticeColors {
-    val scheme = MaterialTheme.colorScheme
-    return when (tone) {
-        NoticeTone.Error -> MaterialTheme.errorTint.let { NoticeColors(it.container, it.content, it.icon, it.container) }
-        NoticeTone.Warning -> MaterialTheme.warning.let { NoticeColors(it.container, it.content, it.icon, it.container) }
-        NoticeTone.Neutral -> NoticeColors(scheme.surfaceContainerHigh, scheme.onSurface, scheme.primary, scheme.onPrimary)
-    }
+internal fun noticeColors(tone: NoticeTone, scheme: ColorScheme): NoticeColors = when (tone) {
+    NoticeTone.Error -> errorTintColors(scheme).let { NoticeColors(it.container, it.content, it.icon, it.container) }
+    NoticeTone.Warning -> warningColors(scheme).let { NoticeColors(it.container, it.content, it.icon, it.container) }
+    NoticeTone.Neutral -> NoticeColors(scheme.surfaceContainerHigh, scheme.onSurface, scheme.primary, scheme.onPrimary)
 }
 
 /**
  * Every message about the card or the reader looks the same: an icon in a round badge colored by [tone], one
- * line of text, and an optional [action] at the end. [details], when given, sit under that line; a notice that
- * folds them away passes [onClick] with an [onClickLabel] that says what a tap does.
+ * line of text, and an optional [action] at the end (a [NoticeTextAction], or an icon). [details], when given,
+ * sit under that line; a notice that folds them away passes [onClick] with an [onClickLabel] that says what a tap does.
  */
 @Composable
 fun Notice(
@@ -57,7 +56,7 @@ fun Notice(
     action: (@Composable () -> Unit)? = null,
     details: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    val colors = noticeColors(tone)
+    val colors = noticeColors(tone, MaterialTheme.colorScheme)
     val spacing = MaterialTheme.spacing
     // Between the badge and the text, and around the line: a little more than small, so the badge breathes.
     val gap = spacing.small + spacing.extraSmall
@@ -95,3 +94,15 @@ fun Notice(
     }
 }
 
+/**
+ * A text button at the end of a [Notice], in the notice's text color. Material's text button is in the primary
+ * color, which is not readable on every tone's fill; the notice's text color always is (`ContrastTest`).
+ */
+@Composable
+fun NoticeTextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(
+        onClick = onClick,
+        modifier = modifier,
+        colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+    ) { Text(text) }
+}
