@@ -373,10 +373,13 @@ def format_card(card, center, today):
     extras = [(label, value) for label, value in card["extras"] if label != "Menza XP"]
     if card["last_transaction"]:
         when, meals = card["last_transaction"]
-        eaten = ", ".join(f"{name} ×{meals[key]}" for name, key in
-                          (("Breakfast", "breakfast"), ("Lunch", "lunch"), ("Dinner", "dinner")) if meals[key] > 0)
+        eaten = " · ".join(f"{name} ×{meals[key]}" for name, key in
+                           (("Breakfast", "breakfast"), ("Lunch", "lunch"), ("Dinner", "dinner")) if meals[key] > 0)
         eaten = eaten or "Purchase / top-up"
-        account.append(("Last transaction", f"{fmt_date(when)} · {eaten}" if when else eaten))
+        if when:
+            account += [("Last transaction", fmt_date(when)), ("", eaten)]
+        else:
+            account.append(("Last transaction", eaten))
     details = []
     if card["card_number"]:
         details.append(("Card number", card["card_number"]))
