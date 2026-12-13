@@ -41,6 +41,7 @@ class Center:
     name: str
     faculties: dict  # faculty id -> English name
     writes_medical_check: bool  # False: an empty check-up date is left out (Belgrade never writes it)
+    carries_meals_over: bool  # meals left at the end of a month still count through the next one
 
 
 # Sorted by name, like ProfileRegistry: a tie in score goes to the first.
@@ -56,7 +57,7 @@ CENTERS = [
         32: "Faculty of Mathematics",
         42: "School of Electrical and Computer Engineering of Applied Studies",
         58: "Faculty of Biology",
-    }, writes_medical_check=False),
+    }, writes_medical_check=False, carries_meals_over=False),
     Center(0x02, "ns", "Novi Sad", {
         1: "Faculty of Technical Sciences",
         2: "Faculty of Philosophy",
@@ -68,7 +69,7 @@ CENTERS = [
         9: "Academy of Arts",
         15: "Faculty of Economics",
         21: "Higher Education Technical School of Professional Studies",
-    }, writes_medical_check=True),
+    }, writes_medical_check=True, carries_meals_over=True),
 ]
 
 
@@ -300,6 +301,18 @@ def expiry_message(validity, today):
     return None
 
 
+def meals_today(bal, carries_over, today):
+    """Like mealsToday: ("current" | "carried" | "expired", the month they count for, the meals)."""
+    ym, now = bal["year_month"], bal["now"]
+    this = (today.year, today.month)
+    if ym is None or this <= ym:
+        return "current", ym, now
+    following = (ym[0] + ym[1] // 12, ym[1] % 12 + 1)
+    if carries_over and this == following:
+        return "carried", following, {k: now[k] + bal["next_month"][k] for k in now}
+    return "expired", ym, now
+
+
 def format_card(card, center, today):
     out = []
     validity = card["validity"]
@@ -320,12 +333,18 @@ def format_card(card, center, today):
     # As the app's hero: the month with the cash beside it, then the meals.
     cash = f"{card['cash']} RSD" if card["cash"] is not None else None
     if bal := card["balances"]:
-        ym = bal["year_month"]
+        state, ym, meals = meals_today(bal, center.carries_meals_over, today)
         title = f"Meals · {MONTHS[ym[1] - 1]} {ym[0]}" if ym else "Meals"
         out += ["", f"{title:<40}{cash}" if cash else title]
-        rows = [("Balance", bal["now"]), ("Left to buy", bal["left_to_buy"])]
-        if any(bal["next_month"].values()):
-            rows.append(("Next month", bal["next_month"]))
+        if state == "carried":
+            out.append("  Meals carried over from last month")
+        elif state == "expired":
+            out.append("  !! These meals have expired")
+        rows = [("Balance", meals)]
+        if state == "current":
+            rows.append(("Left to buy", bal["left_to_buy"]))
+            if any(bal["next_month"].values()):
+                rows.append(("Next month", bal["next_month"]))
         out.append(f"  {'':<12}{'Breakfast':>10}{'Lunch':>8}{'Dinner':>8}")
         out += [f"  {label:<12}{m['breakfast']:>10}{m['lunch']:>8}{m['dinner']:>8}" for label, m in rows]
 
@@ -381,7 +400,7 @@ def main():
     parser = argparse.ArgumentParser(description="Show what the Menzomat app would show for a JSON dump.")
     parser.add_argument("dumps", nargs="*", default=["-"], metavar="DUMP", help="dump files; - or none reads stdin")
     parser.add_argument("--today", type=date.fromisoformat, default=datetime.now(CARD_ZONE).date(),
-                        metavar="YYYY-MM-DD", help="the day to judge expiry by (default: today)")
+                        metavar="YYYY-MM-DD", help="the day to judge expiry and meals by (default: today)")
     parser.add_argument("--profile", choices=[c.profile_id for c in CENTERS],
                         help="force a city instead of the one written on the card")
     args = parser.parse_args()
