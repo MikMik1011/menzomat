@@ -4,7 +4,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EventBusy
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -44,6 +48,15 @@ internal fun ExpiryBanner(validity: Validity?, today: LocalDate) {
     Notice(text = text, icon = icon, tone = NoticeTone.Warning)
 }
 
-/** Today's date, read once while the screen is shown. */
+/** Today's date, read again each time the screen resumes, since it stays composed while the app is in the background. */
 @Composable
-internal fun rememberToday(): LocalDate = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+internal fun rememberToday(): LocalDate {
+    var today by remember { mutableStateOf(currentDate()) }
+    LifecycleResumeEffect(Unit) {
+        today = currentDate()
+        onPauseOrDispose {}
+    }
+    return today
+}
+
+private fun currentDate(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
