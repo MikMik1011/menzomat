@@ -177,7 +177,7 @@ private fun GlanceModifier.widgetBackground(color: ColorProvider): GlanceModifie
         background(ImageProvider(R.drawable.widget_background), colorFilter = ColorFilter.tint(color))
     }
 
-/** 1×1: the meal that is served next, its count and the cash. */
+/** 1×1: the cash on top, then the meal that is served next, its name under its count as in every other size. */
 @Composable
 private fun NextMeal(state: MealsWidgetState.Meals, colors: WidgetColors, strings: WidgetStrings) {
     val meal = state.nextMeal?.meal ?: Meal.Lunch
@@ -188,16 +188,16 @@ private fun NextMeal(state: MealsWidgetState.Meals, colors: WidgetColors, string
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        state.cashRsd?.let {
+            CashPill(it, colors, strings, PillStyle.Small)
+            Spacer(GlanceModifier.height(2.dp))
+        }
         Column(
             modifier = GlanceModifier.semantics { contentDescription = "${strings.meal(meal)}: $count" },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(strings.meal(meal), style = TextStyle(color, 11.sp, FontWeight.Medium), maxLines = 1)
             Text(count.toString(), style = TextStyle(color, 28.sp, FontWeight.Medium), maxLines = 1)
-        }
-        state.cashRsd?.let {
-            Spacer(GlanceModifier.height(2.dp))
-            CashPill(it, colors, strings, PillStyle.Small)
+            Text(strings.meal(meal), style = TextStyle(color, 11.sp), maxLines = 1)
         }
     }
 }
