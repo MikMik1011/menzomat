@@ -95,7 +95,7 @@ internal object StudentCenters {
         writesMedicalCheck = false,
         // Belgrade does not carry meals over: they expire with their month.
         carriesMealsOver = false,
-        // Belgrade writes the renewal date into file 0x01 and leaves file 0x06's empty.
+        // Belgrade writes the renewal date into file 0x01 and leaves the validated-until date in file 0x06 empty.
         writesCardExpiry = false,
     )
 
