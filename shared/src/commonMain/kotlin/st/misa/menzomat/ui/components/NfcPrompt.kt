@@ -75,3 +75,37 @@ private fun PulsingNfcIcon() {
         modifier = Modifier.size(72.dp).scale(scale),
     )
 }
+
+/**
+ * The hero when cards cannot be read (NFC off, or no NFC at all): the same shape as [NfcPrompt] in a quiet
+ * surface tone, with the NFC glyph struck through, and an optional [action] such as turning NFC on.
+ */
+@Composable
+fun NfcOffPrompt(
+    title: String,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
+    ) {
+        Column(
+            modifier = Modifier.padding(MaterialTheme.spacing.extraLarge),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Nfc,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(72.dp).crossedOut(colors.onSurfaceVariant, colors.surfaceContainerHigh),
+            )
+            Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+            action?.invoke()
+        }
+    }
+}

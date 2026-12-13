@@ -24,6 +24,8 @@ class ContrastTest {
         Pair("surface/variant text", surface, onSurfaceVariant, TEXT),
         Pair("surfaceContainerLow", surfaceContainerLow, onSurface, TEXT),
         Pair("surfaceContainerLow/variant", surfaceContainerLow, onSurfaceVariant, TEXT),
+        Pair("surfaceContainerHigh", surfaceContainerHigh, onSurface, TEXT),
+        Pair("surfaceContainerHigh/variant", surfaceContainerHigh, onSurfaceVariant, TEXT),
         Pair("surfaceContainerHighest", surfaceContainerHighest, onSurface, TEXT),
         Pair("surfaceContainerHighest/variant", surfaceContainerHighest, onSurfaceVariant, TEXT),
         Pair("inverseSurface", inverseSurface, inverseOnSurface, TEXT),
@@ -48,20 +50,22 @@ class ContrastTest {
     }
 
     @Test
-    fun `warning banner text is readable in both schemes`() {
-        listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
-            val warning = warningColors(scheme)
-            val ratio = contrast(warning.container, warning.content)
-            assertTrue(ratio >= TEXT, "$name warning text contrast $ratio")
-        }
+    fun `warning and error notice text is readable in both schemes`() = eachTint { name, tint ->
+        val ratio = contrast(tint.container, tint.content)
+        assertTrue(ratio >= TEXT, "$name text contrast $ratio")
     }
 
     @Test
-    fun `warning banner icon stands out from its container in both schemes`() {
+    fun `warning and error notice icons stand out from their container in both schemes`() = eachTint { name, tint ->
+        // The badge is the icon color with the glyph in the container color, so one pair covers both.
+        val ratio = contrast(tint.container, tint.icon)
+        assertTrue(ratio >= COMPONENT, "$name icon contrast $ratio")
+    }
+
+    private fun eachTint(check: (String, TintColors) -> Unit) {
         listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
-            val warning = warningColors(scheme)
-            val ratio = contrast(warning.container, warning.icon)
-            assertTrue(ratio >= COMPONENT, "$name warning icon contrast $ratio")
+            check("$name warning", warningColors(scheme))
+            check("$name error", errorTintColors(scheme))
         }
     }
 

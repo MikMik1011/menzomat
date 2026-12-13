@@ -69,6 +69,8 @@
     <string name="card_valid_until">Kartica važi do</string>
 
     <string name="warnings_title">Neka polja nisu pročitana</string>
+    <string name="warnings_expand">Prikaži polja</string>
+    <string name="warnings_collapse">Sakrij polja</string>
     <string name="warning_line">%1$s: %2$s</string>
     <string name="extra_medical_check">Poslednji sistematski pregled</string>
     <string name="extra_medical_check_none">Nije urađen</string>

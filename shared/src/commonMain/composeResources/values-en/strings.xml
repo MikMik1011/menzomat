@@ -67,6 +67,8 @@
     <string name="card_valid_until">Card valid until</string>
 
     <string name="warnings_title">Some fields could not be read</string>
+    <string name="warnings_expand">Show the fields</string>
+    <string name="warnings_collapse">Hide the fields</string>
     <string name="warning_line">%1$s: %2$s</string>
     <string name="extra_medical_check">Last medical check-up</string>
     <string name="extra_medical_check_none">Not done</string>

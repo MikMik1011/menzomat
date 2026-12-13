@@ -20,6 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import st.misa.menzomat.R
 import st.misa.menzomat.card.domain.model.CardReadError
+import st.misa.menzomat.card.domain.model.DecodeWarning
 import st.misa.menzomat.card.domain.model.Holder
 import st.misa.menzomat.card.domain.model.Institution
 import st.misa.menzomat.card.domain.model.MealBalance
@@ -27,6 +28,7 @@ import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.card.domain.model.Validity
+import st.misa.menzomat.card.domain.model.WarningReason
 import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.AppDump
 import st.misa.menzomat.core.domain.desfire.CardDump
@@ -47,6 +49,7 @@ import st.misa.menzomat.shared.resources.meals_left_to_buy
 import st.misa.menzomat.shared.resources.meals_line
 import st.misa.menzomat.shared.resources.meals_lunch
 import st.misa.menzomat.shared.resources.nfc_disabled_action
+import st.misa.menzomat.shared.resources.nfc_disabled_title
 import st.misa.menzomat.shared.resources.profile_auto
 import st.misa.menzomat.shared.resources.profile_better_keep
 import st.misa.menzomat.shared.resources.profile_better_switch
@@ -57,6 +60,9 @@ import st.misa.menzomat.shared.resources.prompt_title
 import st.misa.menzomat.shared.resources.reading_title
 import st.misa.menzomat.shared.resources.unrecognized_pick
 import st.misa.menzomat.shared.resources.unrecognized_title
+import st.misa.menzomat.shared.resources.warning_line
+import st.misa.menzomat.shared.resources.warning_truncated
+import st.misa.menzomat.shared.resources.warnings_title
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.testPlatform
 import st.misa.menzomat.ui.theme.MenzomatTheme
@@ -306,7 +312,7 @@ class CardScreenTest {
         show(CardUiState(isLoaded = true, error = CardReadError.TagLost), actions)
 
         rule.onNodeWithText(string(Res.string.error_tag_lost)).assertIsDisplayed()
-        rule.onNodeWithText(string(Res.string.error_dismiss)).performClick()
+        rule.onNodeWithContentDescription(string(Res.string.error_dismiss)).performClick()
         assertEquals(1, actions.dismissed)
     }
 
@@ -317,5 +323,26 @@ class CardScreenTest {
 
         rule.onNodeWithText(string(Res.string.nfc_disabled_action)).performClick()
         assertTrue(actions.openedNfcSettings == 1)
+    }
+
+    @Test
+    fun disabledNfcAboveAStoredCardStillLinksToTheSystemSettings() {
+        val actions = RecordingActions()
+        show(CardUiState(isLoaded = true, nfcStatus = NfcStatus.Disabled, content = decoded()), actions)
+
+        rule.onNodeWithText(string(Res.string.nfc_disabled_title)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.nfc_disabled_action)).performClick()
+        assertEquals(1, actions.openedNfcSettings)
+    }
+
+    @Test
+    fun unreadableFieldsAreListedOnceTheWarningIsOpened() {
+        val warning = DecodeWarning("faculty", WarningReason.Truncated)
+        show(CardUiState(isLoaded = true, content = decoded(card = card.copy(warnings = listOf(warning)))))
+        val line = string(Res.string.warning_line, warning.field, string(Res.string.warning_truncated))
+
+        rule.onNodeWithText(line).assertDoesNotExist()
+        rule.onNodeWithText(string(Res.string.warnings_title)).performScrollTo().performClick()
+        rule.onNodeWithText(line).performScrollTo().assertIsDisplayed()
     }
 }

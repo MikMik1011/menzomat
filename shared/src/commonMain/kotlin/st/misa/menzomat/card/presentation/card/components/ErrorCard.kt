@@ -1,23 +1,14 @@
 package st.misa.menzomat.card.presentation.card.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Error
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CreditCardOff
+import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material.icons.rounded.SyncProblem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.CardReadError
 import st.misa.menzomat.shared.resources.Res
@@ -27,7 +18,8 @@ import st.misa.menzomat.shared.resources.error_dismiss
 import st.misa.menzomat.shared.resources.error_no_apps
 import st.misa.menzomat.shared.resources.error_not_desfire
 import st.misa.menzomat.shared.resources.error_tag_lost
-import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.components.Notice
+import st.misa.menzomat.ui.components.NoticeTone
 
 @Composable
 internal fun ErrorCard(error: CardReadError, onDismiss: () -> Unit) {
@@ -39,19 +31,20 @@ internal fun ErrorCard(error: CardReadError, onDismiss: () -> Unit) {
             error.detail?.let { stringResource(Res.string.error_communication, it) }
                 ?: stringResource(Res.string.error_communication_unknown)
     }
-    val colors = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = colors.errorContainer, contentColor = colors.onErrorContainer),
-    ) {
-        Column(Modifier.padding(MaterialTheme.spacing.medium), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-                Icon(Icons.Rounded.Error, contentDescription = null)
-                Text(message, style = MaterialTheme.typography.bodyLarge)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.error_dismiss)) }
-            }
-        }
+    val icon = when (error) {
+        CardReadError.TagLost -> Icons.Rounded.LinkOff
+        CardReadError.NotDesfire -> Icons.Rounded.CreditCardOff
+        CardReadError.NoApplications -> Icons.Rounded.SearchOff
+        is CardReadError.Communication -> Icons.Rounded.SyncProblem
     }
+    Notice(
+        text = message,
+        icon = icon,
+        tone = NoticeTone.Error,
+        action = {
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.error_dismiss))
+            }
+        },
+    )
 }

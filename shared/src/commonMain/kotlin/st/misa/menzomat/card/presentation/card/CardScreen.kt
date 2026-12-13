@@ -164,9 +164,10 @@ private fun Body(
             verticalArrangement = Arrangement.spacedBy(spacing.medium),
         ) {
             state.error?.let { ErrorCard(it, actions::onDismissError) }
+            val hasCard = state.content != CardContent.Empty
             when (state.nfcStatus) {
-                NfcStatus.Unavailable -> NfcUnavailableCard()
-                NfcStatus.Disabled -> NfcDisabledCard(actions::onOpenNfcSettings)
+                NfcStatus.Unavailable -> NfcUnavailableCard(hasCard)
+                NfcStatus.Disabled -> NfcDisabledCard(hasCard, actions::onOpenNfcSettings)
                 NfcStatus.Ready -> Unit
             }
             when (val content = state.content) {
