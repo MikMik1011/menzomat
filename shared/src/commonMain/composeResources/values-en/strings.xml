@@ -28,7 +28,7 @@
     <string name="profile_better_title">Switch to %1$s?</string>
     <string name="profile_better_switch">Switch</string>
     <string name="profile_better_keep">Keep</string>
-    <string name="profile_low_confidence">This card doesn\'t look like the “%1$s” profile.</string>
+    <string name="profile_low_confidence">This card doesn’t look like the “%1$s” profile.</string>
     <string name="profile_close">Close</string>
 
     <string name="unrecognized_title">Card not recognized</string>
