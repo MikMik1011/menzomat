@@ -17,7 +17,7 @@ import st.misa.menzomat.ui.components.NoticeTone
 internal fun MealsNotice(meals: MealsToday) {
     if (meals.meals.isEmpty) return
     when (meals) {
-        is MealsToday.Current -> Unit
+        is MealsToday.Current, is MealsToday.BoughtAhead -> Unit
         is MealsToday.CarriedOver ->
             Notice(stringResource(Res.string.meals_carried_over), Icons.Rounded.EventRepeat, NoticeTone.Neutral)
         is MealsToday.Expired ->

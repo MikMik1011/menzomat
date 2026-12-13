@@ -302,14 +302,19 @@ def expiry_message(validity, today):
 
 
 def meals_today(bal, carries_over, today):
-    """Like mealsToday: ("current" | "carried" | "expired", the month they count for, the meals)."""
+    """Like mealsToday: ("current" | "carried" | "bought" | "expired", the month they count for, the meals)."""
     ym, now = bal["year_month"], bal["now"]
     this = (today.year, today.month)
     if ym is None or this <= ym:
         return "current", ym, now
     following = (ym[0] + ym[1] // 12, ym[1] % 12 + 1)
-    if carries_over and this == following:
-        return "carried", following, {k: now[k] + bal["next_month"][k] for k in now}
+    ahead = bal["next_month"]
+    if this != following:
+        return "expired", ym, now
+    if carries_over:
+        return "carried", following, {k: now[k] + ahead[k] for k in now}
+    if any(ahead.values()):
+        return "bought", following, ahead
     return "expired", ym, now
 
 

@@ -120,6 +120,18 @@ class MealsWidgetStateTest {
     }
 
     @Test
+    fun `without carry over meals bought ahead count for the next month`() {
+        val boughtAhead = MealBalance(breakfast = 0, lunch = 20, dinner = 0)
+        val card = card.copy(mealsLeftToBuy = MealBalance(breakfast = 3, lunch = 4, dinner = 6), nextMonthMeals = boughtAhead)
+        val state = meals(state(card, now = LocalDateTime(2027, 1, 10, 12, 0)))
+        assertEquals(YearMonth(2027, 1), state.balanceMonth)
+        assertEquals(boughtAhead, state.meals)
+        assertEquals(false, state.isExpired)
+        assertNull(state.mealsLeftToBuy)
+        assertNull(state.nextMonthMeals)
+    }
+
+    @Test
     fun `carried over meals expire a month later`() {
         val state = meals(state(now = LocalDateTime(2027, 2, 1, 0, 0), carriesMealsOver = true))
         assertEquals(december, state.balanceMonth)

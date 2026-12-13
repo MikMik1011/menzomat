@@ -29,7 +29,7 @@ sealed interface MealsWidgetState {
     data object Unrecognized : MealsWidgetState
 
     data class Meals(
-        /** The month the meals count for: the card's own, or this one when they carried over. */
+        /** The month the meals count for: the card's own, or this one when they carried over or were bought ahead. */
         val balanceMonth: YearMonth?,
         val meals: MealBalance,
         val cashRsd: Int?,
@@ -56,7 +56,7 @@ fun mealsWidgetState(decoded: DecodedDump?, now: LocalDateTime): MealsWidgetStat
         } else {
             val isCurrent = meals is MealsToday.Current
             MealsWidgetState.Meals(
-                balanceMonth = if (meals is MealsToday.CarriedOver) meals.from.plusMonth() else card.balanceMonth,
+                balanceMonth = meals.month,
                 meals = meals.meals,
                 cashRsd = card.cashBalanceRsd,
                 isExpired = meals is MealsToday.Expired,
