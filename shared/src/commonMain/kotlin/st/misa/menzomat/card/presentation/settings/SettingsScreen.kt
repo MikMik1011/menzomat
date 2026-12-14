@@ -41,8 +41,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,6 +76,7 @@ import st.misa.menzomat.shared.resources.settings_theme_light
 import st.misa.menzomat.shared.resources.settings_theme_section
 import st.misa.menzomat.shared.resources.settings_theme_system
 import st.misa.menzomat.shared.resources.settings_title
+import st.misa.menzomat.ui.components.ButtonLabel
 import st.misa.menzomat.ui.components.ChoiceRow
 import st.misa.menzomat.ui.components.InfoCard
 import st.misa.menzomat.ui.components.InfoRow
@@ -204,16 +208,27 @@ private fun ThemeSection(state: SettingsUiState, actions: SettingsActions) {
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         ) {
             modes.forEachIndexed { index, (mode, label) ->
+                val text = stringResource(label)
+                val isSelected = state.settings.themeMode == mode
                 ToggleButton(
-                    checked = state.settings.themeMode == mode,
+                    checked = isSelected,
                     onCheckedChange = { actions.onSelectTheme(mode) },
-                    modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                    // One choice of three, read as selected rather than as a checked toggle.
+                    modifier = Modifier.weight(1f).clearAndSetSemantics {
+                        role = Role.RadioButton
+                        selected = isSelected
+                        contentDescription = text
+                        onClick {
+                            actions.onSelectTheme(mode)
+                            true
+                        }
+                    },
                     shapes = when (index) {
                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                         modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     },
-                ) { Text(stringResource(label), maxLines = 1) }
+                ) { ButtonLabel(text) }
             }
         }
         if (LocalPlatformServices.current.theme.supportsDynamicColor) {

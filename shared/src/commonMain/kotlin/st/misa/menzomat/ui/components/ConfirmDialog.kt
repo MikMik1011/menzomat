@@ -76,7 +76,7 @@ fun ConfirmDialog(
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
                     OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        Text(dismissText, maxLines = 1)
+                        ButtonLabel(dismissText)
                     }
                     Button(
                         onClick = onConfirm,
@@ -86,7 +86,7 @@ fun ConfirmDialog(
                         } else {
                             ButtonDefaults.buttonColors()
                         },
-                    ) { Text(confirmText, maxLines = 1) }
+                    ) { ButtonLabel(confirmText) }
                 }
             }
         }
