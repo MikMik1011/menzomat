@@ -43,9 +43,9 @@ object MenzomatWidgets {
     )
 
     /**
-     * Call once per process, after Koin has started. Redraws placed widgets whenever the stored card, the profile
-     * selection or the theme settings change, and on Android 15 and later gives the picker previews drawn from
-     * the real layout.
+     * Call once per process, on the main thread, after Koin has started. Redraws placed widgets whenever the stored
+     * card, the profile selection, the theme settings or the system's look ([WidgetLook]) change, and on Android 15
+     * and later gives the picker previews drawn from the real layout.
      *
      * @param refreshReceiver declared in the manifest; its `onReceive` calls [refresh].
      * @param pickerReceivers the widget's receivers, one per picker entry.
@@ -67,13 +67,19 @@ object MenzomatWidgets {
             // started this process.
             val version = InstalledVersion(app)
             val missedRefresh = WidgetRefresh.restore(app)
-            (if (version.isDone(DRAWN) && !missedRefresh) inputs.drop(1) else inputs).collect {
+            val lookChanged = WidgetLook.changedSinceDrawn(app)
+            (if (version.isDone(DRAWN) && !missedRefresh && !lookChanged) inputs.drop(1) else inputs).collect {
                 // A failed redraw is logged; the next change still redraws.
                 if (redrawLogged(app)) version.markDone(DRAWN)
             }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             scope.launch { WidgetPreviews.publish(app, pickerReceivers) }
+        }
+        // A running session reads its colors again with the time, so this redraws those too.
+        WidgetLook.follow(app) {
+            WidgetClock.changes.update { it + 1 }
+            scope.launch { redrawLogged(app) }
         }
     }
 
@@ -172,8 +178,8 @@ internal object WidgetResizes {
 }
 
 /**
- * Counts redraws for a new time or language. A running session keeps the time it read until its own timer, and the
- * words it loaded; it reads both again when this changes, so a clock, time zone or language change shows at once.
+ * Counts redraws for a new time, language or look. A running session keeps the time it read until its own timer, and
+ * the words and colors it loaded; it reads them again when this changes, so such a change shows at once.
  * [MenzomatWidgets.refresh] starts a session when none runs.
  */
 internal object WidgetClock {
