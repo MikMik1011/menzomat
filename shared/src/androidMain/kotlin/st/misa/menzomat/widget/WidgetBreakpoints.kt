@@ -30,8 +30,13 @@ internal object WidgetBreakpoints : AbstractSet<DpSize>() {
     var exact: Set<DpSize> = emptySet()
         private set
 
+    /** The rows of the learned grid, as far as they are known. */
+    var rows: GridAxis? by mutableStateOf(null)
+        private set
+
     /** Sends the sizes of [grid], or the fallback ones; true when they changed. */
     fun use(grid: WidgetGrid, maxSize: DpSize): Boolean {
+        rows = grid.y
         val next = grid.breakpoints(maxSize) ?: WidgetSizes.fallback
         exact = if (grid.isKnown) next - WidgetSizes.compact else emptySet()
         if (next == current) return false

@@ -131,4 +131,17 @@ class WidgetFitTest {
         assertTrue(stackFits(186.dp, items, gap = 6.dp))
         assertFalse(stackFits(185.dp, items, gap = 6.dp))
     }
+
+    @Test
+    fun `a widget two rows tall on a launcher with tall rows shows no extra rows`() {
+        val rows = GridAxis.Known(pitch = 150f, gap = 16f)
+        assertFalse(showsExtraRows(rows.size(2).dp, rows))
+        assertTrue(showsExtraRows(rows.size(3).dp, rows))
+    }
+
+    @Test
+    fun `before the grid is learned the height decides the extra rows`() {
+        assertFalse(showsExtraRows(WidgetSizes.Large.height, null))
+        assertTrue(showsExtraRows(WidgetSizes.TallLarge.height, null))
+    }
 }

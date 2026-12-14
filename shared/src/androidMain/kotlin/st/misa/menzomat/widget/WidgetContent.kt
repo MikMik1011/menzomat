@@ -398,11 +398,11 @@ private val ExtraRowGap = 8.dp
 private val ExtraRowIconGap = 4.dp
 
 /**
- * Left to buy, and next month when there are meals for it, from 3 rows on. A row that would crowd the counters (at a
- * large font size) is left out, next month first.
+ * Left to buy, and next month when there are meals for it, from 3 rows on ([showsExtraRows]). A row that would crowd
+ * the counters (at a large font size) is left out, next month first.
  */
 private fun TextMeasure.extraRows(state: MealsWidgetState.Meals, size: DpSize, strings: WidgetStrings): ExtraRows? {
-    if (size.height < WidgetSizes.TallLarge.height) return null
+    if (!showsExtraRows(size.height, WidgetBreakpoints.rows)) return null
     val rows = listOfNotNull(
         state.mealsLeftToBuy?.let { ExtraRow(R.drawable.widget_ic_cart, it, strings.leftToBuyDescription(it)) },
         state.nextMonthMeals?.let { ExtraRow(R.drawable.widget_ic_calendar, it, strings.nextMonthDescription(it)) },

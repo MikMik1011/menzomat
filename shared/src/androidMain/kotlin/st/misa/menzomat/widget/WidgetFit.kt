@@ -55,6 +55,14 @@ internal fun layoutFor(size: DpSize): Layout = when {
 }
 
 /**
+ * Whether a large widget [height] tall shows the meals left to buy and for next month: only from 3 rows of the
+ * launcher's grid ([rows]), so a 4×2 never does, however tall its rows. Until the rows are learned, from the height of
+ * a 4×3 on a phone.
+ */
+internal fun showsExtraRows(height: Dp, rows: GridAxis?): Boolean =
+    rows?.cellsOf(height.value)?.let { it >= 3 } ?: (height >= WidgetSizes.TallLarge.height)
+
+/**
  * The one of [breakpoints] the launcher shows for a widget of [widgetSize]: of those that fit, the closest, or the smallest
  * when none does. RemoteViews picks so from Android 12 on, and Glance the same way before.
  */
