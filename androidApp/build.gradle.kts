@@ -50,6 +50,11 @@ android {
                 "proguard-rules.pro",
             )
             signingConfig = signingConfigs.findByName("release")
+            // The release workflow builds before it makes the release commit, so a recorded commit would
+            // not be the tagged one, and F-Droid's build of the tag would differ from the published APK.
+            vcsInfo {
+                include = false
+            }
             // The bundle holds native libraries from AndroidX; with their symbol tables inside it,
             // Play Console can name functions in native crashes. Only the bundle changes, not the APK.
             ndk {
