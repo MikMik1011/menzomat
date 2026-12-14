@@ -64,6 +64,7 @@ class StoredCardDecoderTest {
         decoder(StubProfile("a", 80)).storedCard.onEach { seen += it }.launchIn(backgroundScope)
         testScheduler.runCurrent()
         settings.setThemeMode(ThemeMode.Dark)
+        repository.storeAgain()
         testScheduler.runCurrent()
         settings.setSelection(ProfileSelection.Manual("a"))
         testScheduler.runCurrent()

@@ -45,9 +45,9 @@ class WidgetInputTest {
         val seen = mutableListOf<WidgetInput>()
         widgetInputs(decoder, settings).onEach { seen += it }.launchIn(backgroundScope)
         testScheduler.runCurrent()
-        repository.dump.value = dump.copy()
+        repository.storeAgain()
         testScheduler.runCurrent()
-        settings.setThemeMode(ThemeMode.System)
+        settings.writeAgain()
         testScheduler.runCurrent()
 
         assertEquals(1, seen.size)

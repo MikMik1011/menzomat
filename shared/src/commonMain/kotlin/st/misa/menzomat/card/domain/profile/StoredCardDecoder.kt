@@ -32,7 +32,8 @@ class StoredCardDecoder(
     private val resolver: ProfileResolver,
 ) {
     val storedCard: Flow<StoredCard> = combine(
-        repository.lastDump,
+        // The dump and the settings share one store, so every settings write sends the same dump again.
+        repository.lastDump.distinctUntilChanged(),
         settings.settings.map { it.selection }.distinctUntilChanged(),
     ) { dump, selection -> StoredCard(selection, dump?.let { decode(it, selection) }) }
 
