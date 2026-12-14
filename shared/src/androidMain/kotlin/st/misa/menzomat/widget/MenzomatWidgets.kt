@@ -4,9 +4,11 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -56,6 +58,8 @@ object MenzomatWidgets {
         val app = context.applicationContext
         WidgetRefresh.receiverClass = refreshReceiver
         val koin = KoinPlatform.getKoin()
+        // Widgets placed before an update that disabled the receiver until one is placed still need it.
+        scope.launch { WidgetRefresh.setReceiverEnabled(app, anyPlaced(app)) }
         scope.launch {
             val inputs = widgetInputs(koin.get(), koin.get())
             // Placed widgets show the first value already, unless this version has not drawn them yet or a redraw was
@@ -137,12 +141,25 @@ object MenzomatWidgets {
         false
     }
 
-    /** For each picker entry's `onDisabled`: once no widget of any entry is left, nothing needs redrawing on time. */
+    /** For each picker entry's `onEnabled`: a widget is placed, so the time, zone and language changes matter. */
+    fun onEnabled(context: Context) {
+        WidgetRefresh.setReceiverEnabled(context, true)
+    }
+
+    /**
+     * For each picker entry's `onDisabled`: once no widget of any entry is left, nothing needs redrawing on time, and
+     * the clock, zone and language changes no longer need to start the app.
+     */
     fun onDisabled(context: Context) {
+        if (!anyPlaced(context)) {
+            WidgetRefresh.schedule(context, null)
+            WidgetRefresh.setReceiverEnabled(context, false)
+        }
+    }
+
+    private fun anyPlaced(context: Context): Boolean {
         val manager = AppWidgetManager.getInstance(context)
-        val placed = manager.getInstalledProvidersForPackage(context.packageName, null)
-            .any { manager.getAppWidgetIds(it.provider).isNotEmpty() }
-        if (!placed) WidgetRefresh.schedule(context, null)
+        return manager.getInstalledProvidersForPackage(context.packageName, null).any { manager.getAppWidgetIds(it.provider).isNotEmpty() }
     }
 }
 
@@ -208,6 +225,16 @@ internal object WidgetRefresh {
     }
 
     private fun preferences(context: Context): SharedPreferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+
+    /** The receiver is disabled in the manifest, so the system starts the app for it only while a widget is placed. */
+    fun setReceiverEnabled(context: Context, enabled: Boolean) {
+        val receiver = receiverClass ?: return
+        val state = if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        val component = ComponentName(context, receiver)
+        if (context.packageManager.getComponentEnabledSetting(component) != state) {
+            context.packageManager.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
+        }
+    }
 }
 
 private const val DRAWN = "drawn"
