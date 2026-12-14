@@ -82,9 +82,11 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_meals_large" />
         </receiver>
-        <!-- The widget's alarm, and the phone's clock, time zone or language changing (all sent by the system). -->
+        <!-- The widget's alarm, and the phone's clock, time zone or language changing (all sent by the system).
+             Enabled only while a widget is placed, so these changes do not start the app for nothing. -->
         <receiver
             android:name=".widget.WidgetRefreshReceiver"
+            android:enabled="false"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIME_SET" />

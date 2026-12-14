@@ -30,6 +30,11 @@ abstract class MealsWidgetReceiver(entry: WidgetPickerEntry) : GlanceAppWidgetRe
         MenzomatWidgets.onDeleted(context, appWidgetIds)
     }
 
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        MenzomatWidgets.onEnabled(context)
+    }
+
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
         MenzomatWidgets.onDisabled(context)

@@ -48,7 +48,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:text="1250 RSD"
+                android:text="@string/widget_preview_cash"
                 android:textColor="@color/widget_preview_on_highlight"
                 android:textSize="12sp" />
         </LinearLayout>

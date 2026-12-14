@@ -317,18 +317,24 @@ def format_card(card, center, today):
     if line := " · ".join(s for s in studies if s):
         out.append(line)
 
+    # As the app's hero: the month with the cash beside it, then the meals.
+    cash = f"{card['cash']} RSD" if card["cash"] is not None else None
     if bal := card["balances"]:
         ym = bal["year_month"]
-        out += ["", f"Meals · {MONTHS[ym[1] - 1]} {ym[0]}" if ym else "Meals"]
+        title = f"Meals · {MONTHS[ym[1] - 1]} {ym[0]}" if ym else "Meals"
+        out += ["", f"{title:<40}{cash}" if cash else title]
         rows = [("Balance", bal["now"]), ("Left to buy", bal["left_to_buy"])]
         if any(bal["next_month"].values()):
             rows.append(("Next month", bal["next_month"]))
         out.append(f"  {'':<12}{'Breakfast':>10}{'Lunch':>8}{'Dinner':>8}")
         out += [f"  {label:<12}{m['breakfast']:>10}{m['lunch']:>8}{m['dinner']:>8}" for label, m in rows]
 
-    account = []
-    if card["cash"] is not None:
-        account.append(("Cash balance", f"{card['cash']} RSD"))
+    elif cash:
+        out += ["", f"Cash balance            {cash}"]
+
+    # As the app's account card: Menza XP above the last transaction, and not again with the extras.
+    account = [(label, value) for label, value in card["extras"] if label == "Menza XP"]
+    extras = [(label, value) for label, value in card["extras"] if label != "Menza XP"]
     if card["last_transaction"]:
         when, meals = card["last_transaction"]
         eaten = ", ".join(f"{name} ×{meals[key]}" for name, key in
@@ -343,7 +349,7 @@ def format_card(card, center, today):
     if validity and validity["card_valid_until"]:
         details.append(("Card valid until", fmt_date(validity["card_valid_until"])))
 
-    for rows in (account, details, card["extras"]):
+    for rows in (account, details, extras):
         if rows:
             out.append("")
             out += [f"{label:<24}{value}" for label, value in rows]

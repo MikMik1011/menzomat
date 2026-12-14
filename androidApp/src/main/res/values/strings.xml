@@ -12,4 +12,5 @@
     <string name="widget_preview_breakfast">Doručak</string>
     <string name="widget_preview_lunch">Ručak</string>
     <string name="widget_preview_dinner">Večera</string>
+    <string name="widget_preview_cash">1250 RSD</string>
 </resources>
