@@ -5,8 +5,12 @@ WHAT YOU CAN READ
 • Your cash balance and last transaction
 • Name, faculty, year of study, student ID number and card number
 • Issue date and the date the card must be renewed by, with a warning if that date has passed or is within 30 days
-• The date of your last medical check-up
+• The date of your last medical check-up (Novi Sad)
 • The raw data from the card, to copy, share or save
+
+HOME SCREEN WIDGETS
+• See your next meal, meals left and cash balance without opening the app
+• Widgets never show your name or card number
 
 YOUR LAST CARD IS KEPT
 The last card you read is saved on your phone, so you can check your balance even when you don't have the card with you.

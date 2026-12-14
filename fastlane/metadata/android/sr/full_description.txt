@@ -5,8 +5,12 @@ Imaš pola sata pauze između predavanja. Umireš od gladi. U menzi je red ispre
 • Stanje novca i poslednju transakciju
 • Ime, fakultet, godinu studija, broj indeksa i broj kartice
 • Datum izdavanja i datum do kog kartica mora da se overi, uz upozorenje ako je taj datum prošao ili je u narednih 30 dana
-• Datum poslednjeg sistematskog pregleda
+• Datum poslednjeg sistematskog pregleda (Novi Sad)
 • Sirove podatke sa kartice, da ih kopiraš, podeliš ili sačuvaš
+
+VIDŽETI ZA POČETNI EKRAN
+• Sledeći obrok, preostali obroci i novčano stanje, bez otvaranja aplikacije
+• Vidžeti nikada ne prikazuju tvoje ime ni broj kartice
 
 POSLEDNJA KARTICA OSTAJE SAČUVANA
 Poslednja očitana kartica čuva se na telefonu, pa stanje možeš da pogledaš i kad nemaš karticu pri ruci.
