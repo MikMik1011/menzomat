@@ -134,26 +134,32 @@ private fun MealsWidgetState.Meals.extraLines(): List<ExtraLine> {
     return listOfNotNull(nextMonthMeals?.let { ExtraLine(leftToBuy, it) }, ExtraLine(leftToBuy, null))
 }
 
-private class ColumnContent(val monthText: String?, val extras: ExtraLine?)
+private class ColumnContent(val monthText: String?, val extras: ExtraLine?, val showsCash: Boolean)
 
 /**
  * What the column has room for without crowding the meals. A 1×3 adds the meals left to buy and for next month under
- * each meal; when the column is tight, next month goes first, then left to buy, then the month.
+ * each meal; when the column is tight, next month goes first, then left to buy, then the month, then the cash.
+ * A month that is not known or does not fit leaves room for the rest.
  */
 private fun TextMeasure.columnContent(months: List<String>, size: DpSize, style: ColumnStyle, state: MealsWidgetState.Meals): ColumnContent {
     val monthText = firstFitting(months, size.width - ColumnHorizontalPadding * 2) { width(it, ColumnMonthTextSize, mediumWeight = true) }
-        ?: return ColumnContent(null, null)
-    val extras = if (style == ColumnStyle.Tall) state.extraLines() else emptyList()
-    return (extras + null).map { ColumnContent(monthText, it) }.firstOrNull { columnFits(it, size, style, state.cashRsd) } ?: ColumnContent(null, null)
+    val hasCash = state.cashRsd != null
+    val extras = (if (style == ColumnStyle.Tall) state.extraLines() else emptyList()) + null
+    val candidates = extras.map { ColumnContent(monthText, it, hasCash) } + listOfNotNull(
+        ColumnContent(null, null, hasCash).takeIf { monthText != null },
+        ColumnContent(null, null, showsCash = false).takeIf { hasCash },
+    )
+    return candidates.firstOrNull { columnFits(it, size, style) } ?: ColumnContent(null, null, showsCash = false)
 }
 
-private fun TextMeasure.columnFits(content: ColumnContent, size: DpSize, style: ColumnStyle, cash: Int?): Boolean {
+private fun TextMeasure.columnFits(content: ColumnContent, size: DpSize, style: ColumnStyle): Boolean {
     val extras = content.extras
     if (extras != null && extraLineWidth(extras) > size.width - ColumnHorizontalPadding * 2) return false
-    val topHeight = height(ColumnMonthTextSize) + if (cash != null) ColumnMonthGap + pillHeight(PillStyle.Small) else 0.dp
+    val topParts = listOfNotNull(content.monthText?.let { height(ColumnMonthTextSize) }, pillHeight(PillStyle.Small).takeIf { content.showsCash })
+    val topHeight = if (topParts.isEmpty()) null else topParts.fold(0.dp) { sum, part -> sum + part } + ColumnMonthGap * (topParts.size - 1)
     val extraLineHeight = if (extras != null) ExtraLineTopGap + max(ExtraLineIconSize, height(ExtraLineTextSize)) else 0.dp
     val mealHeight = height(style.numberTextSize) + height(ColumnLabelTextSize) + extraLineHeight
-    return stackFits(size.height - style.verticalPadding * 2, listOf(topHeight, mealHeight, mealHeight, mealHeight), StackGap)
+    return stackFits(size.height - style.verticalPadding * 2, listOfNotNull(topHeight, mealHeight, mealHeight, mealHeight), StackGap)
 }
 
 private fun TextMeasure.extraLineWidth(extras: ExtraLine): Dp {
@@ -215,7 +221,7 @@ private fun MealColumn(state: MealsWidgetState.Meals, colors: WidgetColors, stri
         modifier = GlanceModifier.fillMaxSize().padding(horizontal = ColumnHorizontalPadding, vertical = style.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val cash = state.cashRsd
+        val cash = state.cashRsd.takeIf { content.showsCash }
         if (monthText != null || cash != null) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (monthText != null) {

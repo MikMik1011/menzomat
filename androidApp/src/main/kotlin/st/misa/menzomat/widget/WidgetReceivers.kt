@@ -20,6 +20,7 @@ abstract class MealsWidgetReceiver(entry: WidgetPickerEntry) : GlanceAppWidgetRe
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             MenzomatWidgets.onResized(this, context, appWidgetId)
         } else {
+            MenzomatWidgets.beforeGlanceResize()
             super.onAppWidgetOptionsChanged(context, manager, appWidgetId, newOptions)
         }
     }
@@ -54,7 +55,7 @@ val widgetPickerReceivers = listOf(
     MealsLargeWidgetReceiver::class.java,
 )
 
-/** The alarm set for when a meal stops being served or a month begins, and the phone's clock or time zone changing. */
+/** The alarm set for when a meal stops being served or a month begins, and the phone's clock, time zone or language changing. */
 class WidgetRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = MenzomatWidgets.refresh(this, context)
 }

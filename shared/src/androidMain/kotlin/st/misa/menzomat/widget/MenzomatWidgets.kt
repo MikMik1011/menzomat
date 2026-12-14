@@ -12,6 +12,8 @@ import android.util.Log
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,7 +33,12 @@ import kotlin.time.Duration.Companion.seconds
  * What the app wires up for the home-screen widget. Its receivers live in the app; they call these.
  */
 object MenzomatWidgets {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private const val TAG = "MenzomatWidgets"
+
+    // A widget removed while its redraw waits makes Glance throw; that must not take the app down with it.
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> Log.w(TAG, "widget redraw failed", e) },
+    )
 
     /**
      * Call once per process, after Koin has started. Redraws placed widgets whenever the stored card, the profile
@@ -51,12 +58,14 @@ object MenzomatWidgets {
         val koin = KoinPlatform.getKoin()
         scope.launch {
             val inputs = widgetInputs(koin.get(), koin.get())
-            // Placed widgets show the first value already, unless this version has not drawn them yet. Redrawing them
-            // anyway would hold up a widget just placed from the picker, which is often what started this process.
+            // Placed widgets show the first value already, unless this version has not drawn them yet or a redraw was
+            // missed. Redrawing them anyway would hold up a widget just placed from the picker, which is often what
+            // started this process.
             val version = InstalledVersion(app)
-            (if (version.isDone(DRAWN)) inputs.drop(1) else inputs).collect {
-                MenzomatWidget().updateAll(app)
-                version.markDone(DRAWN)
+            val missedRefresh = WidgetRefresh.restore(app)
+            (if (version.isDone(DRAWN) && !missedRefresh) inputs.drop(1) else inputs).collect {
+                // A failed redraw is logged; the next change still redraws.
+                if (redrawLogged(app)) version.markDone(DRAWN)
             }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
@@ -65,8 +74,8 @@ object MenzomatWidgets {
     }
 
     /**
-     * A meal stopped being served or a month began, or the phone's clock or time zone changed: redraws every placed
-     * widget for the time now. For the refresh receiver.
+     * A meal stopped being served or a month began, or the phone's clock, time zone or language changed: redraws every
+     * placed widget for the time now, in the language now. For the refresh receiver.
      */
     fun refresh(receiver: BroadcastReceiver, context: Context) {
         WidgetClock.changes.update { it + 1 }
@@ -98,6 +107,14 @@ object MenzomatWidgets {
         }
     }
 
+    /**
+     * For each picker entry's `onAppWidgetOptionsChanged` before Android 12, ahead of Glance's, which redraws a running
+     * session for the new size: the session reads the launcher's report of it again too.
+     */
+    fun beforeGlanceResize() {
+        WidgetResizes.count.update { it + 1 }
+    }
+
     /** For each picker entry's `onDeleted`: forgets the sizes the removed widgets were shown at. */
     fun onDeleted(context: Context, appWidgetIds: IntArray) {
         WidgetSizeMemory(context).forget(appWidgetIds)
@@ -108,6 +125,16 @@ object MenzomatWidgets {
     internal fun redrawAll(context: Context) {
         val app = context.applicationContext
         scope.launch { MenzomatWidget().updateAll(app) }
+    }
+
+    private suspend fun redrawLogged(app: Context): Boolean = try {
+        MenzomatWidget().updateAll(app)
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "widget redraw failed", e)
+        false
     }
 
     /** For each picker entry's `onDisabled`: once no widget of any entry is left, nothing needs redrawing on time. */
@@ -128,9 +155,9 @@ internal object WidgetResizes {
 }
 
 /**
- * Counts redraws for a new time. A running session keeps the time it read until its own timer; it reads the time
- * again when this changes, so a clock or time zone change shows at once. [MenzomatWidgets.refresh] starts a session
- * when none runs.
+ * Counts redraws for a new time or language. A running session keeps the time it read until its own timer, and the
+ * words it loaded; it reads both again when this changes, so a clock, time zone or language change shows at once.
+ * [MenzomatWidgets.refresh] starts a session when none runs.
  */
 internal object WidgetClock {
     val changes = MutableStateFlow(0)
@@ -138,15 +165,34 @@ internal object WidgetClock {
 
 /**
  * One inexact alarm for the next time the widget changes on its own. Not a wakeup alarm, and inexact, so it needs
- * no permission and may come a few minutes late. Alarms do not survive a reboot; the widget's next update sets it again.
+ * no permission and may come a few minutes late. Alarms do not survive a reboot or a force-stop, so the time is saved
+ * and [restore] sets it again when the app starts; after a reboot the widget's update sets it too.
  */
 internal object WidgetRefresh {
     var receiverClass: Class<out BroadcastReceiver>? = null
 
     private val ALARM_WINDOW = 10.minutes
+    private const val PREFERENCES = "widget_refresh"
+    private const val DUE_AT = "due_at"
 
     fun schedule(context: Context, at: LocalDateTime?) {
         val receiver = receiverClass ?: return
+        val dueAt = at?.toEpochMillis()
+        val editor = preferences(context).edit()
+        (if (dueAt == null) editor.remove(DUE_AT) else editor.putLong(DUE_AT, dueAt)).apply()
+        setAlarm(context, receiver, dueAt)
+    }
+
+    /** Sets the saved alarm again; true when its time has already passed, so the widgets need redrawing now. */
+    fun restore(context: Context): Boolean {
+        val receiver = receiverClass ?: return false
+        val dueAt = preferences(context).getLong(DUE_AT, 0).takeIf { it > 0 } ?: return false
+        if (dueAt <= System.currentTimeMillis()) return true
+        setAlarm(context, receiver, dueAt)
+        return false
+    }
+
+    private fun setAlarm(context: Context, receiver: Class<out BroadcastReceiver>, dueAt: Long?) {
         val alarms = context.getSystemService(AlarmManager::class.java)
         val alarmIntent = PendingIntent.getBroadcast(
             context,
@@ -154,12 +200,14 @@ internal object WidgetRefresh {
             Intent(context, receiver),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        if (at == null) {
+        if (dueAt == null) {
             alarms.cancel(alarmIntent)
         } else {
-            alarms.setWindow(AlarmManager.RTC, at.toEpochMillis(), ALARM_WINDOW.inWholeMilliseconds, alarmIntent)
+            alarms.setWindow(AlarmManager.RTC, dueAt, ALARM_WINDOW.inWholeMilliseconds, alarmIntent)
         }
     }
+
+    private fun preferences(context: Context): SharedPreferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 }
 
 private const val DRAWN = "drawn"

@@ -2,12 +2,8 @@ package st.misa.menzomat.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
@@ -18,12 +14,15 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -35,6 +34,7 @@ import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.UpcomingMeal
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.widget.MealsWidgetState
+import st.misa.menzomat.card.presentation.widget.WidgetInput
 import st.misa.menzomat.card.presentation.widget.mealsWidgetState
 import st.misa.menzomat.card.presentation.widget.refreshAt
 import st.misa.menzomat.card.presentation.widget.widgetInputs
@@ -72,11 +72,10 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
      */
     override val previewSizeMode = SizeMode.Responsive(setOf(entry.previewSize))
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val koin = KoinPlatform.getKoin()
         val inputs = widgetInputs(koin.get(), koin.get())
-        val initialInput = inputs.first()
-        val strings = WidgetStrings.load()
         val dates = AndroidDateFormatter()
         val openApp = openAppAction(context)
         val textMeasure = PaintTextMeasure(context)
@@ -92,25 +91,33 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
                 sizeMemory.rememberRealSizes(appWidgetId, options.realWidgetSizes())
             }
             .flowOn(Dispatchers.IO)
-        coroutineScope {
-            // Shared by the composition for every size, so the launcher's report is read once per resize.
-            val realSizes = realSizeUpdates.stateIn(this)
-            provideContent {
-                val input by inputs.collectAsState(initialInput)
-                val realSizeByBreakpoint by realSizes.collectAsState()
-                val clockChanges by WidgetClock.changes.collectAsState()
-                var now by remember(clockChanges) { mutableStateOf(localNow()) }
+        // The words are loaded again when the time is read again, which a language change also asks for.
+        val inputsAndWords = combine(inputs, WidgetClock.changes.map { WidgetStrings.load() }, ::Pair)
+        val shownUpdates = inputsAndWords.transformLatest { (input, strings) ->
+            while (true) {
+                val now = localNow()
                 val state = mealsWidgetState(input.stored.decoded, now)
+                emit(Shown(input, state, strings))
                 val refreshAt = state.refreshAt(now)
-                LaunchedEffect(refreshAt) {
-                    // The alarm redraws the widget once this session is over; while it lasts, so does this.
-                    WidgetRefresh.schedule(context, refreshAt)
-                    if (refreshAt != null) {
-                        delay(refreshAt.toEpochMillis() - System.currentTimeMillis())
-                        now = localNow()
-                    }
-                }
-                WidgetContent(state, widgetColors(context, input.themeMode, input.useDynamicColor), strings, dates, textMeasure, realSizeByBreakpoint, openApp)
+                // The alarm redraws the widget once this session is over; while it lasts, so does this.
+                WidgetRefresh.schedule(context, refreshAt)
+                if (refreshAt == null) break
+                delay(refreshAt.toEpochMillis() - System.currentTimeMillis())
+            }
+        }
+        coroutineScope {
+            // Shared by the composition for every size, which Glance composes once per size: the card is decoded, the
+            // time read and the launcher's report read once for all of them.
+            val realSizes = realSizeUpdates.stateIn(this)
+            val shown = shownUpdates.stateIn(this)
+            provideContent {
+                val current by shown.collectAsState()
+                val realSizeByBreakpoint by realSizes.collectAsState()
+                val input = current.input
+                WidgetContent(
+                    current.state, widgetColors(context, input.themeMode, input.useDynamicColor), current.strings, dates, textMeasure,
+                    realSizeByBreakpoint, openApp,
+                )
             }
         }
     }
@@ -134,6 +141,9 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
         provideContent { WidgetContent(sample, colors, strings, dates, textMeasure, realSizeByBreakpoint = emptyMap(), openApp = null) }
     }
 }
+
+/** What a session shows, for every size: worked out from [input] at the time read last, in the words loaded last. */
+private class Shown(val input: WidgetInput, val state: MealsWidgetState, val strings: WidgetStrings)
 
 /** Like the launcher icon: brings an open app to the front. The app reads a card only while it is open. */
 private fun openAppAction(context: Context): Action? =
