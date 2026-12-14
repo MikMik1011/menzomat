@@ -50,6 +50,7 @@ import st.misa.menzomat.shared.resources.action_delete_data
 import st.misa.menzomat.shared.resources.action_settings
 import st.misa.menzomat.shared.resources.card_title
 import st.misa.menzomat.ui.theme.ScreenInsets
+import st.misa.menzomat.ui.theme.centeredContentInset
 import st.misa.menzomat.ui.theme.contentMaxWidth
 import st.misa.menzomat.ui.theme.screenMargin
 import st.misa.menzomat.ui.theme.spacing
@@ -80,7 +81,7 @@ fun CardScreen(
         contentWindowInsets = ScreenInsets.scaffold,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.card_title), Modifier.titleStartingAt(margin + MaterialTheme.spacing.small)) },
+                title = { Text(stringResource(Res.string.card_title), Modifier.titleStartingAt(centeredContentInset() + margin + MaterialTheme.spacing.small)) },
                 windowInsets = ScreenInsets.topBar,
                 scrollBehavior = scrollBehavior,
                 actions = {

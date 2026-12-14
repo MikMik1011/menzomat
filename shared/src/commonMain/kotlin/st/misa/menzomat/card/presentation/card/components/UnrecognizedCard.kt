@@ -26,6 +26,8 @@ internal fun UnrecognizedCard(content: CardContent.Unrecognized, actions: CardAc
             icon = Icons.AutoMirrored.Rounded.HelpOutline,
             tone = NoticeTone.Warning,
             action = { NoticeTextAction(stringResource(Res.string.unrecognized_pick), onPickProfile) },
+            // It heads the raw data under it, as the title it replaced did.
+            isHeading = true,
         )
         RawSection(content.dump, actions, initiallyExpanded = true)
     }
