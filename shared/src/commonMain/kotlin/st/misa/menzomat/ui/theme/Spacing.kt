@@ -10,7 +10,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -50,13 +50,16 @@ fun screenMargin(): Dp {
 }
 
 /**
- * How far a body capped at [Spacing.contentMaxWidth] and centered sits in from the window's start edge: nothing on a
- * phone, half the spare width on a wide window.
+ * How far a body capped at [Spacing.contentMaxWidth] and centered sits in from the scaffold's side insets, on a
+ * screen [screenWidth] wide: nothing on a phone, half the spare width on a wide window.
  */
 @Composable
-fun centeredContentInset(): Dp {
-    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    return ((windowWidth - MaterialTheme.spacing.contentMaxWidth) / 2).coerceAtLeast(0.dp)
+fun centeredContentInset(screenWidth: Dp): Dp {
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val insets = ScreenInsets.scaffold
+    val sideInsets = with(density) { (insets.getLeft(this, layoutDirection) + insets.getRight(this, layoutDirection)).toDp() }
+    return ((screenWidth - sideInsets - MaterialTheme.spacing.contentMaxWidth) / 2).coerceAtLeast(0.dp)
 }
 
 /**
