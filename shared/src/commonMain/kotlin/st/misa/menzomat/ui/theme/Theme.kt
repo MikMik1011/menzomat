@@ -36,11 +36,11 @@ fun MenzomatTheme(
     content: @Composable () -> Unit,
 ) {
     val dark = isDarkTheme(themeMode)
-    val colorScheme = when {
-        useDynamicColor && platform.supportsDynamicColor -> platform.dynamicColorScheme(dark)
-        else -> brandColorScheme(isDark = dark, platform.contrastLevel())
-    }
+    val isDynamic = useDynamicColor && platform.supportsDynamicColor
+    val contrastLevel = if (isDynamic) ContrastLevel.Standard else platform.contrastLevel()
+    val colorScheme = if (isDynamic) platform.dynamicColorScheme(dark) else brandColorScheme(isDark = dark, contrastLevel)
     CompositionLocalProvider(
+        LocalContrastLevel provides contrastLevel,
         LocalSpacing provides Spacing(),
         LocalReducedMotion provides platform.prefersReducedMotion(),
         LocalBrandColors provides MenzomatBrandColors,

@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -235,18 +236,27 @@ private const val MUTED_FILL_SHARE = 0.4f
 @Immutable
 class TintColors(val container: Color, val content: Color, val icon: Color)
 
-internal fun warningColors(scheme: ColorScheme): TintColors {
+internal fun warningColors(scheme: ColorScheme, contrast: ContrastLevel = ContrastLevel.Standard): TintColors {
     val isDark = scheme.surface.luminance() < 0.5f
+    // The pale tint is fixed, so in light the deep icon moves towards the ink at the higher levels, as the scheme does.
+    val lightIconInkShare = when (contrast) {
+        ContrastLevel.Standard -> 0f
+        ContrastLevel.Medium -> MEDIUM_INK_SHARE
+        ContrastLevel.High -> HIGH_INK_SHARE
+    }
     return TintColors(
         container = if (isDark) lerp(scheme.surfaceContainerHigh, Isic.Khaki, 0.16f) else Isic.KhakiTint,
         content = scheme.onSurface,
-        icon = if (isDark) Isic.Khaki else Isic.KhakiDeep,
+        icon = if (isDark) Isic.Khaki else lerp(Isic.KhakiDeep, scheme.onSurface, lightIconInkShare),
     )
 }
 
-/** The warning colors of the current theme, so they follow wallpaper colors too. */
+/** The contrast level the brand scheme was built at; Standard for wallpaper colors, which follow it on their own. */
+val LocalContrastLevel = staticCompositionLocalOf { ContrastLevel.Standard }
+
+/** The warning colors of the current theme, so they follow wallpaper colors and the contrast level too. */
 val MaterialTheme.warning: TintColors
-    @Composable @ReadOnlyComposable get() = warningColors(colorScheme)
+    @Composable @ReadOnlyComposable get() = warningColors(colorScheme, LocalContrastLevel.current)
 
 /**
  * A read error in the same calm form as a warning. Dark: Material's error container is a loud brick red next to the

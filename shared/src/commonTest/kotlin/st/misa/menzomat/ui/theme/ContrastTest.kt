@@ -80,15 +80,20 @@ class ContrastTest {
     }
 
     @Test
-    fun `notice text and badges hold at every contrast level`() = listOf(false, true).forEach { dark ->
+    fun `notice text and badges reach the minimums of each contrast level`() = listOf(false, true).forEach { dark ->
         ContrastLevel.entries.forEach { level ->
             val scheme = brandColorScheme(dark, level)
+            val (textMinimum, badgeMinimum) = when (level) {
+                ContrastLevel.Standard -> TEXT to COMPONENT
+                ContrastLevel.Medium -> 6.0 to 4.0
+                ContrastLevel.High -> 7.0 to 4.5
+            }
             NoticeTone.entries.forEach { tone ->
-                val colors = noticeColors(tone, scheme)
+                val colors = noticeColors(tone, scheme, level)
                 val text = contrast(colors.container, colors.content)
-                assertTrue(text >= TEXT, "${schemeName(dark, level)} $tone notice text $text")
+                assertTrue(text >= textMinimum, "${schemeName(dark, level)} $tone notice text $text")
                 val badge = contrast(colors.container, colors.badge)
-                assertTrue(badge >= COMPONENT, "${schemeName(dark, level)} $tone notice badge $badge")
+                assertTrue(badge >= badgeMinimum, "${schemeName(dark, level)} $tone notice badge $badge")
             }
         }
     }

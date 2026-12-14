@@ -23,6 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import st.misa.menzomat.ui.theme.ContrastLevel
+import st.misa.menzomat.ui.theme.LocalContrastLevel
 import st.misa.menzomat.ui.theme.errorTintColors
 import st.misa.menzomat.ui.theme.spacing
 import st.misa.menzomat.ui.theme.spatialSpec
@@ -34,9 +38,9 @@ enum class NoticeTone { Error, Warning, Neutral }
 @Immutable
 internal class NoticeColors(val container: Color, val content: Color, val badge: Color, val onBadge: Color)
 
-internal fun noticeColors(tone: NoticeTone, scheme: ColorScheme): NoticeColors = when (tone) {
+internal fun noticeColors(tone: NoticeTone, scheme: ColorScheme, contrast: ContrastLevel = ContrastLevel.Standard): NoticeColors = when (tone) {
     NoticeTone.Error -> errorTintColors(scheme).let { NoticeColors(it.container, it.content, it.icon, it.container) }
-    NoticeTone.Warning -> warningColors(scheme).let { NoticeColors(it.container, it.content, it.icon, it.container) }
+    NoticeTone.Warning -> warningColors(scheme, contrast).let { NoticeColors(it.container, it.content, it.icon, it.container) }
     NoticeTone.Neutral -> NoticeColors(scheme.surfaceContainerHigh, scheme.onSurface, scheme.primary, scheme.onPrimary)
 }
 
@@ -44,6 +48,7 @@ internal fun noticeColors(tone: NoticeTone, scheme: ColorScheme): NoticeColors =
  * Every message about the card or the reader looks the same: an icon in a round badge colored by [tone], one
  * line of text, and an optional [action] at the end (a [NoticeTextAction], or an icon). [details], when given,
  * sit under that line; a notice that folds them away passes [onClick] with an [onClickLabel] that says what a tap does.
+ * [isHeading] marks the line as a heading, for a notice that heads what follows it.
  */
 @Composable
 fun Notice(
@@ -56,8 +61,9 @@ fun Notice(
     onClickLabel: String? = null,
     action: (@Composable () -> Unit)? = null,
     details: (@Composable ColumnScope.() -> Unit)? = null,
+    isHeading: Boolean = false,
 ) {
-    val colors = noticeColors(tone, MaterialTheme.colorScheme)
+    val colors = noticeColors(tone, MaterialTheme.colorScheme, LocalContrastLevel.current)
     val spacing = MaterialTheme.spacing
     // Between the badge and the text, and around the line: a little more than small, so the badge breathes.
     val gap = spacing.small + spacing.extraSmall
@@ -77,7 +83,11 @@ fun Notice(
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
                 IconBadge(icon, containerColor = colors.badge, contentColor = colors.onBadge, crossedOut = iconCrossedOut)
-                Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f).then(if (isHeading) Modifier.semantics { heading() } else Modifier),
+                )
                 if (action != null) {
                     CompositionLocalProvider(LocalContentColor provides colors.content) { action() }
                 }
