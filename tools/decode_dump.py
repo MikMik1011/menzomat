@@ -40,6 +40,9 @@ class Center:
     profile_id: str
     name: str
     faculties: dict  # faculty id -> English name
+    writes_medical_check: bool  # False: an empty check-up date is left out (Belgrade never writes it)
+    carries_meals_over: bool  # meals left at the end of a month still count through the next one
+    writes_card_expiry: bool  # file 0x01 holds the card's own expiry, so the yearly renewal is a year earlier
 
 
 # Sorted by name, like ProfileRegistry: a tie in score goes to the first.
@@ -49,12 +52,14 @@ CENTERS = [
         5: "Faculty of Economics and Business",
         6: "School of Electrical Engineering",
         7: "Faculty of Mechanical Engineering",
+        8: "Faculty of Medicine",
         12: "Faculty of Transport and Traffic Engineering",
         17: "Faculty of Organizational Sciences",
         32: "Faculty of Mathematics",
         42: "School of Electrical and Computer Engineering of Applied Studies",
         58: "Faculty of Biology",
-    }),
+    }, writes_medical_check=False, carries_meals_over=False,
+       writes_card_expiry=False),
     Center(0x02, "ns", "Novi Sad", {
         1: "Faculty of Technical Sciences",
         2: "Faculty of Philosophy",
@@ -66,7 +71,8 @@ CENTERS = [
         9: "Academy of Arts",
         15: "Faculty of Economics",
         21: "Higher Education Technical School of Professional Studies",
-    }),
+    }, writes_medical_check=True, carries_meals_over=True,
+       writes_card_expiry=True),
 ]
 
 
@@ -129,6 +135,14 @@ def resolve_transaction_date(day, month, year, balance_month, today):
     prefer_zero = balance_month is not None and month == balance_month - 1
     ordered = [zero, one] if prefer_zero else [one, zero]
     return next((d for d in ordered if d and d <= today), next((d for d in ordered if d), None))
+
+
+def minus_one_year(d):
+    """Like kotlinx-datetime's minus(DatePeriod(years = 1)): 29 February becomes 28 February."""
+    try:
+        return d.replace(year=d.year - 1)
+    except ValueError:
+        return d.replace(year=d.year - 1, day=28)
 
 
 def resolve_card_date(raw, validated_until):
@@ -247,17 +261,18 @@ def decode(files, center, read_on):
     validated_until = validity_file[1] if validity_file else None
     validity = None
     if validity_file or card:
-        card_valid_until = resolve_card_date(card[0], validated_until) if card else None
+        card_date = resolve_card_date(card[0], validated_until) if card else None
+        renewal_due = minus_one_year(card_date) if card_date and center.writes_card_expiry else card_date
         validity = {"issued_on": validity_file[0] if validity_file else None,
-                    "card_valid_until": card_valid_until, "validated_until": validated_until,
-                    "expires_on": max((d for d in (card_valid_until, validated_until) if d), default=None)}
+                    # The later date, so a card that was renewed is never taken for one that was not.
+                    "valid_until": max((d for d in (renewal_due, validated_until) if d), default=None)}
 
     extras = []
-    if file_data(files, MEDICAL_CHECK) is not None:
+    if file_data(files, MEDICAL_CHECK) is not None and (medical_check or center.writes_medical_check):
         extras.append(("Last medical check-up", fmt_date(medical_check) if medical_check else "Not done"))
     counter = file_data(files, COUNTER)
     if counter is not None and len(counter) >= 4:
-        extras.append(("Transaction counter", str(int.from_bytes(counter[:4], "little"))))
+        extras.append(("Menza XP", str(int.from_bytes(counter[:4], "little"))))
 
     # File 0x07 holds the year from before the yearly renewal; the validated-until date only exists once renewed.
     stored_year = student[1] + (1 if validated_until else 0) if student else None
@@ -285,7 +300,7 @@ def fmt_date(d):
 
 
 def expiry_message(validity, today):
-    on = validity["expires_on"] if validity else None
+    on = validity["valid_until"] if validity else None
     if on is None:
         return None
     left = (on - today).days
@@ -296,6 +311,23 @@ def expiry_message(validity, today):
     if left <= EXPIRES_SOON_DAYS:
         return f"Card expires in {left} day{'s' if left != 1 else ''}"
     return None
+
+
+def meals_today(bal, carries_over, today):
+    """Like mealsToday: ("current" | "carried" | "bought" | "expired", the month they count for, the meals)."""
+    ym, now = bal["year_month"], bal["now"]
+    this = (today.year, today.month)
+    if ym is None or this <= ym:
+        return "current", ym, now
+    following = (ym[0] + ym[1] // 12, ym[1] % 12 + 1)
+    ahead = bal["next_month"]
+    if this != following:
+        return "expired", ym, now
+    if carries_over:
+        return "carried", following, {k: now[k] + ahead[k] for k in now}
+    if any(ahead.values()):
+        return "bought", following, ahead
+    return "expired", ym, now
 
 
 def format_card(card, center, today):
@@ -315,33 +347,48 @@ def format_card(card, center, today):
     if line := " · ".join(s for s in studies if s):
         out.append(line)
 
+    # As the app's hero: the month with the cash beside it, then the meals.
+    cash = f"{card['cash']} RSD" if card["cash"] is not None else None
     if bal := card["balances"]:
-        ym = bal["year_month"]
-        out += ["", f"Meals · {MONTHS[ym[1] - 1]} {ym[0]}" if ym else "Meals"]
-        rows = [("Balance", bal["now"]), ("Left to buy", bal["left_to_buy"])]
-        if any(bal["next_month"].values()):
-            rows.append(("Next month", bal["next_month"]))
+        state, ym, meals = meals_today(bal, center.carries_meals_over, today)
+        title = f"Meals · {MONTHS[ym[1] - 1]} {ym[0]}" if ym else "Meals"
+        out += ["", f"{title:<40}{cash}" if cash else title]
+        if state == "carried" and any(meals.values()):
+            out.append("  Meals carried over from last month")
+        elif state == "expired" and any(meals.values()):
+            out.append("  !! These meals have expired")
+        rows = [("Balance", meals)]
+        if state == "current":
+            rows.append(("Left to buy", bal["left_to_buy"]))
+            if any(bal["next_month"].values()):
+                rows.append(("Next month", bal["next_month"]))
         out.append(f"  {'':<12}{'Breakfast':>10}{'Lunch':>8}{'Dinner':>8}")
         out += [f"  {label:<12}{m['breakfast']:>10}{m['lunch']:>8}{m['dinner']:>8}" for label, m in rows]
 
-    account = []
-    if card["cash"] is not None:
-        account.append(("Cash balance", f"{card['cash']} RSD"))
+    elif cash:
+        out += ["", f"Cash balance            {cash}"]
+
+    # As the app's account card: Menza XP above the last transaction, and not again with the extras.
+    account = [(label, value) for label, value in card["extras"] if label == "Menza XP"]
+    extras = [(label, value) for label, value in card["extras"] if label != "Menza XP"]
     if card["last_transaction"]:
         when, meals = card["last_transaction"]
-        eaten = ", ".join(f"{name} ×{meals[key]}" for name, key in
-                          (("Breakfast", "breakfast"), ("Lunch", "lunch"), ("Dinner", "dinner")) if meals[key] > 0)
+        eaten = " · ".join(f"{name} ×{meals[key]}" for name, key in
+                           (("Breakfast", "breakfast"), ("Lunch", "lunch"), ("Dinner", "dinner")) if meals[key] > 0)
         eaten = eaten or "Purchase / top-up"
-        account.append(("Last transaction", f"{fmt_date(when)} · {eaten}" if when else eaten))
+        if when:
+            account += [("Last transaction", fmt_date(when)), ("", eaten)]
+        else:
+            account.append(("Last transaction", eaten))
     details = []
     if card["card_number"]:
         details.append(("Card number", card["card_number"]))
     if validity and validity["issued_on"]:
         details.append(("Issued", fmt_date(validity["issued_on"])))
-    if validity and validity["card_valid_until"]:
-        details.append(("Card valid until", fmt_date(validity["card_valid_until"])))
+    if validity and validity["valid_until"]:
+        details.append(("Card valid until", fmt_date(validity["valid_until"])))
 
-    for rows in (account, details, card["extras"]):
+    for rows in (account, details, extras):
         if rows:
             out.append("")
             out += [f"{label:<24}{value}" for label, value in rows]
@@ -373,7 +420,7 @@ def main():
     parser = argparse.ArgumentParser(description="Show what the Menzomat app would show for a JSON dump.")
     parser.add_argument("dumps", nargs="*", default=["-"], metavar="DUMP", help="dump files; - or none reads stdin")
     parser.add_argument("--today", type=date.fromisoformat, default=datetime.now(CARD_ZONE).date(),
-                        metavar="YYYY-MM-DD", help="the day to judge expiry by (default: today)")
+                        metavar="YYYY-MM-DD", help="the day to judge expiry and meals by (default: today)")
     parser.add_argument("--profile", choices=[c.profile_id for c in CENTERS],
                         help="force a city instead of the one written on the card")
     args = parser.parse_args()

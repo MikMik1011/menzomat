@@ -1,6 +1,11 @@
 package st.misa.menzomat.card.presentation.card.components
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.ExtraField
@@ -21,12 +26,28 @@ internal fun knownExtraLabel(key: String): StringResource? = when (key) {
     else -> null
 }
 
+/** The transaction counter, shown as "Menza XP" in the account card, above the last transaction. */
+internal const val MENZA_XP_KEY = "transaction-counter"
+
+/** The icon of an extra the app knows; any other extra gets a plain information icon. */
+internal fun extraIcon(key: String): ImageVector = when (key) {
+    "medical-check" -> Icons.Rounded.MedicalServices
+    MENZA_XP_KEY -> Icons.Rounded.EmojiEvents
+    else -> Icons.Rounded.Info
+}
+
 @Composable
 internal fun ExtrasSection(card: StudentCard) {
-    if (card.extras.isEmpty()) return
+    val extras = card.extras.filter { it.key != MENZA_XP_KEY }
+    if (extras.isEmpty()) return
     InfoCard {
-        card.extras.forEach { InfoRow(extraLabel(it), extraValue(it)) }
+        extras.forEach { ExtraRow(it) }
     }
+}
+
+@Composable
+internal fun ExtraRow(extra: ExtraField) {
+    InfoRow(extraLabel(extra), extraValue(extra), icon = extraIcon(extra.key))
 }
 
 @Composable

@@ -1,5 +1,10 @@
 package st.misa.menzomat.card.data.profile.studentcenter
 
+import kotlinx.datetime.LocalTime
+import st.misa.menzomat.card.domain.model.MealSchedule
+import st.misa.menzomat.card.domain.model.ServingWindow
+import st.misa.menzomat.card.domain.model.WEEKDAYS
+
 /**
  * One city's student center. The card is the same everywhere; only these values differ, so each city is
  * one [StudentCenterProfile] built from one of these.
@@ -18,6 +23,21 @@ internal class StudentCenter(
      * Add the name in both string files and in `knownFacultyName` when adding one here.
      */
     val facultyKeys: Map<Int, String>,
+    val mealSchedule: MealSchedule,
+    /**
+     * Whether this center writes the medical check-up date (file 0x09). Where it does not, an empty one says
+     * nothing about the student, so the row is left out instead of showing "not done"; a date that is there
+     * is still shown.
+     */
+    val writesMedicalCheck: Boolean,
+    /** Whether meals left at the end of a month still count through the next one. */
+    val carriesMealsOver: Boolean,
+    /**
+     * Whether file 0x01 holds the day the card itself expires, two years after it is issued, instead of the day
+     * it must next be renewed. Cards are renewed yearly, so the renewal is a year before that expiry until the
+     * renewal date (file 0x06) is written.
+     */
+    val writesCardExpiry: Boolean,
 )
 
 internal object StudentCenters {
@@ -38,6 +58,14 @@ internal object StudentCenters {
             15 to "ns-ef", // Faculty of Economics, Novi Sad
             21 to "ns-vts", // Higher Education Technical School of Professional Studies, Novi Sad (not part of the university)
         ),
+        mealSchedule = MealSchedule(
+            breakfast = ServingWindow(LocalTime(7, 0), LocalTime(9, 0)),
+            lunch = ServingWindow(LocalTime(11, 0), LocalTime(15, 0)),
+            dinner = ServingWindow(LocalTime(17, 0), LocalTime(20, 0), WEEKDAYS),
+        ),
+        writesMedicalCheck = true,
+        carriesMealsOver = true,
+        writesCardExpiry = true,
     )
 
     val Belgrade = StudentCenter(
@@ -50,12 +78,25 @@ internal object StudentCenters {
             5 to "bg-ekof", // Faculty of Economics and Business
             6 to "bg-etf", // School of Electrical Engineering
             7 to "bg-mas", // Faculty of Mechanical Engineering
+            8 to "bg-mf", // Faculty of Medicine
             12 to "bg-sf", // Faculty of Transport and Traffic Engineering
             17 to "bg-fon", // Faculty of Organizational Sciences
             32 to "bg-matf", // Faculty of Mathematics
             42 to "bg-viser", // VIŠER, a department of the Academy of Technical and Art Applied Studies (not part of the university)
             58 to "bg-bio", // Faculty of Biology
         ),
+        // From an old University of Belgrade page. On weekends dinner is handed out at lunch.
+        mealSchedule = MealSchedule(
+            breakfast = ServingWindow(LocalTime(7, 0), LocalTime(9, 30)),
+            lunch = ServingWindow(LocalTime(11, 0), LocalTime(15, 0)),
+            dinner = ServingWindow(LocalTime(17, 0), LocalTime(20, 30), WEEKDAYS),
+        ),
+        // Belgrade's terminals leave the check-up date empty.
+        writesMedicalCheck = false,
+        // Belgrade does not carry meals over: they expire with their month.
+        carriesMealsOver = false,
+        // Belgrade writes the renewal date into file 0x01 and leaves the validated-until date in file 0x06 empty.
+        writesCardExpiry = false,
     )
 
     val all = listOf(NoviSad, Belgrade)

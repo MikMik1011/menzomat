@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Menzomat</string>
+    <string name="app_name" translatable="false">Menzomat</string>
+
+    <!-- Widget picker entries. The manifest cannot read the Compose resources, so these are Android strings. -->
+    <string name="widget_next_meal">Sledeći obrok</string>
+    <string name="widget_meals">Obroci</string>
+
+    <!-- Sample data for the widget previews before Android 15. -->
+    <string name="widget_preview_month">Decembar 2026</string>
+    <string name="widget_preview_month_short">Dec 2026</string>
+    <string name="widget_preview_breakfast">Doručak</string>
+    <string name="widget_preview_lunch">Ručak</string>
+    <string name="widget_preview_dinner">Večera</string>
+    <string name="widget_preview_cash">1250 RSD</string>
 </resources>

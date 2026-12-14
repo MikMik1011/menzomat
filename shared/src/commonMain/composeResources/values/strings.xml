@@ -56,12 +56,13 @@
     <string name="meals_line">Doručak %1$d · Ručak %2$d · Večera %3$d</string>
     <string name="meals_left_to_buy">Još za kupovinu: %1$s</string>
     <string name="meals_next_month">Za sledeći mesec: %1$s</string>
+    <string name="meals_carried_over">Obroci preneti iz prošlog meseca</string>
+    <string name="meals_expired">Ovi obroci su istekli</string>
 
     <string name="cash_label">Novčano stanje</string>
     <string name="cash_value">%1$d RSD</string>
     <string name="last_transaction_label">Poslednja transakcija</string>
     <string name="transaction_purchase">Kupovina / dopuna</string>
-    <string name="transaction_with_date">%1$s · %2$s</string>
     <string name="meal_times">%1$s ×%2$d</string>
 
     <string name="card_number">Broj kartice</string>
@@ -69,10 +70,12 @@
     <string name="card_valid_until">Kartica važi do</string>
 
     <string name="warnings_title">Neka polja nisu pročitana</string>
+    <string name="warnings_expand">Prikaži polja</string>
+    <string name="warnings_collapse">Sakrij polja</string>
     <string name="warning_line">%1$s: %2$s</string>
     <string name="extra_medical_check">Poslednji sistematski pregled</string>
     <string name="extra_medical_check_none">Nije urađen</string>
-    <string name="extra_transaction_counter">Brojač transakcija</string>
+    <string name="extra_transaction_counter">Menza XP</string>
     <string name="faculty_number">Fakultet %1$d</string>
     <string name="faculty_ns_ftn">Fakultet tehničkih nauka</string>
     <string name="faculty_ns_ff">Filozofski fakultet</string>
@@ -87,6 +90,7 @@
     <string name="faculty_bg_arh">Arhitektonski fakultet</string>
     <string name="faculty_bg_etf">Elektrotehnički fakultet</string>
     <string name="faculty_bg_mas">Mašinski fakultet</string>
+    <string name="faculty_bg_mf">Medicinski fakultet</string>
     <string name="faculty_bg_sf">Saobraćajni fakultet</string>
     <string name="faculty_bg_fon">Fakultet organizacionih nauka</string>
     <string name="faculty_bg_viser">Visoka škola elektrotehnike i računarstva</string>

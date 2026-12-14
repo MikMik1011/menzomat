@@ -30,6 +30,7 @@ import java.io.File
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import st.misa.menzomat.ui.theme.ContrastLevel
 
 /** The Android bindings of the shared UI's platform needs. Activity-owned: the share sheet and settings are launched from it. */
 fun androidPlatformServices(activity: ComponentActivity): PlatformServices = PlatformServices(
@@ -157,14 +158,28 @@ internal fun mediumDateFormatter(locale: Locale): DateTimeFormatter =
 internal fun monthYearText(month: java.time.YearMonth, locale: Locale): String =
     DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(month).replaceFirstChar { it.titlecase(locale) }
 
-private class AndroidDateFormatter : DateFormatter {
+/** "Dec 2026", "Dec '26" or "Dec", capitalized for the same reason as [monthYearText]. */
+internal fun shortMonthText(month: java.time.YearMonth, locale: Locale, yearForm: YearForm): String {
+    val pattern = when (yearForm) {
+        YearForm.Full -> "LLL yyyy"
+        YearForm.TwoDigits -> "LLL ''yy"
+        YearForm.None -> "LLL"
+    }
+    return DateTimeFormatter.ofPattern(pattern, locale).format(month).replaceFirstChar { it.titlecase(locale) }
+}
+
+/** Reads the phone's locale when created, so create one per screen or widget update. */
+internal class AndroidDateFormatter : DateFormatter {
     private val locale = Locale.getDefault()
     private val medium = mediumDateFormatter(locale)
 
     override fun mediumDate(date: LocalDate): String = medium.format(date.toJavaLocalDate())
 
-    override fun monthAndYear(month: YearMonth): String =
-        monthYearText(java.time.YearMonth.of(month.year, month.month.ordinal + 1), locale)
+    override fun monthAndYear(month: YearMonth): String = monthYearText(month.toJava(), locale)
+
+    override fun shortMonth(month: YearMonth, yearForm: YearForm): String = shortMonthText(month.toJava(), locale, yearForm)
+
+    private fun YearMonth.toJava() = java.time.YearMonth.of(year, month.ordinal + 1)
 }
 
 private class AndroidThemePlatform : ThemePlatform {
@@ -183,4 +198,6 @@ private class AndroidThemePlatform : ThemePlatform {
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         }
     }
+    @Composable
+    override fun contrastLevel(): ContrastLevel = rememberSystemContrastLevel()
 }

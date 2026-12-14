@@ -1,5 +1,6 @@
 package st.misa.menzomat.card.domain.profile
 
+import st.misa.menzomat.card.domain.model.MealSchedule
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.core.domain.desfire.CardDump
 
@@ -12,6 +13,12 @@ interface CardProfile {
     val id: String
     val displayName: String
     val shortName: String
+
+    /** When the canteens of this card serve each meal; null when unknown, and the widget then uses [MealSchedule.DEFAULT]. */
+    val mealSchedule: MealSchedule? get() = null
+
+    /** Whether meals left at the end of a month still count through the next one (see `mealsToday`). */
+    val carriesMealsOver: Boolean get() = false
 
     /** 0 means "not this card"; higher is a more confident match (max 100). */
     fun score(dump: CardDump): Int

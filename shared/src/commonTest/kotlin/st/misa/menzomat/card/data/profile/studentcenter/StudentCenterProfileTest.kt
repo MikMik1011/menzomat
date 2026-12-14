@@ -43,8 +43,7 @@ class StudentCenterProfileTest {
         assertEquals("209/22", card.institution?.studentId)
 
         assertEquals(LocalDate(2024, 10, 22), card.validity?.issuedOn)
-        assertEquals(LocalDate(2026, 10, 31), card.validity?.validatedUntil)
-        assertEquals(LocalDate(2026, 10, 31), card.validity?.cardValidUntil)
+        assertEquals(LocalDate(2026, 10, 31), card.validity?.validUntil, "renewed until the card itself expires")
 
         assertEquals(YearMonth(2026, 10), card.balanceMonth)
         assertEquals(MealBalance(1, 0, 0), card.meals)
@@ -131,17 +130,38 @@ class StudentCenterProfileTest {
     }
 
     @Test
-    fun `an unvalidated card has no validated until date`() {
+    fun `a novi sad card not yet renewed is valid until a year before the card expires`() {
         val card = decode(
             currentCard.with(
                 6 to padded("160a18 160a18 00 010100", 24),
                 9 to padded("010100 000101", 128),
             ),
         )
-        assertNull(card.validity?.validatedUntil)
         assertEquals(LocalDate(2024, 10, 22), card.validity?.issuedOn)
-        assertEquals(LocalDate(2026, 10, 31), card.validity?.cardValidUntil, "still known from file 0x01")
+        assertEquals(LocalDate(2025, 10, 31), card.validity?.validUntil, "file 0x01 holds the card's expiry, 2026")
         assertEquals(ExtraValue.Absent, card.extras.single { it.key == "medical-check" }.value)
+    }
+
+    @Test
+    fun `a novi sad card whose renewal file cannot be read is valid until a year before the card expires`() {
+        assertEquals(LocalDate(2025, 10, 31), decode(currentCard.with(6 to null)).validity?.validUntil)
+    }
+
+    @Test
+    fun `a renewal date earlier than the one in the card number file does not shorten the card`() {
+        val card = decode(currentCard.with(6 to padded("160a18 160a18 00 1e0919", 24)))
+        assertEquals(LocalDate(2025, 10, 31), card.validity?.validUntil, "a year before the expiry in file 0x01 beats 30 September 2025")
+    }
+
+    @Test
+    fun `a renewed card whose card number file cannot be read is valid until its renewal date`() {
+        assertEquals(LocalDate(2026, 10, 31), decode(currentCard.with(1 to null)).validity?.validUntil)
+    }
+
+    @Test
+    fun `a belgrade card is valid until the date in its card number file`() {
+        val files = currentCard.with(6 to padded("160a18 160a18 00 010100", 24)).withCity(0x01)
+        assertEquals(LocalDate(2026, 10, 31), belgrade.decode(cardDump(files)).validity?.validUntil, "Belgrade writes the renewal date there")
     }
 
     @Test
@@ -297,9 +317,22 @@ class StudentCenterProfileTest {
         val card = belgrade.decode(cardDump(currentCard.withCity(0x01)))
         assertEquals("Beograd", card.institution?.name)
         assertEquals("212503034", card.cardNumber)
-        assertEquals(LocalDate(2026, 10, 31), card.validity?.cardValidUntil)
+        assertEquals(LocalDate(2026, 10, 31), card.validity?.validUntil)
         assertEquals(MealBalance(1, 0, 0), card.meals)
         assertEquals(emptyList(), card.warnings)
+    }
+
+    @Test
+    fun `a belgrade card without a medical check up date leaves the row out`() {
+        val files = currentCard.with(9 to padded("010100 000101", 128)).withCity(0x01)
+        val card = belgrade.decode(cardDump(files))
+        assertTrue(card.extras.none { it.key == "medical-check" }, "Belgrade does not write the check-up date")
+    }
+
+    @Test
+    fun `a belgrade card that does carry a medical check up date shows it`() {
+        val card = belgrade.decode(cardDump(currentCard.withCity(0x01)))
+        assertEquals(ExtraValue.Date(LocalDate(2025, 12, 22)), card.extras.single { it.key == "medical-check" }.value)
     }
 
     @Test
@@ -317,6 +350,7 @@ class StudentCenterProfileTest {
         assertEquals(Faculty(5, "bg-ekof"), facultyOf("05"))
         assertEquals(Faculty(6, "bg-etf"), facultyOf("06"))
         assertEquals(Faculty(7, "bg-mas"), facultyOf("07"))
+        assertEquals(Faculty(8, "bg-mf"), facultyOf("08"))
         assertEquals(Faculty(12, "bg-sf"), facultyOf("0C"))
         assertEquals(Faculty(17, "bg-fon"), facultyOf("11"))
         assertEquals(Faculty(32, "bg-matf"), facultyOf("20"))
@@ -344,7 +378,7 @@ class StudentCenterProfileTest {
         val card = profile.decode(cardDump(currentCard.withCity(0x02, second = 0x01)))
         assertEquals(listOf(DecodeWarning("0x01", WarningReason.Invalid("02 01"))), card.warnings)
         assertEquals("212503034", card.cardNumber)
-        assertEquals(LocalDate(2026, 10, 31), card.validity?.cardValidUntil)
+        assertEquals(LocalDate(2026, 10, 31), card.validity?.validUntil)
     }
 
     @Test

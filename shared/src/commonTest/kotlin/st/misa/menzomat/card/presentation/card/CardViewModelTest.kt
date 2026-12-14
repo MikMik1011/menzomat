@@ -56,7 +56,11 @@ class CardViewModelTest {
         override suspend fun setUseDynamicColor(enabled: Boolean) = state.update { it.copy(useDynamicColor = enabled) }
     }
 
-    private class StubProfile(override val id: String, private val score: Int) : CardProfile {
+    private class StubProfile(
+        override val id: String,
+        private val score: Int,
+        override val carriesMealsOver: Boolean = false,
+    ) : CardProfile {
         override val displayName = "University $id"
         override val shortName = id.uppercase()
         override fun score(dump: CardDump) = score
@@ -99,6 +103,14 @@ class CardViewModelTest {
         assertTrue(content.isAuto)
         assertEquals("decoded-by-ns", content.card.cardNumber)
         assertEquals(listOf("ns", "bg"), content.candidates.map { it.profile.id })
+    }
+
+    @Test
+    fun `the decoded card says whether its profile carries meals over`() = runTest {
+        repository.dump.value = dump
+        val seen = states(viewModel(StubProfile("ns", 100, carriesMealsOver = true)))
+
+        assertTrue(assertIs<CardContent.Decoded>(seen.last().content).carriesMealsOver)
     }
 
     @Test

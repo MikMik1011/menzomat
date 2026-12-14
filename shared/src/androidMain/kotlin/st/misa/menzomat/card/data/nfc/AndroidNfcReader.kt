@@ -1,11 +1,15 @@
 package st.misa.menzomat.card.data.nfc
 
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.IsoDep
 import android.os.Bundle
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -22,6 +26,9 @@ import st.misa.menzomat.core.domain.desfire.Transceiver
 /**
  * Android's reader mode only works while an activity is in the foreground, so the activity calls
  * [enable] from `onResume` and [disable] from `onPause`.
+ *
+ * NFC can be switched on or off without the activity pausing (the quick settings tile), so while it
+ * is in the foreground the reader also follows the adapter's state broadcasts.
  */
 class AndroidNfcReader(context: Context) : NfcReader {
     private val adapter: NfcAdapter? = NfcAdapter.getDefaultAdapter(context)
@@ -35,8 +42,43 @@ class AndroidNfcReader(context: Context) : NfcReader {
     /** Shared by every tag: one conversation with a card at a time. */
     private val ioLock = Mutex()
 
+    /** The activity in the foreground, between [enable] and [disable]. */
+    private var foregroundActivity: Activity? = null
+
+    private val adapterStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val status = nfcStatusFor(intent.getIntExtra(NfcAdapter.EXTRA_ADAPTER_STATE, -1)) ?: return
+            _status.value = status
+            // Reader mode asked for while NFC was off may not survive it coming on, so ask again.
+            if (status == NfcStatus.Ready) foregroundActivity?.let(::startReaderMode)
+        }
+    }
+
     fun enable(activity: Activity) {
+        foregroundActivity = activity
         _status.value = currentStatus()
+        if (adapter != null) {
+            // The NFC service sends this broadcast, not the system, so a not-exported receiver would
+            // miss it. It is a protected broadcast: no other app can send it.
+            ContextCompat.registerReceiver(
+                activity,
+                adapterStateReceiver,
+                IntentFilter(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED),
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+        }
+        startReaderMode(activity)
+    }
+
+    fun disable(activity: Activity) {
+        if (foregroundActivity === activity) {
+            foregroundActivity = null
+            if (adapter != null) activity.unregisterReceiver(adapterStateReceiver)
+        }
+        adapter?.disableReaderMode(activity)
+    }
+
+    private fun startReaderMode(activity: Activity) {
         val options = Bundle().apply { putInt(NfcAdapter.EXTRA_READER_PRESENCE_CHECK_DELAY, PRESENCE_CHECK_MS) }
         adapter?.enableReaderMode(
             activity,
@@ -44,10 +86,6 @@ class AndroidNfcReader(context: Context) : NfcReader {
             NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK,
             options,
         )
-    }
-
-    fun disable(activity: Activity) {
-        adapter?.disableReaderMode(activity)
     }
 
     private fun currentStatus(): NfcStatus = when {
@@ -59,6 +97,13 @@ class AndroidNfcReader(context: Context) : NfcReader {
     private companion object {
         const val PRESENCE_CHECK_MS = 250
     }
+}
+
+/** What an adapter state broadcast means for reading cards; null for a state that changes nothing yet. */
+internal fun nfcStatusFor(adapterState: Int): NfcStatus? = when (adapterState) {
+    NfcAdapter.STATE_ON -> NfcStatus.Ready
+    NfcAdapter.STATE_OFF, NfcAdapter.STATE_TURNING_OFF -> NfcStatus.Disabled
+    else -> null
 }
 
 private class IsoDepTag(private val tag: Tag, private val lock: Mutex) : NfcTag {

@@ -29,12 +29,71 @@
         android:theme="@style/Theme.Menzomat">
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- One home-screen widget, offered four times in the picker so the user chooses the size it starts at. -->
+        <receiver
+            android:name=".widget.NextMealWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_next_meal">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_meal" />
+        </receiver>
+        <receiver
+            android:name=".widget.MealsRowsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_meals">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_meals_rows" />
+        </receiver>
+        <receiver
+            android:name=".widget.MealsWideWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_meals">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_meals_wide" />
+        </receiver>
+        <receiver
+            android:name=".widget.MealsLargeWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_meals">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_meals_large" />
+        </receiver>
+        <!-- The widget's alarm, and the phone's clock, time zone or language changing (all sent by the system).
+             Enabled only while a widget is placed, so these changes do not start the app for nothing. -->
+        <receiver
+            android:name=".widget.WidgetRefreshReceiver"
+            android:enabled="false"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

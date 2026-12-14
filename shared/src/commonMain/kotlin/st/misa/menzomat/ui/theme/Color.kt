@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -65,9 +66,15 @@ private object MaterialError {
     val DarkContainer = Color(0xFF8C1D18)
 }
 
+/**
+ * The light primary: Sea600 moved a little towards Sea800. Sea600 itself reads on the white page but not on the
+ * tinted containers, where primary is text too (headings in cards, text buttons in dialogs).
+ */
+private val LightPrimary = lerp(Isic.Sea600, Isic.Sea800, 0.35f)
+
 /** Light: the Light Sea Green fills the hero surfaces and always carries near-black text. */
 internal val MenzomatLightColors: ColorScheme = lightColorScheme(
-    primary = Isic.Sea600,
+    primary = LightPrimary,
     onPrimary = Isic.White,
     primaryContainer = Isic.Sea,
     onPrimaryContainer = Neutral.T6,
@@ -90,7 +97,7 @@ internal val MenzomatLightColors: ColorScheme = lightColorScheme(
     onSurface = Neutral.T10,
     surfaceVariant = Neutral.Variant90,
     onSurfaceVariant = Neutral.Variant30,
-    surfaceTint = Isic.Sea600,
+    surfaceTint = LightPrimary,
     inverseSurface = Neutral.T20,
     inverseOnSurface = Isic.Sea50,
     outline = Neutral.Variant50,
@@ -144,6 +151,64 @@ internal val MenzomatDarkColors: ColorScheme = darkColorScheme(
     surfaceContainerHighest = Neutral.T22,
 )
 
+/** How much contrast the user asked the system for: Material's three levels. */
+enum class ContrastLevel { Standard, Medium, High }
+
+/** The level for a system contrast value (Android: -1 to 1, with 0 standard, 0.5 medium and 1 high). */
+internal fun contrastLevelOf(value: Float): ContrastLevel = when {
+    value >= 0.75f -> ContrastLevel.High
+    value >= 0.25f -> ContrastLevel.Medium
+    else -> ContrastLevel.Standard
+}
+
+/**
+ * The brand scheme at a contrast level. Medium and high move everything that is read on a fill (text, accents,
+ * outlines) towards the scheme's ink, near-black in light and white in dark, and leave the surfaces and fills as they
+ * are (but one, below), so the app keeps its look and only reads more firmly. `ContrastTest` holds each level to its minimums.
+ */
+internal fun brandColorScheme(isDark: Boolean, contrast: ContrastLevel): ColorScheme {
+    val base = if (isDark) MenzomatDarkColors else MenzomatLightColors
+    val (inkShare, variantShare) = when (contrast) {
+        ContrastLevel.Standard -> return base
+        ContrastLevel.Medium -> MEDIUM_INK_SHARE to MEDIUM_VARIANT_SHARE
+        ContrastLevel.High -> HIGH_INK_SHARE to HIGH_VARIANT_SHARE
+    }
+    val ink = if (isDark) Isic.White else Neutral.T4
+    val inverseInk = if (isDark) Neutral.T4 else Isic.White
+    fun Color.towardsInk() = lerp(this, ink, inkShare)
+    val onSurface = base.onSurface.towardsInk()
+    val primary = base.primary.towardsInk()
+    // White on the deep teal stops short of 7:1, so dark high contrast fills the hero with the light Sea Green and
+    // dark text, as Material's own high-contrast dark schemes light up their containers.
+    val useLightHero = isDark && contrast == ContrastLevel.High
+    return base.copy(
+        primaryContainer = if (useLightHero) Isic.Sea else base.primaryContainer,
+        onPrimaryContainer = if (useLightHero) Neutral.T6 else base.onPrimaryContainer.towardsInk(),
+        primary = primary,
+        surfaceTint = primary,
+        secondary = base.secondary.towardsInk(),
+        tertiary = base.tertiary.towardsInk(),
+        error = base.error.towardsInk(),
+        onSecondaryContainer = base.onSecondaryContainer.towardsInk(),
+        onTertiaryContainer = base.onTertiaryContainer.towardsInk(),
+        onErrorContainer = base.onErrorContainer.towardsInk(),
+        onBackground = onSurface,
+        onSurface = onSurface,
+        onSurfaceVariant = lerp(base.onSurfaceVariant, onSurface, variantShare),
+        outline = lerp(base.outline, onSurface, variantShare * OUTLINE_SHARE),
+        outlineVariant = lerp(base.outlineVariant, base.outline, variantShare),
+        inverseOnSurface = lerp(base.inverseOnSurface, inverseInk, inkShare),
+        inversePrimary = lerp(base.inversePrimary, inverseInk, inkShare),
+    )
+}
+
+/** How far text and accents move towards the ink, and how far the variant roles move towards the main ones. */
+private const val MEDIUM_INK_SHARE = 0.35f
+private const val MEDIUM_VARIANT_SHARE = 0.5f
+private const val HIGH_INK_SHARE = 0.6f
+private const val HIGH_VARIANT_SHARE = 1f
+private const val OUTLINE_SHARE = 0.7f
+
 /** Brand colors that have no Material role. Khaki is an accent: used sparingly, per the guide's proportions. */
 @Immutable
 class BrandColors(
@@ -154,22 +219,59 @@ class BrandColors(
 internal val MenzomatBrandColors = BrandColors(highlight = Isic.Khaki, onHighlight = Neutral.T6)
 
 /**
+ * Text that no longer counts, on a [ColorScheme.primaryContainer] fill: meals once they have expired, in the app and
+ * the widget. Its text color mixed into the fill, which stays readable (3:1 in the brand schemes) and follows wallpaper
+ * colors; the widget cannot dim with alpha. `primary` would be the obvious role, but on this fill it drops below 2:1.
+ */
+internal fun mutedOnPrimaryContainer(scheme: ColorScheme): Color =
+    lerp(scheme.onPrimaryContainer, scheme.primaryContainer, MUTED_FILL_SHARE)
+
+private const val MUTED_FILL_SHARE = 0.4f
+
+/**
  * A warning in a calm tint, with the text in the normal text color. Dark: the brand Khaki mixed into the surface,
  * and Khaki itself for the icon. Light: the brand's pale Khaki tint (mixing yellow into a teal-gray surface turns
  * it green) and its deep shade for the icon. A full Khaki banner is too loud for something shown on every visit.
  */
 @Immutable
-class WarningColors(val container: Color, val content: Color, val icon: Color)
+class TintColors(val container: Color, val content: Color, val icon: Color)
 
-internal fun warningColors(scheme: ColorScheme): WarningColors {
-    val dark = scheme.surface.luminance() < 0.5f
-    return WarningColors(
-        container = if (dark) lerp(scheme.surfaceContainerHigh, Isic.Khaki, 0.16f) else Isic.KhakiTint,
+internal fun warningColors(scheme: ColorScheme, contrast: ContrastLevel = ContrastLevel.Standard): TintColors {
+    val isDark = scheme.surface.luminance() < 0.5f
+    // The pale tint is fixed, so in light the deep icon moves towards the ink at the higher levels, as the scheme does.
+    val lightIconInkShare = when (contrast) {
+        ContrastLevel.Standard -> 0f
+        ContrastLevel.Medium -> MEDIUM_INK_SHARE
+        ContrastLevel.High -> HIGH_INK_SHARE
+    }
+    return TintColors(
+        container = if (isDark) lerp(scheme.surfaceContainerHigh, Isic.Khaki, 0.16f) else Isic.KhakiTint,
         content = scheme.onSurface,
-        icon = if (dark) Isic.Khaki else Isic.KhakiDeep,
+        icon = if (isDark) Isic.Khaki else lerp(Isic.KhakiDeep, scheme.onSurface, lightIconInkShare),
     )
 }
 
-/** The warning colors of the current theme, so they follow wallpaper colors too. */
-val MaterialTheme.warning: WarningColors
-    @Composable @ReadOnlyComposable get() = warningColors(colorScheme)
+/** The contrast level the brand scheme was built at; Standard for wallpaper colors, which follow it on their own. */
+val LocalContrastLevel = staticCompositionLocalOf { ContrastLevel.Standard }
+
+/** The warning colors of the current theme, so they follow wallpaper colors and the contrast level too. */
+val MaterialTheme.warning: TintColors
+    @Composable @ReadOnlyComposable get() = warningColors(colorScheme, LocalContrastLevel.current)
+
+/**
+ * A read error in the same calm form as a warning. Dark: Material's error container is a loud brick red next to the
+ * warnings, so the error color is mixed into the surface instead and kept at full strength for the icon. Light: the
+ * pale error container already is that tint.
+ */
+internal fun errorTintColors(scheme: ColorScheme): TintColors {
+    val isDark = scheme.surface.luminance() < 0.5f
+    return TintColors(
+        container = if (isDark) lerp(scheme.surfaceContainerHigh, scheme.error, 0.16f) else scheme.errorContainer,
+        content = if (isDark) scheme.onSurface else scheme.onErrorContainer,
+        icon = scheme.error,
+    )
+}
+
+/** The error colors of the current theme for notices, so they follow wallpaper colors too. */
+val MaterialTheme.errorTint: TintColors
+    @Composable @ReadOnlyComposable get() = errorTintColors(colorScheme)

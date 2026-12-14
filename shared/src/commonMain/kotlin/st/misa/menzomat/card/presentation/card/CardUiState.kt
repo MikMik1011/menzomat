@@ -23,6 +23,8 @@ sealed interface CardContent {
         val candidates: List<ProfileCandidate>,
         /** A profile that fits this card better than the one in use; null when the best one is in use or the user declined. */
         val betterMatch: ProfileCandidate? = null,
+        /** Whether this card's meals still count through the month after their own. */
+        val carriesMealsOver: Boolean = false,
     ) : CardContent
 
     data class Unrecognized(

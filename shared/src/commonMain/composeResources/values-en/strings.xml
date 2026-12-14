@@ -28,7 +28,7 @@
     <string name="profile_better_title">Switch to %1$s?</string>
     <string name="profile_better_switch">Switch</string>
     <string name="profile_better_keep">Keep</string>
-    <string name="profile_low_confidence">This card doesn\'t look like the “%1$s” profile.</string>
+    <string name="profile_low_confidence">This card doesn’t look like the “%1$s” profile.</string>
     <string name="profile_close">Close</string>
 
     <string name="unrecognized_title">Card not recognized</string>
@@ -54,12 +54,13 @@
     <string name="meals_line">Breakfast %1$d · Lunch %2$d · Dinner %3$d</string>
     <string name="meals_left_to_buy">Left to buy: %1$s</string>
     <string name="meals_next_month">For next month: %1$s</string>
+    <string name="meals_carried_over">Meals carried over from last month</string>
+    <string name="meals_expired">These meals have expired</string>
 
     <string name="cash_label">Cash balance</string>
     <string name="cash_value">%1$d RSD</string>
     <string name="last_transaction_label">Last transaction</string>
     <string name="transaction_purchase">Purchase / top-up</string>
-    <string name="transaction_with_date">%1$s · %2$s</string>
     <string name="meal_times">%1$s ×%2$d</string>
 
     <string name="card_number">Card number</string>
@@ -67,10 +68,12 @@
     <string name="card_valid_until">Card valid until</string>
 
     <string name="warnings_title">Some fields could not be read</string>
+    <string name="warnings_expand">Show the fields</string>
+    <string name="warnings_collapse">Hide the fields</string>
     <string name="warning_line">%1$s: %2$s</string>
     <string name="extra_medical_check">Last medical check-up</string>
     <string name="extra_medical_check_none">Not done</string>
-    <string name="extra_transaction_counter">Transaction counter</string>
+    <string name="extra_transaction_counter">Menza XP</string>
     <string name="faculty_number">Faculty %1$d</string>
     <string name="faculty_ns_ftn">Faculty of Technical Sciences</string>
     <string name="faculty_ns_ff">Faculty of Philosophy</string>
@@ -85,6 +88,7 @@
     <string name="faculty_bg_arh">Faculty of Architecture</string>
     <string name="faculty_bg_etf">School of Electrical Engineering</string>
     <string name="faculty_bg_mas">Faculty of Mechanical Engineering</string>
+    <string name="faculty_bg_mf">Faculty of Medicine</string>
     <string name="faculty_bg_sf">Faculty of Transport and Traffic Engineering</string>
     <string name="faculty_bg_fon">Faculty of Organizational Sciences</string>
     <string name="faculty_bg_viser">School of Electrical and Computer Engineering of Applied Studies</string>

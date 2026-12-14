@@ -24,7 +24,9 @@ import st.misa.menzomat.core.domain.util.ByteCursor
 import st.misa.menzomat.core.domain.util.MonthBase
 import st.misa.menzomat.core.domain.util.hex
 import st.misa.menzomat.core.domain.util.dateOrNull
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import kotlinx.datetime.YearMonth
 
 /**
@@ -35,6 +37,8 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
     override val id = center.profileId
     override val displayName = center.displayName
     override val shortName = center.shortName
+    override val mealSchedule = center.mealSchedule
+    override val carriesMealsOver = center.carriesMealsOver
 
     /** The layout decides how much this is the card; the city code in file 0x01 decides whose. Another city keeps half. */
     override fun score(dump: CardDump): Int {
@@ -115,22 +119,24 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
 
         val validatedUntil = validityFile?.second
         val validity = if (validityFile != null || cardFile != null) {
+            val cardDate = cardFile?.let { resolveCardDate(it.date, validatedUntil) }
+            val renewalDue = if (center.writesCardExpiry) cardDate?.minus(DatePeriod(years = 1)) else cardDate
             Validity(
                 issuedOn = validityFile?.first,
-                cardValidUntil = cardFile?.let { resolveCardDate(it.date, validatedUntil) },
-                validatedUntil = validatedUntil,
+                // The later date, so a card that was renewed is never taken for one that was not.
+                validUntil = listOfNotNull(renewalDue, validatedUntil).maxOrNull(),
             )
         } else {
             null
         }
 
         val extras = buildList {
-            if (app?.file(StudentCenterLayout.MEDICAL_CHECK)?.data != null) {
+            if (app?.file(StudentCenterLayout.MEDICAL_CHECK)?.data != null && (medical != null || center.writesMedicalCheck)) {
                 add(ExtraField("medical-check", "Last medical check-up", medical?.let(ExtraValue::Date) ?: ExtraValue.Absent))
             }
             app?.file(StudentCenterLayout.TRANSACTION_COUNTER)?.data?.let { data ->
                 runCatching { ByteCursor(data).u32le() }.getOrNull()?.let {
-                    add(ExtraField("transaction-counter", "Transaction counter", ExtraValue.Text(it.toString())))
+                    add(ExtraField("transaction-counter", "Menza XP", ExtraValue.Text(it.toString())))
                 }
             }
         }

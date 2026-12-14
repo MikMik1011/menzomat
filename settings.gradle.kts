@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "menzomat"
-include(":shared", ":androidApp")
+include(":shared", ":androidApp", ":baselineprofile")

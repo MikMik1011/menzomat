@@ -11,15 +11,14 @@ import kotlin.test.assertNull
 class ExpiryWarningTest {
     private val today = LocalDate(2026, 11, 1)
 
-    private fun cardValidUntil(date: LocalDate, validatedUntil: LocalDate? = null) =
-        Validity(issuedOn = null, cardValidUntil = date, validatedUntil = validatedUntil)
+    private fun cardValidUntil(date: LocalDate) = Validity(issuedOn = null, validUntil = date)
 
     private fun daysFromToday(days: Int) = today.plus(DatePeriod(days = days))
 
     @Test
     fun `no validity means no warning`() {
         assertNull(expiryWarning(null, today))
-        assertNull(expiryWarning(Validity(null, null, null), today))
+        assertNull(expiryWarning(Validity(issuedOn = null, validUntil = null), today))
     }
 
     @Test
@@ -49,17 +48,5 @@ class ExpiryWarningTest {
     fun `the warning starts thirty days ahead and not before`() {
         assertEquals(ExpiryWarning.ExpiresSoon(daysFromToday(30), 30), expiryWarning(cardValidUntil(daysFromToday(30)), today))
         assertNull(expiryWarning(cardValidUntil(daysFromToday(31)), today))
-    }
-
-    @Test
-    fun `a renewed card is not expired even if its card date is old`() {
-        val renewed = cardValidUntil(daysFromToday(-30), validatedUntil = daysFromToday(364))
-        assertNull(expiryWarning(renewed, today))
-    }
-
-    @Test
-    fun `only the validation date is enough`() {
-        val validity = Validity(issuedOn = null, cardValidUntil = null, validatedUntil = daysFromToday(-5))
-        assertEquals(ExpiryWarning.Expired(daysFromToday(-5), daysAgo = 5), expiryWarning(validity, today))
     }
 }

@@ -2,6 +2,7 @@ package st.misa.menzomat.card.presentation.card
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
 import androidx.window.core.layout.WindowSizeClass
 import org.jetbrains.compose.resources.stringResource
@@ -49,8 +51,11 @@ import st.misa.menzomat.shared.resources.action_delete_data
 import st.misa.menzomat.shared.resources.action_settings
 import st.misa.menzomat.shared.resources.card_title
 import st.misa.menzomat.ui.theme.ScreenInsets
+import st.misa.menzomat.ui.theme.centeredContentInset
 import st.misa.menzomat.ui.theme.contentMaxWidth
+import st.misa.menzomat.ui.theme.screenMargin
 import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.theme.titleStartingAt
 import st.misa.menzomat.ui.theme.withoutBottom
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,49 +66,53 @@ fun CardScreen(
     onOpenSettings: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    isCovered: Boolean = false,
 ) {
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val isWide = currentWindowAdaptiveInfo().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val colors = MaterialTheme.colorScheme
 
-    Scaffold(
-        modifier = modifier,
-        contentWindowInsets = ScreenInsets.scaffold,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(Res.string.card_title)) },
-                windowInsets = ScreenInsets.topBar,
-                actions = {
-                    if (state.content != CardContent.Empty) {
-                        IconButton(onClick = { confirmDelete = true }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.action_delete_data))
+    val margin = screenMargin()
+    // Material's colors, not the hero's teal, so the bar never merges with the hero; it tints once content scrolls under it.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
+    // Measured, so the title lines up with the centered body at the width the screen really has.
+    BoxWithConstraints(modifier) {
+        val titleInset = centeredContentInset(maxWidth)
+        Scaffold(
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentWindowInsets = ScreenInsets.scaffold,
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(Res.string.card_title), Modifier.titleStartingAt(titleInset + margin + MaterialTheme.spacing.small)) },
+                    windowInsets = ScreenInsets.topBar,
+                    scrollBehavior = scrollBehavior,
+                    actions = {
+                        if (state.content != CardContent.Empty) {
+                            IconButton(onClick = { confirmDelete = true }) {
+                                Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.action_delete_data))
+                            }
                         }
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Rounded.Settings, contentDescription = stringResource(Res.string.action_settings))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.primaryContainer,
-                    titleContentColor = colors.onPrimaryContainer,
-                    actionIconContentColor = colors.onPrimaryContainer,
-                ),
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier.fillMaxSize().padding(innerPadding.withoutBottom()),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            if (state.isLoaded) {
-                Body(
-                    state, actions, isWide,
-                    bottomInset = innerPadding.calculateBottomPadding(),
-                    onPickProfile = { pickerOpen = true },
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(Icons.Rounded.Settings, contentDescription = stringResource(Res.string.action_settings))
+                        }
+                    },
                 )
+            },
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier.fillMaxSize().padding(innerPadding.withoutBottom()),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                if (state.isLoaded) {
+                    Body(
+                        state, actions, isWide, margin,
+                        bottomInset = innerPadding.calculateBottomPadding(),
+                        onPickProfile = { pickerOpen = true },
+                    )
+                }
             }
         }
     }
@@ -118,7 +127,8 @@ fun CardScreen(
         )
     }
 
-    (state.content as? CardContent.Decoded)?.betterMatch?.let { match ->
+    // Settings, open on top, is where the profile is changed: the question waits until it is closed.
+    (state.content as? CardContent.Decoded)?.betterMatch?.takeUnless { isCovered }?.let { match ->
         BetterMatchDialog(
             profileName = match.profile.name,
             onSwitch = { actions.onSelectProfile(ProfileSelection.Auto) },
@@ -147,6 +157,7 @@ private fun Body(
     state: CardUiState,
     actions: CardActions,
     isWide: Boolean,
+    margin: Dp,
     bottomInset: Dp,
     onPickProfile: () -> Unit,
 ) {
@@ -160,13 +171,14 @@ private fun Body(
         }
         Column(
             modifier = Modifier.contentMaxWidth().fillMaxWidth()
-                .padding(start = spacing.medium, top = spacing.medium, end = spacing.medium, bottom = spacing.medium + bottomInset),
+                .padding(start = margin, top = spacing.medium, end = margin, bottom = spacing.medium + bottomInset),
             verticalArrangement = Arrangement.spacedBy(spacing.medium),
         ) {
             state.error?.let { ErrorCard(it, actions::onDismissError) }
+            val hasCard = state.content != CardContent.Empty
             when (state.nfcStatus) {
-                NfcStatus.Unavailable -> NfcUnavailableCard()
-                NfcStatus.Disabled -> NfcDisabledCard(actions::onOpenNfcSettings)
+                NfcStatus.Unavailable -> NfcUnavailableCard(hasCard)
+                NfcStatus.Disabled -> NfcDisabledCard(hasCard, actions::onOpenNfcSettings)
                 NfcStatus.Ready -> Unit
             }
             when (val content = state.content) {

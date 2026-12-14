@@ -7,8 +7,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -17,9 +15,10 @@ import st.misa.menzomat.card.domain.model.CardReadError
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ScanEvent
 import st.misa.menzomat.card.domain.profile.CardProfile
+import st.misa.menzomat.card.domain.profile.DecodedDump
 import st.misa.menzomat.card.domain.profile.ProfileResolver
-import st.misa.menzomat.card.domain.profile.Resolution
 import st.misa.menzomat.card.domain.profile.Scored
+import st.misa.menzomat.card.domain.profile.StoredCardDecoder
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.core.domain.desfire.CardDump
@@ -40,22 +39,23 @@ class CardViewModel(
     private val _effects = Channel<CardEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
-    /** The profile is resolved here so that switching it re-decodes the stored dump without another tap. */
+    private val decoder = StoredCardDecoder(repository, settings, resolver)
+
+    /** Switching the profile re-decodes the stored dump without another tap. */
     val uiState: StateFlow<CardUiState> = combine(
         combine(
             repository.nfcStatus,
-            repository.lastDump,
-            settings.settings.map { it.selection }.distinctUntilChanged(),
+            decoder.storedCard,
             isReading,
             error,
-        ) { nfc, dump, selection, reading, readError ->
+        ) { nfcStatus, storedCard, isReading, readError ->
             CardUiState(
                 isLoaded = true,
-                nfcStatus = nfc,
-                isReading = reading,
+                nfcStatus = nfcStatus,
+                isReading = isReading,
                 error = readError,
-                selection = selection,
-                content = dump?.let { contentFor(it, selection) } ?: CardContent.Empty,
+                selection = storedCard.selection,
+                content = storedCard.decoded?.toContent() ?: CardContent.Empty,
             )
         },
         keptProfiles,
@@ -122,21 +122,21 @@ class CardViewModel(
         CardContent.Empty -> null
     }
 
-    private fun contentFor(dump: CardDump, selection: ProfileSelection): CardContent =
-        when (val resolution = resolver.resolve(dump, selection)) {
-            is Resolution.Resolved -> CardContent.Decoded(
-                card = resolution.profile.decode(dump),
-                dump = dump,
-                profile = resolution.profile.toInfo(),
-                isAuto = resolution.isAuto,
-                isLowConfidence = resolution.isLowConfidence,
-                candidates = resolution.candidates.map { it.toCandidate() },
-                betterMatch = resolution.candidates.firstOrNull()
-                    ?.takeIf { it.profile.id != resolution.profile.id && it.score > resolution.score }
-                    ?.toCandidate(),
-            )
-            is Resolution.Unrecognized -> CardContent.Unrecognized(dump, resolution.candidates.map { it.toCandidate() })
-        }
+    private fun DecodedDump.toContent(): CardContent = when (this) {
+        is DecodedDump.Recognized -> CardContent.Decoded(
+            card = card,
+            dump = dump,
+            profile = resolution.profile.toInfo(),
+            isAuto = resolution.isAuto,
+            isLowConfidence = resolution.isLowConfidence,
+            candidates = resolution.candidates.map { it.toCandidate() },
+            betterMatch = resolution.candidates.firstOrNull()
+                ?.takeIf { it.profile.id != resolution.profile.id && it.score > resolution.score }
+                ?.toCandidate(),
+            carriesMealsOver = resolution.profile.carriesMealsOver,
+        )
+        is DecodedDump.Unrecognized -> CardContent.Unrecognized(dump, resolution.candidates.map { it.toCandidate() })
+    }
 
     private fun CardUiState.withoutKeptSuggestion(kept: Set<Pair<String, String>>): CardUiState {
         val decoded = content as? CardContent.Decoded ?: return this

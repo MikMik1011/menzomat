@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_preview_background">#006666</color>
+    <color name="widget_preview_content">#E3F5F5</color>
+    <!-- The placeholder's outline: widget_preview_content, faint. -->
+    <color name="widget_skeleton">#40E3F5F5</color>
+</resources>

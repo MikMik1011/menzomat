@@ -32,7 +32,7 @@ kotlin {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
-            implementation(libs.compose.ui.backhandler)
+            implementation(libs.navigationevent.compose)
             implementation(libs.compose.resources)
             implementation(libs.compose.material3)
             implementation(libs.compose.material3.adaptive)
@@ -50,6 +50,7 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.glance.appwidget)
             implementation(libs.koin.android)
             implementation(libs.kotlinx.coroutines.android)
         }

@@ -41,17 +41,12 @@ data class Faculty(val id: Int, val key: String? = null)
 
 data class Validity(
     val issuedOn: LocalDate?,
-    /** Date printed into the card number record; present even before the yearly validation. */
-    val cardValidUntil: LocalDate?,
-    /** Null until the card is validated for the current academic year. */
-    val validatedUntil: LocalDate?,
-) {
     /**
-     * When the card stops being valid: the later of its two dates, so a card that was renewed is never
-     * taken for an old one. Null when the card carries neither date.
+     * The last day the card is valid until it is next renewed at the student center. Cards are renewed every
+     * year, so this is the renewal date, not the day the card itself runs out. Null when the card carries no date.
      */
-    val expiresOn: LocalDate? get() = listOfNotNull(cardValidUntil, validatedUntil).maxOrNull()
-}
+    val validUntil: LocalDate?,
+)
 
 data class MealBalance(
     val breakfast: Int,
@@ -60,6 +55,13 @@ data class MealBalance(
 ) {
     val total: Int get() = breakfast + lunch + dinner
     val isEmpty: Boolean get() = total == 0
+
+    operator fun plus(other: MealBalance) =
+        MealBalance(breakfast + other.breakfast, lunch + other.lunch, dinner + other.dinner)
+
+    companion object {
+        val NONE = MealBalance(0, 0, 0)
+    }
 }
 
 data class Transaction(

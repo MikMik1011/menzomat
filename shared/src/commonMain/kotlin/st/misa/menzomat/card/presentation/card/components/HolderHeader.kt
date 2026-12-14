@@ -13,6 +13,7 @@ import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.card.domain.model.StudyLevel
+import st.misa.menzomat.card.presentation.card.displayName
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.faculty_bg_arh
 import st.misa.menzomat.shared.resources.faculty_bg_bio
@@ -20,8 +21,9 @@ import st.misa.menzomat.shared.resources.faculty_bg_ekof
 import st.misa.menzomat.shared.resources.faculty_bg_etf
 import st.misa.menzomat.shared.resources.faculty_bg_fon
 import st.misa.menzomat.shared.resources.faculty_bg_mas
-import st.misa.menzomat.shared.resources.faculty_bg_sf
 import st.misa.menzomat.shared.resources.faculty_bg_matf
+import st.misa.menzomat.shared.resources.faculty_bg_mf
+import st.misa.menzomat.shared.resources.faculty_bg_sf
 import st.misa.menzomat.shared.resources.faculty_bg_viser
 import st.misa.menzomat.shared.resources.faculty_ns_auns
 import st.misa.menzomat.shared.resources.faculty_ns_ef
@@ -55,6 +57,7 @@ internal fun knownFacultyName(key: String): StringResource? = when (key) {
     "bg-ekof" -> Res.string.faculty_bg_ekof
     "bg-etf" -> Res.string.faculty_bg_etf
     "bg-mas" -> Res.string.faculty_bg_mas
+    "bg-mf" -> Res.string.faculty_bg_mf
     "bg-sf" -> Res.string.faculty_bg_sf
     "bg-fon" -> Res.string.faculty_bg_fon
     "bg-matf" -> Res.string.faculty_bg_matf
@@ -65,7 +68,7 @@ internal fun knownFacultyName(key: String): StringResource? = when (key) {
 
 @Composable
 internal fun HolderHeader(card: StudentCard) {
-    val name = listOfNotNull(card.holder?.firstName, card.holder?.lastName).joinToString(" ")
+    val name = displayName(listOfNotNull(card.holder?.firstName, card.holder?.lastName).joinToString(" "))
         .ifBlank { stringResource(Res.string.holder_unknown) }
     val institution = card.institution
     val faculty = institution?.faculty?.let { facultyName(it) }
@@ -76,6 +79,7 @@ internal fun HolderHeader(card: StudentCard) {
         },
         institution?.studentId,
     ).joinToString(" · ")
+    // Set in from the cards, as the top bar's title is, so the page's text starts on one line.
     Column(Modifier.padding(horizontal = MaterialTheme.spacing.small)) {
         Text(name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         if (faculty != null) Text(faculty, style = MaterialTheme.typography.titleMedium)

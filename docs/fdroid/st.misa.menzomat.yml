@@ -4,7 +4,7 @@
 # Check with: fdroid lint st.misa.menzomat && fdroid rewritemeta st.misa.menzomat && fdroid build -v -l st.misa.menzomat
 
 Categories:
-  - Science & Education
+  - Finance Manager
 License: AGPL-3.0-only
 AuthorName: Miša Stefanović
 SourceCode: https://github.com/MikMik1011/menzomat

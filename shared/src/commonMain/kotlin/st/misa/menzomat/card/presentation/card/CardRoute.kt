@@ -25,6 +25,7 @@ import st.misa.menzomat.ui.platform.LocalPlatformServices
 fun CardRoute(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    isCovered: Boolean = false,
     viewModel: CardViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -66,5 +67,6 @@ fun CardRoute(
         onOpenSettings = onOpenSettings,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
+        isCovered = isCovered,
     )
 }

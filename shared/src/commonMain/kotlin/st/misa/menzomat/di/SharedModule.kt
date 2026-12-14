@@ -20,6 +20,7 @@ import st.misa.menzomat.card.data.profile.studentcenter.StudentCenters
 import st.misa.menzomat.card.domain.profile.CardProfile
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.profile.ProfileResolver
+import st.misa.menzomat.card.domain.profile.StoredCardDecoder
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.card.CardViewModel
@@ -54,6 +55,7 @@ val sharedModule = module {
     single<List<CardProfile>> { StudentCenters.all.map(::StudentCenterProfile) }
     single { ProfileRegistry(get<List<CardProfile>>()) }
     single { ProfileResolver(get()) }
+    single { StoredCardDecoder(get(), get(), get()) }
 
     viewModel { CardViewModel(get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
