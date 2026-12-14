@@ -64,6 +64,7 @@ fun CardScreen(
     onOpenSettings: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    isCovered: Boolean = false,
 ) {
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -120,7 +121,8 @@ fun CardScreen(
         )
     }
 
-    (state.content as? CardContent.Decoded)?.betterMatch?.let { match ->
+    // Settings, open on top, is where the profile is changed: the question waits until it is closed.
+    (state.content as? CardContent.Decoded)?.betterMatch?.takeUnless { isCovered }?.let { match ->
         BetterMatchDialog(
             profileName = match.profile.name,
             onSwitch = { actions.onSelectProfile(ProfileSelection.Auto) },

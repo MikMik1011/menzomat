@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,8 +21,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
@@ -40,6 +43,7 @@ import st.misa.menzomat.card.presentation.card.CardRoute
 import st.misa.menzomat.card.presentation.settings.SettingsRoute
 import st.misa.menzomat.ui.platform.PlatformServices
 import st.misa.menzomat.ui.platform.LocalPlatformServices
+import st.misa.menzomat.ui.theme.LocalReducedMotion
 import st.misa.menzomat.ui.theme.MenzomatTheme
 import st.misa.menzomat.ui.theme.effectsSpec
 import st.misa.menzomat.ui.theme.isDarkTheme
@@ -73,7 +77,7 @@ fun MenzomatApp(
 /**
  * Two destinations, so the "back stack" is one flag. The ViewModels live as long as the app, so state survives the trip.
  * Settings is a child of the card screen: it opens on top of it, and the card screen stays composed underneath (hidden
- * from screen readers), so a predictive back gesture can show it. The gesture shrinks Settings and rounds its corners
+ * from screen readers and keyboard focus, still, and holding back its dialogs), so a predictive back gesture can show it. The gesture shrinks Settings and rounds its corners
  * as Material's back preview does; letting go slides it away from where the finger left it, and cancelling eases it back.
  */
 @Composable
@@ -82,10 +86,14 @@ private fun MenzomatNavHost() {
     val backNavigation = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
     NavigationBackHandler(state = backNavigation, isBackEnabled = showSettings, onBackCompleted = { showSettings = false })
 
-    val backPreviewProgress = remember { Animatable(0f) }
+    // Bounded, so a settling spring never overshoots into a negative corner or a screen larger than the window.
+    val backPreviewProgress = remember { Animatable(0f).apply { updateBounds(lowerBound = 0f, upperBound = 1f) } }
+    // A completed gesture leaves the progress where it was, so the card screen's dimming fades out on its own.
+    val previewDimming = remember { Animatable(0f) }
     var isSwipeFromRight by remember { mutableStateOf(false) }
     val backGesture = backNavigation.transitionState
     val settleSpec = spatialSpec<Float>()
+    val fadeSpec = effectsSpec<Float>()
     LaunchedEffect(backGesture) {
         when {
             backGesture is NavigationEventTransitionState.InProgress -> {
@@ -96,25 +104,46 @@ private fun MenzomatNavHost() {
             showSettings -> backPreviewProgress.animateTo(0f, settleSpec)
         }
     }
-    LaunchedEffect(showSettings) { if (showSettings) backPreviewProgress.snapTo(0f) }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(showSettings) {
+        if (showSettings) {
+            // Focus left on the card screen's Settings button would stay on the covered screen.
+            focusManager.clearFocus()
+            backPreviewProgress.snapTo(0f)
+            previewDimming.snapTo(1f)
+        } else {
+            previewDimming.animateTo(0f, fadeSpec)
+        }
+    }
 
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val settingsShiftPx = with(LocalDensity.current) { SETTINGS_SHIFT.roundToPx() }.let { if (isRtl) -it else it }
     val slideSpec = spatialSpec<IntOffset>()
-    val fadeSpec = effectsSpec<Float>()
+    // The covered card screen holds still, unless a back gesture shows it.
+    val holdCardStill = LocalReducedMotion.current || (showSettings && backGesture !is NavigationEventTransitionState.InProgress)
     Box(Modifier.fillMaxSize()) {
         // Underneath a back preview the card screen is dimmed, so the shrinking Settings stands out from it.
         val scrim = MaterialTheme.colorScheme.scrim
         Box(
             Modifier
                 .fillMaxSize()
-                .then(if (showSettings) Modifier.clearAndSetSemantics {} else Modifier)
+                .then(
+                    if (showSettings) {
+                        // Hidden from screen readers and from keyboard focus, as if it were not there.
+                        Modifier.clearAndSetSemantics {}.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
+                    } else {
+                        Modifier
+                    },
+                )
                 .drawWithContent {
                     drawContent()
-                    if (backPreviewProgress.value > 0f) drawRect(scrim, alpha = PREVIEW_SCRIM * backPreviewProgress.value)
+                    val dimming = PREVIEW_SCRIM * backPreviewProgress.value * previewDimming.value
+                    if (dimming > 0f) drawRect(scrim, alpha = dimming)
                 },
         ) {
-            CardRoute(onOpenSettings = { showSettings = true })
+            CompositionLocalProvider(LocalReducedMotion provides holdCardStill) {
+                CardRoute(onOpenSettings = { showSettings = true }, isCovered = showSettings)
+            }
         }
         AnimatedVisibility(
             visible = showSettings,
