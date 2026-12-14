@@ -1,0 +1,8 @@
+- Osvežen dizajn, uz podršku za veći kontrast.
+- Novi vidžeti za početni ekran: sledeći obrok, preostali obroci i novčano stanje.
+- Novi Sad: neiskorišćeni obroci se prenose u sledeći mesec.
+- Istekli obroci su sada označeni.
+- „Kartica važi do“ sada prikazuje datum godišnje overe. U Novom Sadu je ranije prikazivao datum zamene kartice.
+- Brojač transakcija je sada Menza XP.
+- Beograd: dodat Medicinski fakultet.
+- Uključivanje i isključivanje NFC-a se odmah primećuje.

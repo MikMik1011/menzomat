@@ -1,0 +1,8 @@
+- A refreshed design, with support for higher contrast.
+- New home screen widgets: next meal, meals left and cash balance.
+- Novi Sad: unused meals now carry over to the next month.
+- Expired meals are now marked.
+- "Card valid until" now shows the yearly renewal date. In Novi Sad it used to show the card replacement date.
+- The transaction counter is now Menza XP.
+- Belgrade: added the Faculty of Medicine.
+- Turning NFC on or off is noticed right away.
