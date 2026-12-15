@@ -191,6 +191,33 @@ class StudentCenterProfileTest {
     }
 
     @Test
+    fun `no renewal is assumed for a belgrade card which has one written`() {
+        val files = currentCard.with(
+            1 to "0101010a1a01313432363031323334",
+            6 to padded("1b031a 1b031a 00 010b1b", 24),
+        )
+        val validity = belgrade.decode(cardDump(files)).validity
+        assertEquals(LocalDate(2027, 11, 1), validity?.validUntil)
+        assertNull(validity?.renewedUntil)
+    }
+
+    @Test
+    fun `an impossible date in the card number file is reported as invalid`() {
+        val card = belgrade.decode(cardDump(currentCard.with(1 to "01011f0a1b01313532373031323334")))
+        assertEquals(listOf(DecodeWarning("0x01", WarningReason.Invalid("31.10.27"))), card.warnings)
+        assertEquals("152701234", card.cardNumber)
+    }
+
+    @Test
+    fun `an unset date in the card number file is left out without a warning`() {
+        for (unset in listOf("000000", "010000", "010100")) {
+            val card = decode(currentCard.with(1 to "0201${unset}02323132353033303334", 6 to null))
+            assertNull(card.validity?.validUntil, unset)
+            assertTrue(card.warnings.none { it.field == "0x01" }, unset)
+        }
+    }
+
+    @Test
     fun `an unreadable transaction counter is left out without a warning`() {
         val card = decode(cardWithUnreadableCounter)
         assertTrue(card.extras.none { it.key == "transaction-counter" })

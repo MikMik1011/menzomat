@@ -118,10 +118,15 @@ def make_date(day, month, year, zero_based=False):
         return None
 
 
+def is_unset(day, month, year):
+    """A date that was never written: all zero, or the first of January 2000 with its month zero or one based."""
+    return year == 0 and day <= 1 and month <= 1
+
+
 def read_date(cursor):
-    """DD MM YY, one-based month; all zero and 01 01 00 mean "not set"."""
+    """DD MM YY, one-based month; None when it is not set."""
     day, month, year = cursor.u8(), cursor.u8(), cursor.u8()
-    if (day, month, year) in ((0, 0, 0), (1, 1, 0)):
+    if is_unset(day, month, year):
         return None
     return make_date(day, month, year)
 
@@ -204,12 +209,15 @@ def decode(files, center, read_on):
     def card_file(c, label):
         city = c.u8()
         c.skip(1)
-        raw_date = (c.u8(), c.u8(), c.u8())
+        day, month, year = c.u8(), c.u8(), c.u8()
+        card_date = None if is_unset(day, month, year) else make_date(day, month, year, zero_based=True)
+        if card_date is None and not is_unset(day, month, year):
+            warnings.append((label, f"invalid value: {day}.{month}.{year}"))
         city_again = c.u8()
         if city_again != city:
             warnings.append((label, f"invalid value: {city:02X} {city_again:02X}"))
         number = "".join(chr(b) for b in iter_until_zero(c.bytes(c.remaining)))
-        return raw_date, number
+        return card_date, number
 
     def balances(c, label):
         year, month = c.u8(), c.u8()
@@ -252,12 +260,13 @@ def decode(files, center, read_on):
     validated_until = validity_file[1] if validity_file else None
     validity = None
     if validity_file or card:
-        card_date = make_date(*card[0], zero_based=True) if card else None
+        card_date = card[0] if card else None
         issued_on = validity_file[0] if validity_file else None
         renewal_due = in_year(card_date, card_date.year - 1) if card_date and center.writes_card_expiry else card_date
         # Where renewals are never written they are assumed until the card is replaced.
         renewed_until = (in_year(card_date, issued_on.year + CARD_YEARS)
-                         if card_date and issued_on and not center.writes_card_expiry else None)
+                         if card_date and issued_on and not validated_until and not center.writes_card_expiry
+                         else None)
         validity = {"issued_on": issued_on,
                     # The later date, so a card that was renewed is never taken for one that was not.
                     "valid_until": max((d for d in (renewal_due, validated_until) if d), default=None),

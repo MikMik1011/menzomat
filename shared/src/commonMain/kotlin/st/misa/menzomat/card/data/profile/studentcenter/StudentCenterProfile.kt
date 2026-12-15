@@ -64,7 +64,11 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
             val cursor = ByteCursor(data)
             val city = cursor.u8()
             cursor.skip(1)
-            val date = cursor.date(MonthBase.ZeroBased)
+            val (day, month, year) = Triple(cursor.u8(), cursor.u8(), cursor.u8())
+            val date = if (isUnset(day, month, year)) null else dateOrNull(day, month, year, MonthBase.ZeroBased)
+            if (date == null && !isUnset(day, month, year)) {
+                scope.warn(fileLabel(StudentCenterLayout.CARD_NUMBER), WarningReason.Invalid("$day.$month.$year"))
+            }
             val cityAgain = cursor.u8()
             if (cityAgain != city) {
                 scope.warn(fileLabel(StudentCenterLayout.CARD_NUMBER), WarningReason.Invalid("${city.hex(2)} ${cityAgain.hex(2)}"))
@@ -127,7 +131,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
                 issuedOn = issuedOn,
                 // The later date, so a card that was renewed is never taken for one that was not.
                 validUntil = listOfNotNull(renewalDue, validatedUntil).maxOrNull(),
-                renewedUntil = if (center.writesCardExpiry || cardDate == null || issuedOn == null) {
+                renewedUntil = if (center.writesCardExpiry || validatedUntil != null || cardDate == null || issuedOn == null) {
                     null
                 } else {
                     cardDate.plus(DatePeriod(years = issuedOn.year + StudentCenterLayout.CARD_YEARS - cardDate.year))
@@ -196,14 +200,15 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
 
     private fun ByteCursor.meals() = MealBalance(breakfast = u8(), lunch = u8(), dinner = u8())
 
-    /** `DD MM YY`; the all-zero and 01 01 00 patterns mean "not set". */
+    /** A date that was never written: all zero, or the first of January 2000 with its month zero or one based. */
+    private fun isUnset(day: Int, month: Int, year: Int) = year == 0 && day <= 1 && month <= 1
+
+    /** `DD MM YY`, null when it is not set. */
     private fun ByteCursor.date(base: MonthBase): LocalDate? {
         val day = u8()
         val month = u8()
         val year = u8()
-        if (day == 0 && month == 0 && year == 0) return null
-        if (day == 1 && month == 1 && year == 0) return null
-        return dateOrNull(day, month, year, base)
+        return if (isUnset(day, month, year)) null else dateOrNull(day, month, year, base)
     }
 
     /**
