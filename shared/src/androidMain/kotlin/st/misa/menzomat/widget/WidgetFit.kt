@@ -18,7 +18,8 @@ import androidx.compose.ui.unit.dp
  * The sizes sent to the launcher until its grid is learned ([WidgetGrid]), one per layout at the smallest size it
  * starts from. While the widget is resized the launcher switches between them at once; each is drawn for the real
  * size it is or was last shown at ([designSize]), and a redraw fits a size shown for the first time. [TallRows] and
- * [TallLarge] add no layout of their own: they keep a 2×3 or a 4×3 from snapping to [TallColumn] until then.
+ * [TallLarge] add no layout of their own: they keep a 2×3 or a 4×3 from snapping to [TallColumn] until then, and
+ * [Large] keeps a 4×2 from snapping to [Wide].
  */
 internal object WidgetSizes {
     val Tiny = DpSize(40.dp, 40.dp)
@@ -30,10 +31,16 @@ internal object WidgetSizes {
     val TallRows = DpSize(140.dp, 260.dp)
     val WideCompact = DpSize(250.dp, 40.dp)
     val Wide = DpSize(250.dp, 70.dp)
+
+    /**
+     * Where the large layout starts: narrower than three cells measure on a 360dp wide phone with 4 columns (238dp) or
+     * a wider one with 5 (220dp), and wider than two do with 4 (about 180dp), so a 3×2 is drawn as its preview shows.
+     */
+    val NarrowLarge = DpSize(210.dp, 110.dp)
     val Large = DpSize(250.dp, 110.dp)
     val TallLarge = DpSize(250.dp, 260.dp)
 
-    val fallback = setOf(Tiny, Column, TallColumn, SmallCompact, Small, Rows, TallRows, WideCompact, Wide, Large, TallLarge)
+    val fallback = setOf(Tiny, Column, TallColumn, SmallCompact, Small, Rows, TallRows, WideCompact, Wide, NarrowLarge, Large, TallLarge)
 
     /**
      * Sent along with the spans of a learned grid: a row on a landscape home screen is shorter than any span, and
@@ -45,7 +52,7 @@ internal object WidgetSizes {
 internal enum class Layout { Tiny, Column, TallColumn, Small, Rows, Wide, Large }
 
 internal fun layoutFor(size: DpSize): Layout = when {
-    WidgetSizes.Large.fitsIn(size) -> Layout.Large
+    WidgetSizes.NarrowLarge.fitsIn(size) -> Layout.Large
     size.width >= WidgetSizes.Wide.width -> Layout.Wide
     WidgetSizes.Rows.fitsIn(size) -> Layout.Rows
     size.width >= WidgetSizes.Small.width -> Layout.Small
