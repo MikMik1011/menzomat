@@ -50,7 +50,7 @@ class MealsWideWidgetReceiver : MealsWidgetReceiver(WidgetPickerEntry.MealsWide)
 /** "Meals", 2×3. */
 class MealsRowsWidgetReceiver : MealsWidgetReceiver(WidgetPickerEntry.MealsRows)
 
-/** "Meals", 4×2. */
+/** "Meals", 3×2. */
 class MealsLargeWidgetReceiver : MealsWidgetReceiver(WidgetPickerEntry.MealsLarge)
 
 val widgetPickerReceivers = listOf(

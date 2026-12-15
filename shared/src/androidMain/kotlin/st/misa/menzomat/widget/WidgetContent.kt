@@ -347,7 +347,7 @@ private fun HeaderAndCounters(
     }
 }
 
-/** 4×2 and taller: the header on top, the counters large in the space under it, and from 3 rows on the rows under them. */
+/** 3×2 and larger: the header on top, the counters large in the space under it, and from 3 rows on the rows under them. */
 @Composable
 private fun LargeCounters(state: MealsWidgetState.Meals, colors: WidgetColors, strings: WidgetStrings, monthText: String, extraRows: ExtraRows?) {
     val color = if (state.isExpired) colors.muted else colors.content

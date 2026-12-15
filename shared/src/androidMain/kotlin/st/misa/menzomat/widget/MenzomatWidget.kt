@@ -52,8 +52,8 @@ enum class WidgetPickerEntry(internal val previewSize: DpSize) {
     /** 2×3, tall enough for the meals left to buy. Launcher3 has no preview box for a 1×3 on phones and crops one. */
     MealsRows(DpSize(150.dp, 280.dp)),
 
-    /** 4×2, short of the extra rows a 4×3 has. */
-    MealsLarge(DpSize(320.dp, 180.dp)),
+    /** 3×2, as wide as the 3×1 and short of the extra rows a 4×3 has. */
+    MealsLarge(DpSize(WidgetSizes.Large.width, 180.dp)),
 }
 
 /**
