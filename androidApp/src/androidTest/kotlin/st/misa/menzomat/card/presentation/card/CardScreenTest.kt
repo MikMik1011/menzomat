@@ -312,6 +312,14 @@ class CardScreenTest {
     }
 
     @Test
+    fun aPassedDateCountsAsRenewedWhereRenewalsAreNotWritten() {
+        val passed = today.plus(DatePeriod(days = -1))
+        val validity = Validity(issuedOn = null, validUntil = passed, renewedUntil = passed.plus(DatePeriod(years = 1)))
+        show(CardUiState(isLoaded = true, content = decoded(card = card.copy(validity = validity))))
+        rule.onNodeWithText(string(Res.string.expiry_yesterday)).assertDoesNotExist()
+    }
+
+    @Test
     fun errorCanBeDismissed() {
         val actions = RecordingActions()
         show(CardUiState(isLoaded = true, error = CardReadError.TagLost), actions)

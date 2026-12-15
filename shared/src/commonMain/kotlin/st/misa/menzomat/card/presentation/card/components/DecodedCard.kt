@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import st.misa.menzomat.card.domain.model.asOf
 import st.misa.menzomat.card.domain.model.mealsToday
 import st.misa.menzomat.card.presentation.card.CardActions
@@ -15,7 +16,7 @@ import st.misa.menzomat.ui.theme.spacing
 internal fun DecodedCard(content: CardContent.Decoded, actions: CardActions, isWide: Boolean) {
     val spacing = MaterialTheme.spacing
     val today = rememberToday()
-    val card = content.card.copy(validity = content.card.validity?.asOf(today))
+    val card = remember(content.card, today) { content.card.copy(validity = content.card.validity?.asOf(today)) }
     val meals = mealsToday(card, content.carriesMealsOver, today)
     Column(verticalArrangement = Arrangement.spacedBy(spacing.medium)) {
         HolderHeader(card)
