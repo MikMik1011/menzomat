@@ -1,10 +1,12 @@
 package st.misa.menzomat.card.presentation.card
 
 import st.misa.menzomat.card.domain.model.CardReadError
+import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.core.domain.desfire.CardDump
+import st.misa.menzomat.ui.platform.TextAttachment
 
 data class ProfileInfo(val id: String, val name: String, val shortName: String)
 
@@ -25,7 +27,14 @@ sealed interface CardContent {
         val betterMatch: ProfileCandidate? = null,
         /** Whether this card's meals still count through the month after their own. */
         val carriesMealsOver: Boolean = false,
-    ) : CardContent
+    ) : CardContent {
+        /**
+         * The card's faculty when the app has no name for it. Null under a forced profile that another one beats:
+         * the number then belongs to a different list, so it says nothing about a missing name.
+         */
+        val unknownFaculty: Faculty?
+            get() = card.institution?.faculty?.takeIf { it.key == null && candidates.firstOrNull()?.profile?.id == profile.id }
+    }
 
     data class Unrecognized(
         val dump: CardDump,
@@ -47,4 +56,5 @@ sealed interface CardEffect {
     data class ShareText(val text: String) : CardEffect
     data class CopyText(val text: String) : CardEffect
     data class SaveText(val fileName: String, val text: String) : CardEffect
+    data class ReportUnknownFaculty(val university: String, val facultyId: Int, val attachment: TextAttachment) : CardEffect
 }

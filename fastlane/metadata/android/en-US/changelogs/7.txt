@@ -1,1 +1,2 @@
 - Fixed: sometimes the app did not react to the card until it was closed and opened again.
+- New: if the app does not know your faculty, you can report it right from the card screen.

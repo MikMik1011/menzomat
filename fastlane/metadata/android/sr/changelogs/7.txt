@@ -1,1 +1,2 @@
 - Ispravljeno: aplikacija ponekad nije reagovala na karticu dok se ne zatvori i ponovo otvori.
+- Novo: ako aplikacija ne prepozna fakultet, to može da se prijavi direktno sa ekrana kartice.

@@ -54,6 +54,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ThemeMode
+import st.misa.menzomat.card.presentation.rememberBugReportDraft
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.about_license
 import st.misa.menzomat.shared.resources.about_privacy
@@ -61,11 +62,7 @@ import st.misa.menzomat.shared.resources.about_report
 import st.misa.menzomat.shared.resources.about_source
 import st.misa.menzomat.shared.resources.about_tip
 import st.misa.menzomat.shared.resources.about_version
-import st.misa.menzomat.shared.resources.report_description
-import st.misa.menzomat.shared.resources.report_faculty
 import st.misa.menzomat.shared.resources.report_failed
-import st.misa.menzomat.shared.resources.report_subject
-import st.misa.menzomat.shared.resources.report_university
 import st.misa.menzomat.shared.resources.settings_about_section
 import st.misa.menzomat.shared.resources.settings_back
 import st.misa.menzomat.shared.resources.settings_dynamic_color
@@ -98,24 +95,16 @@ fun SettingsRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val platform = LocalPlatformServices.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val subject = stringResource(Res.string.report_subject, platform.appInfo.versionName)
-    val university = stringResource(Res.string.report_university)
-    val faculty = stringResource(Res.string.report_faculty)
-    val description = stringResource(Res.string.report_description)
+    val reportDraft = rememberBugReportDraft()
     val failedMessage = stringResource(Res.string.report_failed)
 
     LaunchedEffect(viewModel, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.effects.collect { effect ->
                 when (effect) {
-                    is SettingsEffect.ReportBug -> {
-                        val form = "$university: \n$faculty: \n$description:\n"
-                        if (!platform.bugReporter.compose(BUG_REPORT_ADDRESS, subject, form, effect.attachment)) {
-                            snackbarHostState.showSnackbar(failedMessage)
-                        }
-                    }
+                    is SettingsEffect.ReportBug ->
+                        if (!reportDraft.open(effect.attachment)) snackbarHostState.showSnackbar(failedMessage)
                 }
             }
         }

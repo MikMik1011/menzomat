@@ -21,6 +21,7 @@ import st.misa.menzomat.card.domain.profile.Scored
 import st.misa.menzomat.card.domain.profile.StoredCardDecoder
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
+import st.misa.menzomat.card.presentation.toAttachment
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.core.domain.desfire.toJson
 
@@ -114,6 +115,12 @@ class CardViewModel(
 
     override fun onDismissError() {
         error.update { null }
+    }
+
+    override fun onReportUnknownFaculty() {
+        val decoded = uiState.value.content as? CardContent.Decoded ?: return
+        val faculty = decoded.unknownFaculty ?: return
+        _effects.trySend(CardEffect.ReportUnknownFaculty(decoded.profile.name, faculty.id, decoded.dump.toAttachment()))
     }
 
     private fun currentDump(): CardDump? = when (val content = uiState.value.content) {

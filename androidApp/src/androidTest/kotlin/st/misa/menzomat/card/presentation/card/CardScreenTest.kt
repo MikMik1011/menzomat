@@ -21,6 +21,7 @@ import org.junit.Test
 import st.misa.menzomat.R
 import st.misa.menzomat.card.domain.model.CardReadError
 import st.misa.menzomat.card.domain.model.DecodeWarning
+import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.Holder
 import st.misa.menzomat.card.domain.model.Institution
 import st.misa.menzomat.card.domain.model.MealBalance
@@ -43,6 +44,8 @@ import st.misa.menzomat.shared.resources.expiry_soon
 import st.misa.menzomat.shared.resources.expiry_today
 import st.misa.menzomat.shared.resources.expiry_yesterday
 import st.misa.menzomat.shared.resources.error_tag_lost
+import st.misa.menzomat.shared.resources.faculty_report
+import st.misa.menzomat.shared.resources.faculty_unknown
 import st.misa.menzomat.shared.resources.meals_breakfast
 import st.misa.menzomat.shared.resources.meals_dinner
 import st.misa.menzomat.shared.resources.meals_left_to_buy
@@ -118,6 +121,7 @@ class CardScreenTest {
         var saved = 0
         var kept = 0
         var deleted = 0
+        var reportedFaculty = 0
         override fun onSelectProfile(selection: ProfileSelection) { selections += selection }
         override fun onOpenNfcSettings() { openedNfcSettings++ }
         override fun onShareDump() = Unit
@@ -126,6 +130,7 @@ class CardScreenTest {
         override fun onKeepProfile() { kept++ }
         override fun onDeleteData() { deleted++ }
         override fun onDismissError() { dismissed++ }
+        override fun onReportUnknownFaculty() { reportedFaculty++ }
     }
 
     private fun show(state: CardUiState, actions: CardActions = NoCardActions) {
@@ -344,5 +349,24 @@ class CardScreenTest {
         rule.onNodeWithText(line).assertDoesNotExist()
         rule.onNodeWithText(string(Res.string.warnings_title)).performScrollTo().performClick()
         rule.onNodeWithText(line).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun unknownFacultyCanBeReported() {
+        val actions = RecordingActions()
+        val unknown = card.copy(institution = Institution("Novi Sad", faculty = Faculty(7)))
+        show(CardUiState(isLoaded = true, content = decoded(card = unknown)), actions)
+
+        rule.onNodeWithText(string(Res.string.faculty_unknown)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.faculty_report)).performClick()
+        assertEquals(1, actions.reportedFaculty)
+    }
+
+    @Test
+    fun knownFacultyShowsNoNotice() {
+        val known = card.copy(institution = Institution("Novi Sad", faculty = Faculty(1, "ns-ftn")))
+        show(CardUiState(isLoaded = true, content = decoded(card = known)))
+
+        rule.onNodeWithText(string(Res.string.faculty_unknown)).assertDoesNotExist()
     }
 }

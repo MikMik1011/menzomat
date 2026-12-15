@@ -15,6 +15,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import st.misa.menzomat.card.domain.model.AppSettings
 import st.misa.menzomat.card.domain.model.CardReadError
+import st.misa.menzomat.card.domain.model.Faculty
+import st.misa.menzomat.card.domain.model.Institution
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ScanEvent
@@ -60,11 +62,15 @@ class CardViewModelTest {
         override val id: String,
         private val score: Int,
         override val carriesMealsOver: Boolean = false,
+        private val faculty: Faculty? = null,
     ) : CardProfile {
         override val displayName = "University $id"
         override val shortName = id.uppercase()
         override fun score(dump: CardDump) = score
-        override fun decode(dump: CardDump) = StudentCard(cardNumber = "decoded-by-$id")
+        override fun decode(dump: CardDump) = StudentCard(
+            cardNumber = "decoded-by-$id",
+            institution = Institution(displayName, faculty),
+        )
     }
 
     private val repository = FakeRepository()
@@ -284,5 +290,48 @@ class CardViewModelTest {
         vm.onSaveDump()
         vm.onOpenNfcSettings()
         assertEquals(CardEffect.OpenNfcSettings, vm.effects.first())
+    }
+
+    @Test
+    fun `a faculty the profile does not know is unknown`() = runTest {
+        repository.dump.value = dump
+        val seen = states(viewModel(StubProfile("ns", 100, faculty = Faculty(7))))
+
+        assertEquals(Faculty(7), assertIs<CardContent.Decoded>(seen.last().content).unknownFaculty)
+    }
+
+    @Test
+    fun `a faculty the profile knows is not unknown`() = runTest {
+        repository.dump.value = dump
+        val seen = states(viewModel(StubProfile("ns", 100, faculty = Faculty(1, "ns-ftn"))))
+
+        assertNull(assertIs<CardContent.Decoded>(seen.last().content).unknownFaculty)
+    }
+
+    @Test
+    fun `a forced profile that fits worse does not call its faculty unknown`() = runTest {
+        repository.dump.value = dump
+        val vm = viewModel(StubProfile("ns", 100), StubProfile("bg", 50, faculty = Faculty(9)))
+        val seen = states(vm)
+
+        vm.onSelectProfile(ProfileSelection.Manual("bg"))
+        vm.onKeepProfile()
+
+        assertNull(assertIs<CardContent.Decoded>(seen.last().content).unknownFaculty)
+    }
+
+    @Test
+    fun `reporting an unknown faculty names it and attaches the card`() = runTest {
+        repository.dump.value = dump
+        val vm = viewModel(StubProfile("ns", 100, faculty = Faculty(7)))
+        states(vm)
+
+        vm.onReportUnknownFaculty()
+        val effect = assertIs<CardEffect.ReportUnknownFaculty>(vm.effects.first())
+        assertEquals("University ns", effect.university)
+        assertEquals(7, effect.facultyId)
+        assertEquals(dumpFileName(dump), effect.attachment.fileName)
+        assertEquals("application/json", effect.attachment.mimeType)
+        assertTrue("04AA" in effect.attachment.text, effect.attachment.text)
     }
 }

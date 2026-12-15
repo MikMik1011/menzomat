@@ -13,6 +13,7 @@ interface CardActions {
     fun onKeepProfile()
     fun onDeleteData()
     fun onDismissError()
+    fun onReportUnknownFaculty()
 }
 
 /** For previews and tests. */
@@ -25,4 +26,5 @@ object NoCardActions : CardActions {
     override fun onKeepProfile() = Unit
     override fun onDeleteData() = Unit
     override fun onDismissError() = Unit
+    override fun onReportUnknownFaculty() = Unit
 }

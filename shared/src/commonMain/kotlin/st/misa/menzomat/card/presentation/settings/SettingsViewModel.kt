@@ -17,8 +17,7 @@ import st.misa.menzomat.card.domain.model.ThemeMode
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
-import st.misa.menzomat.card.presentation.card.dumpFileName
-import st.misa.menzomat.core.domain.desfire.toJson
+import st.misa.menzomat.card.presentation.toAttachment
 import st.misa.menzomat.ui.platform.TextAttachment
 
 data class ProfileOption(val id: String, val name: String)
@@ -76,13 +75,12 @@ class SettingsViewModel(
 
     override fun onReportBug() {
         viewModelScope.launch {
-            val attachment = cards.lastDump.first()?.let { TextAttachment(dumpFileName(it), it.toJson(), JSON_MIME_TYPE) }
+            val attachment = cards.lastDump.first()?.let { it.toAttachment() }
             _effects.send(SettingsEffect.ReportBug(attachment))
         }
     }
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
-        const val JSON_MIME_TYPE = "application/json"
     }
 }

@@ -15,10 +15,12 @@ import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.launch
 import okio.IOException
 import org.koin.compose.viewmodel.koinViewModel
+import st.misa.menzomat.card.presentation.rememberBugReportDraft
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.dump_copied
 import st.misa.menzomat.shared.resources.dump_save_failed
 import st.misa.menzomat.shared.resources.dump_saved
+import st.misa.menzomat.shared.resources.report_failed
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 
 @Composable
@@ -35,6 +37,8 @@ fun CardRoute(
     val copiedMessage = stringResource(Res.string.dump_copied)
     val savedMessage = stringResource(Res.string.dump_saved)
     val saveFailedMessage = stringResource(Res.string.dump_save_failed)
+    val reportDraft = rememberBugReportDraft()
+    val reportFailedMessage = stringResource(Res.string.report_failed)
     // Not part of the effect loop below: the save dialog stops this activity, which would cancel that loop.
     val scope = rememberCoroutineScope()
 
@@ -56,6 +60,10 @@ fun CardRoute(
                         }
                         message?.let { snackbarHostState.showSnackbar(it) }
                     }
+                    is CardEffect.ReportUnknownFaculty ->
+                        if (!reportDraft.open(effect.attachment, effect.university, effect.facultyId)) {
+                            snackbarHostState.showSnackbar(reportFailedMessage)
+                        }
                 }
             }
         }

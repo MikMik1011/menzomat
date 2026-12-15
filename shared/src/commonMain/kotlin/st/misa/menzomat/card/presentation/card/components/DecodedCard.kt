@@ -18,6 +18,7 @@ internal fun DecodedCard(content: CardContent.Decoded, actions: CardActions, isW
     val meals = mealsToday(card, content.carriesMealsOver, today)
     Column(verticalArrangement = Arrangement.spacedBy(spacing.medium)) {
         HolderHeader(card)
+        if (content.unknownFaculty != null) UnknownFacultyNotice(actions::onReportUnknownFaculty)
         ExpiryBanner(card.validity, today)
         meals?.let { MealsNotice(it) }
         if (isWide) {
