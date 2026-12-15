@@ -1,11 +1,13 @@
 package st.misa.menzomat.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -34,6 +36,7 @@ private fun PlainRow(
     modifier: Modifier = Modifier,
     overline: String? = null,
     icon: ImageVector? = null,
+    leading: (@Composable () -> Unit)? = icon?.let { { IconBadge(it) } },
     headlineColor: Color = Color.Unspecified,
     supporting: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -45,7 +48,7 @@ private fun PlainRow(
         modifier = modifier.semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) IconBadge(icon, Modifier.padding(start = MaterialTheme.spacing.medium))
+        if (leading != null) Box(Modifier.padding(start = MaterialTheme.spacing.medium)) { leading() }
         ListItem(
             modifier = Modifier.weight(1f),
             overlineContent = overline?.let { { Text(it) } },
@@ -98,6 +101,30 @@ fun LinkRow(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Mod
         icon = icon,
         modifier = modifier.clickable(role = Role.Button, onClick = onClick),
         trailing = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+    )
+}
+
+/** A row that opens a choice in the app, as the chevron says. */
+@Composable
+fun MenuRow(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    PlainRow(
+        headline = label,
+        icon = icon,
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+        trailing = {
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        },
+    )
+}
+
+/** One of several things to pick, with what sets it apart at the end; [leading] takes the place of the icon. */
+@Composable
+fun DetailRow(label: String, detail: String, leading: @Composable () -> Unit, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    PlainRow(
+        headline = label,
+        leading = leading,
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+        trailing = { Text(detail, style = MaterialTheme.typography.bodyMedium) },
     )
 }
 

@@ -147,7 +147,6 @@ fun CardScreen(
             selection = state.selection,
             onSelect = actions::onSelectProfile,
             onDismiss = { pickerOpen = false },
-            useDialog = isWide,
         )
     }
 }

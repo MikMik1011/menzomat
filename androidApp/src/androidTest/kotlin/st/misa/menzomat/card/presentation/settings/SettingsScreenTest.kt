@@ -13,14 +13,20 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.junit.Rule
 import org.junit.Test
+import st.misa.menzomat.FakeWidgetPinner
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.about_license
 import st.misa.menzomat.shared.resources.about_privacy
 import st.misa.menzomat.shared.resources.about_report
 import st.misa.menzomat.shared.resources.about_source
 import st.misa.menzomat.shared.resources.about_tip
+import st.misa.menzomat.shared.resources.settings_widget_add
+import st.misa.menzomat.shared.resources.settings_widget_next_meal
+import st.misa.menzomat.shared.resources.settings_widget_size
 import st.misa.menzomat.testPlatform
 import st.misa.menzomat.ui.platform.LocalPlatformServices
+import st.misa.menzomat.ui.platform.PinnableWidget
+import st.misa.menzomat.ui.platform.PlatformServices
 import st.misa.menzomat.ui.theme.MenzomatTheme
 import kotlin.test.assertEquals
 
@@ -32,10 +38,10 @@ class SettingsScreenTest {
 
     private val opened = mutableListOf<String>()
 
-    private fun show(actions: SettingsActions = NoSettingsActions) {
+    private fun show(actions: SettingsActions = NoSettingsActions, platform: PlatformServices = testPlatform) {
         val uriHandler = object : UriHandler { override fun openUri(uri: String) { opened += uri } }
         rule.setContent {
-            CompositionLocalProvider(LocalPlatformServices provides testPlatform, LocalUriHandler provides uriHandler) {
+            CompositionLocalProvider(LocalPlatformServices provides platform, LocalUriHandler provides uriHandler) {
                 MenzomatTheme {
                     SettingsScreen(SettingsUiState(), actions, onBack = {})
                 }
@@ -81,5 +87,25 @@ class SettingsScreenTest {
 
         rule.onNodeWithText(string(Res.string.about_report)).performScrollTo().assertIsDisplayed().performClick()
         assertEquals(1, reported)
+    }
+
+    @Test
+    fun pickingAWidgetAddsItAndClosesThePicker() {
+        val pinner = FakeWidgetPinner()
+        show(platform = testPlatform(pinner))
+
+        PinnableWidget.entries.forEach { widget ->
+            rule.onNodeWithText(string(Res.string.settings_widget_add)).performScrollTo().performClick()
+            rule.onNodeWithText(runBlocking { getString(Res.string.settings_widget_size, widget.columns, widget.rows) }).performClick()
+            rule.onNodeWithText(string(Res.string.settings_widget_next_meal)).assertDoesNotExist()
+        }
+        assertEquals(PinnableWidget.entries.toList(), pinner.pinned)
+    }
+
+    @Test
+    fun widgetsAreNotOfferedWhenTheHomeScreenCannotTakeThem() {
+        show(platform = testPlatform(FakeWidgetPinner(isSupported = false)))
+
+        rule.onNodeWithText(string(Res.string.settings_widget_add)).assertDoesNotExist()
     }
 }
