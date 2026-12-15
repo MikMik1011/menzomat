@@ -1,10 +1,13 @@
 package st.misa.menzomat.ui.platform
 
 import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.LabeledIntent
 import android.content.pm.PackageManager
@@ -32,13 +35,21 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import st.misa.menzomat.ui.theme.ContrastLevel
 
-/** The Android bindings of the shared UI's platform needs. Activity-owned: the share sheet and settings are launched from it. */
-fun androidPlatformServices(activity: ComponentActivity): PlatformServices = PlatformServices(
+/**
+ * The Android bindings of the shared UI's platform needs. Activity-owned: the share sheet and settings are launched from it.
+ *
+ * @param widgetReceiver the receiver behind each widget Settings offers; the receivers live in the app.
+ */
+fun androidPlatformServices(
+    activity: ComponentActivity,
+    widgetReceiver: (PinnableWidget) -> Class<out AppWidgetProvider>,
+): PlatformServices = PlatformServices(
     shareSheet = AndroidShareSheet(activity),
     clipboard = AndroidTextClipboard(activity),
     fileSaver = AndroidFileSaver(activity),
     bugReporter = AndroidBugReporter(activity),
     nfcSettings = AndroidNfcSettings(activity),
+    widgetPinner = AndroidWidgetPinner(activity, widgetReceiver),
     dateFormatter = AndroidDateFormatter(),
     theme = AndroidThemePlatform(),
     appInfo = AppInfo(activity.appVersionName()),
@@ -140,6 +151,23 @@ private fun PackageManager.handlersOf(intent: Intent): List<ResolveInfo> =
 private class AndroidNfcSettings(private val activity: Activity) : NfcSettings {
     override fun open() {
         runCatching { activity.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) }
+    }
+}
+
+private class AndroidWidgetPinner(
+    private val activity: Activity,
+    private val receiver: (PinnableWidget) -> Class<out AppWidgetProvider>,
+) : WidgetPinner {
+    private val manager = AppWidgetManager.getInstance(activity)
+
+    // Asked each time: it is the current launcher that answers, and the user can change it.
+    override val isSupported: Boolean get() = manager.isRequestPinAppWidgetSupported
+
+    override fun pin(widget: PinnableWidget): Boolean = try {
+        manager.requestPinAppWidget(ComponentName(activity, receiver(widget)), null, null)
+    } catch (e: IllegalStateException) {
+        // The app has just left the foreground, as when the tap lands while it is being closed.
+        false
     }
 }
 

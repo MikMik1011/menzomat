@@ -40,6 +40,26 @@ interface NfcSettings {
     fun open()
 }
 
+/**
+ * The widgets offered in Settings: the entries of the system's widget picker, with the cells each starts at. The
+ * launcher goes by androidApp's `res/xml/widget_*.xml`, so the two must agree (`PinnableWidgetTest` checks).
+ */
+enum class PinnableWidget(val columns: Int, val rows: Int) {
+    NextMeal(1, 1),
+    MealsWide(3, 1),
+    MealsLarge(3, 2),
+    MealsRows(2, 3),
+}
+
+/** Puts a widget on the home screen. The system asks the user first, and placed widgets are resized there. */
+interface WidgetPinner {
+    /** False when the home screen cannot take a widget from an app, or the platform has no such request. */
+    val isSupported: Boolean
+
+    /** False when the home screen did not take the request; true says nothing about what the user then answers. */
+    fun pin(widget: PinnableWidget): Boolean
+}
+
 /** Dates the way the phone's language and region write them. */
 interface DateFormatter {
     fun mediumDate(date: LocalDate): String
@@ -79,6 +99,7 @@ class PlatformServices(
     val fileSaver: FileSaver,
     val bugReporter: BugReporter,
     val nfcSettings: NfcSettings,
+    val widgetPinner: WidgetPinner,
     val dateFormatter: DateFormatter,
     val theme: ThemePlatform,
     val appInfo: AppInfo,

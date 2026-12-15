@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the 4×2 entry shows until it is first drawn: a faint outline of its layout, a spinner for the middle number. -->
+<!-- What the 3×2 entry shows until it is first drawn: a faint outline of its layout, a spinner for the middle number. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"

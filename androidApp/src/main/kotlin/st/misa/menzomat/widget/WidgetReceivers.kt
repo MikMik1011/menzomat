@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import st.misa.menzomat.ui.platform.PinnableWidget
 
 /**
  * The widget picker lists one entry per receiver, so the user picks the size a widget starts at. Every entry shows
@@ -50,7 +51,7 @@ class MealsWideWidgetReceiver : MealsWidgetReceiver(WidgetPickerEntry.MealsWide)
 /** "Meals", 2×3. */
 class MealsRowsWidgetReceiver : MealsWidgetReceiver(WidgetPickerEntry.MealsRows)
 
-/** "Meals", 4×2. */
+/** "Meals", 3×2. */
 class MealsLargeWidgetReceiver : MealsWidgetReceiver(WidgetPickerEntry.MealsLarge)
 
 val widgetPickerReceivers = listOf(
@@ -59,6 +60,14 @@ val widgetPickerReceivers = listOf(
     MealsRowsWidgetReceiver::class.java,
     MealsLargeWidgetReceiver::class.java,
 )
+
+/** The picker entry Settings adds for [widget]. */
+fun receiverOf(widget: PinnableWidget): Class<out MealsWidgetReceiver> = when (widget) {
+    PinnableWidget.NextMeal -> NextMealWidgetReceiver::class.java
+    PinnableWidget.MealsWide -> MealsWideWidgetReceiver::class.java
+    PinnableWidget.MealsLarge -> MealsLargeWidgetReceiver::class.java
+    PinnableWidget.MealsRows -> MealsRowsWidgetReceiver::class.java
+}
 
 /** The alarm set for when a meal stops being served or a month begins, and the phone's clock, time zone or language changing. */
 class WidgetRefreshReceiver : BroadcastReceiver() {

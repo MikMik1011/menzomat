@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import org.koin.android.ext.android.inject
 import st.misa.menzomat.card.data.nfc.AndroidNfcReader
 import st.misa.menzomat.ui.platform.androidPlatformServices
+import st.misa.menzomat.widget.receiverOf
 
 class MainActivity : ComponentActivity() {
     private val nfcReader: AndroidNfcReader by inject()
@@ -16,7 +17,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val platform = androidPlatformServices(this)
+        val platform = androidPlatformServices(this, ::receiverOf)
         setContent {
             MenzomatApp(
                 platform = platform,

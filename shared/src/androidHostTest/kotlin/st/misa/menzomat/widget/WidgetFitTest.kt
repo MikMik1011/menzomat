@@ -95,6 +95,7 @@ class WidgetFitTest {
             WidgetSizes.TallRows to Layout.Rows,
             WidgetSizes.WideCompact to Layout.Wide,
             WidgetSizes.Wide to Layout.Wide,
+            WidgetSizes.NarrowLarge to Layout.Large,
             WidgetSizes.Large to Layout.Large,
             WidgetSizes.TallLarge to Layout.Large,
         )
@@ -113,6 +114,16 @@ class WidgetFitTest {
         assertEquals(Layout.TallColumn, shownAs(85, 329))
         assertEquals(Layout.Rows, shownAs(181, 329))
         assertEquals(Layout.Large, shownAs(276, 329))
+    }
+
+    @Test
+    fun `a three by two is drawn large on narrow phones and five column launchers too`() {
+        assertEquals(Layout.Large, shownAs(276, 223))
+        assertEquals(Layout.Large, shownAs(238, 195))
+        assertEquals(Layout.Large, shownAs(219, 223))
+        // Two cells stay rows, also on the widest phones.
+        assertEquals(Layout.Rows, shownAs(200, 223))
+        assertEquals(Layout.Rows, shownAs(200, 340))
     }
 
     @Test

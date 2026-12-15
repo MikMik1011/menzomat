@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LunchDining
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -35,7 +36,11 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -47,9 +52,11 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import st.misa.menzomat.card.domain.model.ProfileSelection
@@ -66,6 +73,7 @@ import st.misa.menzomat.shared.resources.report_failed
 import st.misa.menzomat.shared.resources.settings_about_section
 import st.misa.menzomat.shared.resources.settings_back
 import st.misa.menzomat.shared.resources.settings_dynamic_color
+import st.misa.menzomat.shared.resources.settings_home_screen_section
 import st.misa.menzomat.shared.resources.settings_profile_auto
 import st.misa.menzomat.shared.resources.settings_profile_section
 import st.misa.menzomat.shared.resources.settings_theme_dark
@@ -73,11 +81,14 @@ import st.misa.menzomat.shared.resources.settings_theme_light
 import st.misa.menzomat.shared.resources.settings_theme_section
 import st.misa.menzomat.shared.resources.settings_theme_system
 import st.misa.menzomat.shared.resources.settings_title
+import st.misa.menzomat.shared.resources.settings_widget_add
+import st.misa.menzomat.shared.resources.settings_widget_failed
 import st.misa.menzomat.ui.components.ButtonLabel
 import st.misa.menzomat.ui.components.ChoiceRow
 import st.misa.menzomat.ui.components.InfoCard
 import st.misa.menzomat.ui.components.InfoRow
 import st.misa.menzomat.ui.components.LinkRow
+import st.misa.menzomat.ui.components.MenuRow
 import st.misa.menzomat.ui.components.SectionHeader
 import st.misa.menzomat.ui.components.SwitchRow
 import st.misa.menzomat.ui.platform.LocalPlatformServices
@@ -153,6 +164,7 @@ fun SettingsScreen(
             ) {
                 ProfileSection(state, actions)
                 ThemeSection(state, actions)
+                HomeScreenSection(snackbarHostState)
                 AboutSection(actions)
             }
         }
@@ -228,6 +240,32 @@ private fun ThemeSection(state: SettingsUiState, actions: SettingsActions) {
                 onCheckedChange = actions::onToggleDynamicColor,
             )
         }
+    }
+}
+
+/** Left out when the home screen cannot take a widget from an app. */
+@Composable
+private fun HomeScreenSection(snackbarHostState: SnackbarHostState) {
+    val pinner = LocalPlatformServices.current.widgetPinner
+    var isSupported by remember(pinner) { mutableStateOf(pinner.isSupported) }
+    // The user may come back with another launcher.
+    LifecycleResumeEffect(pinner) {
+        isSupported = pinner.isSupported
+        onPauseOrDispose {}
+    }
+    if (!isSupported) return
+    var isPicking by rememberSaveable { mutableStateOf(false) }
+    SectionTitle(stringResource(Res.string.settings_home_screen_section))
+    InfoCard {
+        MenuRow(stringResource(Res.string.settings_widget_add), Icons.Rounded.Widgets, onClick = { isPicking = true })
+    }
+    val scope = rememberCoroutineScope()
+    val failedMessage = stringResource(Res.string.settings_widget_failed)
+    if (isPicking) {
+        WidgetPicker(
+            onPick = { widget -> if (!pinner.pin(widget)) scope.launch { snackbarHostState.showSnackbar(failedMessage) } },
+            onDismiss = { isPicking = false },
+        )
     }
 }
 

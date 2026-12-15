@@ -8,14 +8,19 @@ import st.misa.menzomat.ui.platform.DateFormatter
 import st.misa.menzomat.ui.platform.FileSaver
 import st.misa.menzomat.ui.platform.NfcSettings
 import st.misa.menzomat.ui.platform.NoPlatformTheme
+import st.misa.menzomat.ui.platform.PinnableWidget
 import st.misa.menzomat.ui.platform.PlatformServices
 import st.misa.menzomat.ui.platform.ShareSheet
 import st.misa.menzomat.ui.platform.YearForm
 import st.misa.menzomat.ui.platform.TextAttachment
 import st.misa.menzomat.ui.platform.TextClipboard
+import st.misa.menzomat.ui.platform.WidgetPinner
 
 /** Platform services for UI tests: ISO dates, a fixed version, nothing to share, copy, save, report or open. */
-val testPlatform = PlatformServices(
+val testPlatform = testPlatform(FakeWidgetPinner())
+
+/** The same, with the [widgetPinner] a test looks into. */
+fun testPlatform(widgetPinner: WidgetPinner) = PlatformServices(
     shareSheet = object : ShareSheet { override suspend fun shareText(text: String) = Unit },
     clipboard = object : TextClipboard { override suspend fun copyText(text: String) = Unit },
     fileSaver = object : FileSaver { override suspend fun saveText(suggestedName: String, text: String) = true },
@@ -23,6 +28,7 @@ val testPlatform = PlatformServices(
         override suspend fun compose(address: String, subject: String, body: String, attachment: TextAttachment?) = true
     },
     nfcSettings = object : NfcSettings { override fun open() = Unit },
+    widgetPinner = widgetPinner,
     dateFormatter = object : DateFormatter {
         override fun mediumDate(date: LocalDate) = date.toString()
         override fun monthAndYear(month: YearMonth) = month.toString()
@@ -31,3 +37,13 @@ val testPlatform = PlatformServices(
     theme = NoPlatformTheme,
     appInfo = AppInfo(versionName = "1.2.3"),
 )
+
+/** Remembers the widgets it was asked to add; without [takesRequests] the home screen refuses them. */
+class FakeWidgetPinner(override val isSupported: Boolean = true, private val takesRequests: Boolean = true) : WidgetPinner {
+    val pinned = mutableListOf<PinnableWidget>()
+
+    override fun pin(widget: PinnableWidget): Boolean {
+        pinned += widget
+        return takesRequests
+    }
+}

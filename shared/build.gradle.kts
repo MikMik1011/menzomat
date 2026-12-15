@@ -65,3 +65,11 @@ compose.resources {
     packageOfResClass = "st.misa.menzomat.shared.resources"
     publicResClass = true
 }
+
+// Some host tests read resource files straight from the sources (the strings of both languages, the widget's provider
+// XML), so a change to one has to run them again instead of counting as up to date.
+tasks.withType<Test>().configureEach {
+    inputs.files(fileTree("src/commonMain/composeResources"), fileTree("../androidApp/src/main/res"))
+        .withPropertyName("resourcesReadByTests")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

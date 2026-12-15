@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Picker entry 4×2. Every entry is the same widget and resizes from 1×1 to 4×3. -->
+<!-- Picker entry 3×2. Every entry is the same widget and resizes from 1×1 to 4×3. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_loading_large"
-    android:minWidth="250dp"
+    android:minWidth="180dp"
     android:minHeight="110dp"
-    android:targetCellWidth="4"
+    android:targetCellWidth="3"
     android:targetCellHeight="2"
     android:minResizeWidth="40dp"
     android:minResizeHeight="40dp"

@@ -3,6 +3,7 @@ package st.misa.menzomat.ui
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 /**
  * Every string must exist in both languages with the same placeholders, so none shows up untranslated. That covers the
@@ -35,6 +36,18 @@ class StringResourcesParityTest {
         val serbian = entries("values")
         val english = entries("values-en")
         serbian.forEach { (name, placeholders) -> assertEquals(placeholders, english[name], "placeholders of $name") }
+    }
+
+    @Test
+    fun `settings names the widgets as the widget picker does`() {
+        fun text(folder: File, locale: String, name: String) =
+            Regex("""<string name="$name">(.*?)</string>""").find(File(folder, "$locale/strings.xml").readText())?.groupValues?.get(1)
+        listOf("values", "values-en").forEach { locale ->
+            listOf("widget_next_meal", "widget_meals").forEach { name ->
+                val pickerName = assertNotNull(text(appResources, locale, name), "$name in $locale")
+                assertEquals(pickerName, text(resources, locale, "settings_$name"), "$name in $locale")
+            }
+        }
     }
 
     @Test

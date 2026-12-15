@@ -137,6 +137,16 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_dynamic_color">Wallpaper colors</string>
 
+    <string name="settings_home_screen_section">Home screen</string>
+    <string name="settings_widget_add">Add widget</string>
+    <string name="settings_widget_failed">Could not add widget</string>
+    <!-- The two names are the ones in the system's widget picker (androidApp's strings.xml). -->
+    <string name="settings_widget_next_meal">Next meal</string>
+    <string name="settings_widget_meals">Meals</string>
+    <!-- Columns by rows of the home screen. -->
+    <string name="settings_widget_size">%1$d × %2$d</string>
+    <string name="settings_widget_size_description">%1$d by %2$d</string>
+
     <string name="settings_about_section">About</string>
     <string name="about_version">Version</string>
     <string name="about_source">Source code</string>
