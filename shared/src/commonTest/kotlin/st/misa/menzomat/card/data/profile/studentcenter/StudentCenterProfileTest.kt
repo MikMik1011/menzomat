@@ -6,6 +6,7 @@ import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.StudyLevel
+import st.misa.menzomat.card.domain.model.Validity
 import st.misa.menzomat.card.domain.model.WarningReason
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.profile.ProfileResolver
@@ -158,19 +159,35 @@ class StudentCenterProfileTest {
         assertEquals(LocalDate(2026, 10, 31), decode(currentCard.with(1 to null)).validity?.validUntil)
     }
 
-    @Test
-    fun `a belgrade card is valid until the date in its card number file`() {
-        val files = currentCard.with(6 to padded("160a18 160a18 00 010100", 24)).withCity(0x01)
-        assertEquals(LocalDate(2026, 10, 31), belgrade.decode(cardDump(files)).validity?.validUntil, "Belgrade writes the renewal date there")
+    /** The validity of a Belgrade card with [cardDate] in file 0x01 and [issued] in file 0x06, both `DD MM YY` in hex. */
+    private fun belgradeValidity(cardDate: String, issued: String): Validity? {
+        val files = currentCard.with(
+            1 to "0101${cardDate}01313532373031323334",
+            6 to padded("$issued $issued 00 010100", 24),
+        )
+        return belgrade.decode(cardDump(files)).validity
     }
 
     @Test
-    fun `the month in the card number file is always zero based`() {
-        val files = currentCard.with(
-            1 to "0101010a1b01313532373031323334",
-            6 to padded("020b1a 020b1a 00 010100", 24),
-        )
-        assertEquals(LocalDate(2027, 11, 1), belgrade.decode(cardDump(files)).validity?.validUntil, "month byte 10 is November")
+    fun `a belgrade card is renewed until the same day two years after its issue year`() {
+        val autumn = belgradeValidity(cardDate = "010a1b", issued = "020b1a")
+        assertEquals(LocalDate(2027, 11, 1), autumn?.validUntil)
+        assertEquals(LocalDate(2028, 11, 1), autumn?.renewedUntil)
+        val spring = belgradeValidity(cardDate = "010a1a", issued = "1b031a")
+        assertEquals(LocalDate(2026, 11, 1), spring?.validUntil)
+        assertEquals(LocalDate(2028, 11, 1), spring?.renewedUntil)
+    }
+
+    @Test
+    fun `no renewal is assumed for a belgrade card without an issue date`() {
+        val validity = belgradeValidity(cardDate = "010a1b", issued = "000000")
+        assertEquals(LocalDate(2027, 11, 1), validity?.validUntil)
+        assertNull(validity?.renewedUntil)
+    }
+
+    @Test
+    fun `no renewal is assumed for a novi sad card which has it written`() {
+        assertNull(decode().validity?.renewedUntil)
     }
 
     @Test

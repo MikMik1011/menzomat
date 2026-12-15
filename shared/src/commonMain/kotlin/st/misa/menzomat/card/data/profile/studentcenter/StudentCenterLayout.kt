@@ -16,7 +16,7 @@ internal object StudentCenterLayout {
 
     const val HOLDER = 0x00
 
-    /** `CITY 01 DD MM YY CITY number…`: the city code twice, a byte of unknown meaning (01 on every card seen), a date (its month always zero based) and the card number. The date is the renewal date in Belgrade and the card's own expiry in Novi Sad (`StudentCenter.writesCardExpiry`). */
+    /** `CITY 01 DD MM YY CITY number…`: the city code twice, a byte of unknown meaning (01 on every card seen), a date (its month always zero based) and the card number. The date is the first renewal date in Belgrade and the card's own expiry in Novi Sad (`StudentCenter.writesCardExpiry`). */
     const val CARD_NUMBER = 0x01
     const val BALANCE = 0x02
     const val TRANSACTION_COUNTER = 0x03
@@ -31,6 +31,9 @@ internal object StudentCenterLayout {
         0x00 to 256, 0x01 to 15, 0x02 to 11, 0x04 to 6, 0x05 to 6,
         0x06 to 24, 0x07 to 22, 0x08 to 6, 0x09 to 128, 0x0A to 7,
     )
+
+    /** A card is replaced this many years after the year it was issued in. */
+    const val CARD_YEARS = 2
 
     /** The study year in file 0x07 counts master's years from 10, so the first year of a master's is stored as 10. */
     const val FIRST_MASTER_YEAR = 10

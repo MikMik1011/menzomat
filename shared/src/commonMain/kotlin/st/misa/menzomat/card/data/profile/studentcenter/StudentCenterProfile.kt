@@ -27,6 +27,7 @@ import st.misa.menzomat.core.domain.util.dateOrNull
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.YearMonth
 
 /**
@@ -120,11 +121,17 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
         val validatedUntil = validityFile?.second
         val validity = if (validityFile != null || cardFile != null) {
             val cardDate = cardFile?.date
+            val issuedOn = validityFile?.first
             val renewalDue = if (center.writesCardExpiry) cardDate?.minus(DatePeriod(years = 1)) else cardDate
             Validity(
-                issuedOn = validityFile?.first,
+                issuedOn = issuedOn,
                 // The later date, so a card that was renewed is never taken for one that was not.
                 validUntil = listOfNotNull(renewalDue, validatedUntil).maxOrNull(),
+                renewedUntil = if (center.writesCardExpiry || cardDate == null || issuedOn == null) {
+                    null
+                } else {
+                    cardDate.plus(DatePeriod(years = issuedOn.year + StudentCenterLayout.CARD_YEARS - cardDate.year))
+                },
             )
         } else {
             null

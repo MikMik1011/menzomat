@@ -35,7 +35,8 @@ internal class StudentCenter(
     /**
      * Whether file 0x01 holds the day the card itself expires, two years after it is issued, instead of the day
      * it must next be renewed. Cards are renewed yearly, so the renewal is a year before that expiry until the
-     * renewal date (file 0x06) is written.
+     * renewal date (file 0x06) is written. Where this is false the renewal is never written on the card, so it
+     * is assumed every year until the card is replaced, on the same day two years after the year it was issued in.
      */
     val writesCardExpiry: Boolean,
 )
@@ -95,7 +96,7 @@ internal object StudentCenters {
         writesMedicalCheck = false,
         // Belgrade does not carry meals over: they expire with their month.
         carriesMealsOver = false,
-        // Belgrade writes the renewal date into file 0x01 and leaves the validated-until date in file 0x06 empty.
+        // Belgrade writes the first renewal date into file 0x01 and nothing when the card is renewed.
         writesCardExpiry = false,
     )
 

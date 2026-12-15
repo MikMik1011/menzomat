@@ -29,6 +29,7 @@ EXPECTED_SIZES = {0x00: 256, 0x01: 15, 0x02: 11, 0x04: 6, 0x05: 6, 0x06: 24, 0x0
 FIRST_MASTER_YEAR = 10
 BASE_SCORE, PER_FILE_SCORE = 45, 5
 EXPIRES_SOON_DAYS = 30
+CARD_YEARS = 2  # a card is replaced this many years after its issue year
 
 MONTHS = ["January", "February", "March", "April", "May", "June",
           "July", "August", "September", "October", "November", "December"]
@@ -137,12 +138,12 @@ def resolve_transaction_date(day, month, year, balance_month, today):
     return next((d for d in ordered if d and d <= today), next((d for d in ordered if d), None))
 
 
-def minus_one_year(d):
-    """Like kotlinx-datetime's minus(DatePeriod(years = 1)): 29 February becomes 28 February."""
+def in_year(d, year):
+    """Like kotlinx-datetime's plus(DatePeriod(years = …)): 29 February becomes 28 February."""
     try:
-        return d.replace(year=d.year - 1)
+        return d.replace(year=year)
     except ValueError:
-        return d.replace(year=d.year - 1, day=28)
+        return d.replace(year=year, day=28)
 
 
 def find_application(dump):
@@ -252,10 +253,15 @@ def decode(files, center, read_on):
     validity = None
     if validity_file or card:
         card_date = make_date(*card[0], zero_based=True) if card else None
-        renewal_due = minus_one_year(card_date) if card_date and center.writes_card_expiry else card_date
-        validity = {"issued_on": validity_file[0] if validity_file else None,
+        issued_on = validity_file[0] if validity_file else None
+        renewal_due = in_year(card_date, card_date.year - 1) if card_date and center.writes_card_expiry else card_date
+        # Where renewals are never written they are assumed until the card is replaced.
+        renewed_until = (in_year(card_date, issued_on.year + CARD_YEARS)
+                         if card_date and issued_on and not center.writes_card_expiry else None)
+        validity = {"issued_on": issued_on,
                     # The later date, so a card that was renewed is never taken for one that was not.
-                    "valid_until": max((d for d in (renewal_due, validated_until) if d), default=None)}
+                    "valid_until": max((d for d in (renewal_due, validated_until) if d), default=None),
+                    "renewed_until": renewed_until}
 
     extras = []
     if file_data(files, MEDICAL_CHECK) is not None and (medical_check or center.writes_medical_check):
@@ -320,9 +326,19 @@ def meals_today(bal, carries_over, today):
     return "expired", ym, now
 
 
+def valid_as_of(validity, today):
+    """Port of Validity.asOf: each time the date passes the card counts as renewed, until it is replaced."""
+    if not validity or not validity["valid_until"] or not validity["renewed_until"]:
+        return validity
+    until = written = validity["valid_until"]
+    while today > until and in_year(written, until.year + 1) <= validity["renewed_until"]:
+        until = in_year(written, until.year + 1)
+    return {**validity, "valid_until": until}
+
+
 def format_card(card, center, today):
     out = []
-    validity = card["validity"]
+    validity = valid_as_of(card["validity"], today)
     if message := expiry_message(validity, today):
         out += [f"!! {message}", ""]
 

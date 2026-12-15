@@ -46,6 +46,8 @@ data class Validity(
      * year, so this is the renewal date, not the day the card itself runs out. Null when the card carries no date.
      */
     val validUntil: LocalDate?,
+    /** The day the card is replaced, where renewals are not written on it and have to be assumed until then (see [asOf]). */
+    val renewedUntil: LocalDate? = null,
 )
 
 data class MealBalance(
