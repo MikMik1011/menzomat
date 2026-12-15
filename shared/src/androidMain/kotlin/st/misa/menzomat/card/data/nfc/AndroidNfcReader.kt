@@ -10,6 +10,10 @@ import android.nfc.Tag
 import android.nfc.tech.IsoDep
 import android.os.Bundle
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -17,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.domain.nfc.NfcReader
@@ -44,6 +49,16 @@ class AndroidNfcReader(context: Context) : NfcReader {
 
     /** The activity in the foreground, between [enable] and [disable]. */
     private var foregroundActivity: Activity? = null
+
+    /** The main thread, where the activity calls [enable] and [disable]. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** Asks for reader mode, more than once ([requestReaderMode]); cancelled when the activity pauses. */
+    private var readerModeRequests: Job? = null
+
+    /** Whether a card came since reader mode was last started; set on a binder thread. */
+    @Volatile
+    private var isCardSeen = false
 
     private val adapterStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -73,16 +88,28 @@ class AndroidNfcReader(context: Context) : NfcReader {
     fun disable(activity: Activity) {
         if (foregroundActivity === activity) {
             foregroundActivity = null
+            readerModeRequests?.cancel()
             if (adapter != null) activity.unregisterReceiver(adapterStateReceiver)
         }
         adapter?.disableReaderMode(activity)
     }
 
     private fun startReaderMode(activity: Activity) {
+        readerModeRequests?.cancel()
+        isCardSeen = false
+        readerModeRequests = scope.launch {
+            requestReaderMode(isCardSeen = { isCardSeen }) { enableReaderMode(activity) }
+        }
+    }
+
+    private fun enableReaderMode(activity: Activity) {
         val options = Bundle().apply { putInt(NfcAdapter.EXTRA_READER_PRESENCE_CHECK_DELAY, PRESENCE_CHECK_MS) }
         adapter?.enableReaderMode(
             activity,
-            { tag -> _tags.tryEmit(IsoDepTag(tag, ioLock)) },
+            { tag ->
+                isCardSeen = true
+                _tags.tryEmit(IsoDepTag(tag, ioLock))
+            },
             NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK,
             options,
         )
