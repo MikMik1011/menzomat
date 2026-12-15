@@ -1,2 +1,5 @@
+- New: add a widget to your home screen right from Settings.
+- New: if the app does not know your faculty, you can report it from the card screen.
+- Belgrade: "Card valid until" was a month early, and renewed cards were shown as expired. The card does not record renewals, so the app now assumes you renew it every year.
+- A new card no longer shows a purchase from the year 2000.
 - Fixed: sometimes the app did not react to the card until it was closed and opened again.
-- New: if the app does not know your faculty, you can report it right from the card screen.

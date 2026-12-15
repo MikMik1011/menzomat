@@ -1,2 +1,5 @@
+- Novo: vidžet može da se doda na početni ekran iz podešavanja.
+- Novo: ako aplikacija ne prepozna fakultet, to može da se prijavi sa ekrana kartice.
+- Beograd: „Kartica važi do“ je bilo mesec dana ranije, a overene kartice su prikazivane kao istekle. Overa se ne upisuje na karticu, pa aplikacija sada računa da se overava svake godine.
+- Nova kartica više ne prikazuje kupovinu iz 2000. godine.
 - Ispravljeno: aplikacija ponekad nije reagovala na karticu dok se ne zatvori i ponovo otvori.
-- Novo: ako aplikacija ne prepozna fakultet, to može da se prijavi direktno sa ekrana kartice.
