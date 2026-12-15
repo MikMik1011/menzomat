@@ -81,10 +81,10 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
             val cursor = ByteCursor(data)
             val year = cursor.u8()
             val month = cursor.u8()
-            // A card that was never used has no year yet.
+            // A card that was never used may have no year yet, and then its meals left to buy are not set either.
             val yearMonth = if (year == 0) null else runCatching { YearMonth(2000 + year, month) }.getOrNull()
             if (yearMonth == null && year != 0) scope.warn(fileLabel(StudentCenterLayout.BALANCE), WarningReason.Invalid("$month/$year"))
-            Balances(month, yearMonth, cursor.meals(), cursor.meals(), cursor.meals())
+            Balances(month, yearMonth, cursor.meals(), cursor.meals().takeUnless { year == 0 }, cursor.meals())
         }
 
         val transaction = scope.readFile(app, StudentCenterLayout.LAST_TRANSACTION) { data ->
@@ -234,7 +234,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
         val monthValue: Int,
         val yearMonth: YearMonth?,
         val now: MealBalance,
-        val leftToBuy: MealBalance,
+        val leftToBuy: MealBalance?,
         val nextMonth: MealBalance,
     )
 

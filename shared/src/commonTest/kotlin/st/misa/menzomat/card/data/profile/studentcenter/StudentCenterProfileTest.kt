@@ -229,6 +229,14 @@ class StudentCenterProfileTest {
     }
 
     @Test
+    fun `meals left to buy are only known once the card has a balance month`() {
+        assertNull(decode(currentCard.with(2 to "0001" + "00".repeat(9))).mealsLeftToBuy)
+        val unusedInBelgrade = currentCard.with(2 to "1a0c000000151515000000", 4 to "010100000000").withCity(0x01)
+        assertEquals(MealBalance(21, 21, 21), belgrade.decode(cardDump(unusedInBelgrade)).mealsLeftToBuy)
+        assertEquals(MealBalance.NONE, decode(currentCard.with(2 to "1a0c" + "00".repeat(9))).mealsLeftToBuy, "everything bought")
+    }
+
+    @Test
     fun `an unreadable transaction counter is left out without a warning`() {
         val card = decode(cardWithUnreadableCounter)
         assertTrue(card.extras.none { it.key == "transaction-counter" })

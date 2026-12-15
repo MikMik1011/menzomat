@@ -221,12 +221,12 @@ def decode(files, center, read_on):
 
     def balances(c, label):
         year, month = c.u8(), c.u8()
-        # A card that was never used has no year yet.
+        # A card that was never used may have no year yet, and then its meals left to buy are not set either.
         year_month = (2000 + year, month) if year and 1 <= month <= 12 else None
         if year_month is None and year:
             warnings.append((label, f"invalid value: {month}/{year}"))
         return {"month": month, "year_month": year_month,
-                "now": read_meals(c), "left_to_buy": read_meals(c), "next_month": read_meals(c)}
+                "now": read_meals(c), "left_to_buy": read_meals(c) if year else c.skip(3), "next_month": read_meals(c)}
 
     bal = read(BALANCE, balances)
 
@@ -377,7 +377,8 @@ def format_card(card, center, today):
             out.append("  !! These meals have expired")
         rows = [("Balance", meals)]
         if state == "current":
-            rows.append(("Left to buy", bal["left_to_buy"]))
+            if bal["left_to_buy"]:
+                rows.append(("Left to buy", bal["left_to_buy"]))
             if any(bal["next_month"].values()):
                 rows.append(("Next month", bal["next_month"]))
         out.append(f"  {'':<12}{'Breakfast':>10}{'Lunch':>8}{'Dinner':>8}")
