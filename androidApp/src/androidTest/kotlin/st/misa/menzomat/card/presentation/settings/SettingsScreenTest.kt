@@ -21,6 +21,7 @@ import st.misa.menzomat.shared.resources.about_report
 import st.misa.menzomat.shared.resources.about_source
 import st.misa.menzomat.shared.resources.about_tip
 import st.misa.menzomat.shared.resources.settings_widget_add
+import st.misa.menzomat.shared.resources.settings_widget_failed
 import st.misa.menzomat.shared.resources.settings_widget_next_meal
 import st.misa.menzomat.shared.resources.settings_widget_size
 import st.misa.menzomat.testPlatform
@@ -100,6 +101,15 @@ class SettingsScreenTest {
             rule.onNodeWithText(string(Res.string.settings_widget_next_meal)).assertDoesNotExist()
         }
         assertEquals(PinnableWidget.entries.toList(), pinner.pinned)
+    }
+
+    @Test
+    fun aRefusedWidgetSaysSo() {
+        show(platform = testPlatform(FakeWidgetPinner(takesRequests = false)))
+
+        rule.onNodeWithText(string(Res.string.settings_widget_add)).performScrollTo().performClick()
+        rule.onNodeWithText(string(Res.string.settings_widget_next_meal)).performClick()
+        rule.onNodeWithText(string(Res.string.settings_widget_failed)).assertIsDisplayed()
     }
 
     @Test

@@ -38,9 +38,12 @@ fun testPlatform(widgetPinner: WidgetPinner) = PlatformServices(
     appInfo = AppInfo(versionName = "1.2.3"),
 )
 
-/** Remembers the widgets it was asked to add. */
-class FakeWidgetPinner(override val isSupported: Boolean = true) : WidgetPinner {
+/** Remembers the widgets it was asked to add; without [takesRequests] the home screen refuses them. */
+class FakeWidgetPinner(override val isSupported: Boolean = true, private val takesRequests: Boolean = true) : WidgetPinner {
     val pinned = mutableListOf<PinnableWidget>()
 
-    override fun pin(widget: PinnableWidget) { pinned += widget }
+    override fun pin(widget: PinnableWidget): Boolean {
+        pinned += widget
+        return takesRequests
+    }
 }

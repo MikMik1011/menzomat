@@ -56,7 +56,8 @@ interface WidgetPinner {
     /** False when the home screen cannot take a widget from an app, or the platform has no such request. */
     val isSupported: Boolean
 
-    fun pin(widget: PinnableWidget)
+    /** False when the home screen did not take the request; true says nothing about what the user then answers. */
+    fun pin(widget: PinnableWidget): Boolean
 }
 
 /** Dates the way the phone's language and region write them. */

@@ -163,9 +163,11 @@ private class AndroidWidgetPinner(
     // Asked each time: it is the current launcher that answers, and the user can change it.
     override val isSupported: Boolean get() = manager.isRequestPinAppWidgetSupported
 
-    override fun pin(widget: PinnableWidget) {
-        // Throws when the app has just left the foreground, as when the tap lands while it is being closed.
-        runCatching { manager.requestPinAppWidget(ComponentName(activity, receiver(widget)), null, null) }
+    override fun pin(widget: PinnableWidget): Boolean = try {
+        manager.requestPinAppWidget(ComponentName(activity, receiver(widget)), null, null)
+    } catch (e: IllegalStateException) {
+        // The app has just left the foreground, as when the tap lands while it is being closed.
+        false
     }
 }
 

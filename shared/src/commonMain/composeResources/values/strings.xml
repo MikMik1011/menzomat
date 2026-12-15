@@ -141,11 +141,13 @@
 
     <string name="settings_home_screen_section">Početni ekran</string>
     <string name="settings_widget_add">Dodaj vidžet</string>
+    <string name="settings_widget_failed">Vidžet nije dodat</string>
     <!-- The two names are the ones in the system's widget picker (androidApp's strings.xml). -->
     <string name="settings_widget_next_meal">Sledeći obrok</string>
     <string name="settings_widget_meals">Obroci</string>
     <!-- Columns by rows of the home screen. -->
     <string name="settings_widget_size">%1$d × %2$d</string>
+    <string name="settings_widget_size_description">%1$d puta %2$d</string>
 
     <string name="settings_about_section">O aplikaciji</string>
     <string name="about_version">Verzija</string>

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import st.misa.menzomat.ui.theme.spacing
 
@@ -117,14 +118,26 @@ fun MenuRow(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Mod
     )
 }
 
-/** One of several things to pick, with what sets it apart at the end; [leading] takes the place of the icon. */
+/**
+ * One of several things to pick, with what sets it apart at the end, which a screen reader gets in words
+ * ([detailDescription]); [leading] takes the place of the icon.
+ */
 @Composable
-fun DetailRow(label: String, detail: String, leading: @Composable () -> Unit, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun DetailRow(
+    label: String,
+    detail: String,
+    detailDescription: String,
+    leading: @Composable () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     PlainRow(
         headline = label,
         leading = leading,
         modifier = modifier.clickable(role = Role.Button, onClick = onClick),
-        trailing = { Text(detail, style = MaterialTheme.typography.bodyMedium) },
+        trailing = {
+            Text(detail, Modifier.semantics { contentDescription = detailDescription }, style = MaterialTheme.typography.bodyMedium)
+        },
     )
 }
 

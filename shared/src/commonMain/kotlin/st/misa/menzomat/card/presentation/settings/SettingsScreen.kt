@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,9 +52,11 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import st.misa.menzomat.card.domain.model.ProfileSelection
@@ -79,6 +82,7 @@ import st.misa.menzomat.shared.resources.settings_theme_section
 import st.misa.menzomat.shared.resources.settings_theme_system
 import st.misa.menzomat.shared.resources.settings_title
 import st.misa.menzomat.shared.resources.settings_widget_add
+import st.misa.menzomat.shared.resources.settings_widget_failed
 import st.misa.menzomat.ui.components.ButtonLabel
 import st.misa.menzomat.ui.components.ChoiceRow
 import st.misa.menzomat.ui.components.InfoCard
@@ -160,7 +164,7 @@ fun SettingsScreen(
             ) {
                 ProfileSection(state, actions)
                 ThemeSection(state, actions)
-                HomeScreenSection()
+                HomeScreenSection(snackbarHostState)
                 AboutSection(actions)
             }
         }
@@ -241,16 +245,28 @@ private fun ThemeSection(state: SettingsUiState, actions: SettingsActions) {
 
 /** Left out when the home screen cannot take a widget from an app. */
 @Composable
-private fun HomeScreenSection() {
+private fun HomeScreenSection(snackbarHostState: SnackbarHostState) {
     val pinner = LocalPlatformServices.current.widgetPinner
-    val isSupported = remember(pinner) { pinner.isSupported }
+    var isSupported by remember(pinner) { mutableStateOf(pinner.isSupported) }
+    // The user may come back with another launcher.
+    LifecycleResumeEffect(pinner) {
+        isSupported = pinner.isSupported
+        onPauseOrDispose {}
+    }
     if (!isSupported) return
     var isPicking by rememberSaveable { mutableStateOf(false) }
     SectionTitle(stringResource(Res.string.settings_home_screen_section))
     InfoCard {
         MenuRow(stringResource(Res.string.settings_widget_add), Icons.Rounded.Widgets, onClick = { isPicking = true })
     }
-    if (isPicking) WidgetPicker(onPick = pinner::pin, onDismiss = { isPicking = false })
+    val scope = rememberCoroutineScope()
+    val failedMessage = stringResource(Res.string.settings_widget_failed)
+    if (isPicking) {
+        WidgetPicker(
+            onPick = { widget -> if (!pinner.pin(widget)) scope.launch { snackbarHostState.showSnackbar(failedMessage) } },
+            onDismiss = { isPicking = false },
+        )
+    }
 }
 
 @Composable

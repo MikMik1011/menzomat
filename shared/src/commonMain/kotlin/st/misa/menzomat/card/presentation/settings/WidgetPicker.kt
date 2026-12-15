@@ -17,10 +17,12 @@ import st.misa.menzomat.shared.resources.settings_widget_add
 import st.misa.menzomat.shared.resources.settings_widget_meals
 import st.misa.menzomat.shared.resources.settings_widget_next_meal
 import st.misa.menzomat.shared.resources.settings_widget_size
+import st.misa.menzomat.shared.resources.settings_widget_size_description
 import st.misa.menzomat.ui.components.BadgeSize
 import st.misa.menzomat.ui.components.DetailRow
 import st.misa.menzomat.ui.components.PickerSheet
 import st.misa.menzomat.ui.platform.PinnableWidget
+import st.misa.menzomat.ui.theme.spacing
 
 /** The widgets of the system's picker, each with the cells it takes. Picking one closes this; the system asks the rest. */
 @Composable
@@ -30,6 +32,7 @@ internal fun WidgetPicker(onPick: (PinnableWidget) -> Unit, onDismiss: () -> Uni
             DetailRow(
                 label = stringResource(if (widget == PinnableWidget.NextMeal) Res.string.settings_widget_next_meal else Res.string.settings_widget_meals),
                 detail = stringResource(Res.string.settings_widget_size, widget.columns, widget.rows),
+                detailDescription = stringResource(Res.string.settings_widget_size_description, widget.columns, widget.rows),
                 leading = { WidgetCells(widget) },
                 onClick = {
                     onPick(widget)
@@ -43,10 +46,11 @@ internal fun WidgetPicker(onPick: (PinnableWidget) -> Unit, onDismiss: () -> Uni
 /** The widget's shape in home-screen cells, which tells apart the entries that share a name. */
 @Composable
 private fun WidgetCells(widget: PinnableWidget) {
+    val gap = MaterialTheme.spacing.extraSmall
     Box(Modifier.size(BadgeSize), contentAlignment = Alignment.Center) {
-        Column(verticalArrangement = Arrangement.spacedBy(CellGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             repeat(widget.rows) {
-                Row(horizontalArrangement = Arrangement.spacedBy(CellGap)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                     repeat(widget.columns) {
                         Box(Modifier.size(CellSize).background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.extraSmall))
                     }
@@ -57,5 +61,4 @@ private fun WidgetCells(widget: PinnableWidget) {
 }
 
 /** Three cells a side fit the space of a row's icon. */
-private val CellSize = 10.dp
-private val CellGap = 2.dp
+private val CellSize = 9.dp
