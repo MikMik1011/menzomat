@@ -165,6 +165,15 @@ class StudentCenterProfileTest {
     }
 
     @Test
+    fun `the month in the card number file is always zero based`() {
+        val files = currentCard.with(
+            1 to "0101010a1b01313532373031323334",
+            6 to padded("020b1a 020b1a 00 010100", 24),
+        )
+        assertEquals(LocalDate(2027, 11, 1), belgrade.decode(cardDump(files)).validity?.validUntil, "month byte 10 is November")
+    }
+
+    @Test
     fun `an unreadable transaction counter is left out without a warning`() {
         val card = decode(cardWithUnreadableCounter)
         assertTrue(card.extras.none { it.key == "transaction-counter" })

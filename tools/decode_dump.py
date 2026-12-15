@@ -145,16 +145,6 @@ def minus_one_year(d):
         return d.replace(year=d.year - 1, day=28)
 
 
-def resolve_card_date(raw, validated_until):
-    day, month, year = raw
-    one, zero = make_date(day, month, year), make_date(day, month, year, zero_based=True)
-    if validated_until and one == validated_until:
-        return one
-    if validated_until and zero == validated_until:
-        return zero
-    return one or zero
-
-
 def find_application(dump):
     for aid in APPLICATION_IDS:
         for app in dump["apps"]:
@@ -261,7 +251,7 @@ def decode(files, center, read_on):
     validated_until = validity_file[1] if validity_file else None
     validity = None
     if validity_file or card:
-        card_date = resolve_card_date(card[0], validated_until) if card else None
+        card_date = make_date(*card[0], zero_based=True) if card else None
         renewal_due = minus_one_year(card_date) if card_date and center.writes_card_expiry else card_date
         validity = {"issued_on": validity_file[0] if validity_file else None,
                     # The later date, so a card that was renewed is never taken for one that was not.

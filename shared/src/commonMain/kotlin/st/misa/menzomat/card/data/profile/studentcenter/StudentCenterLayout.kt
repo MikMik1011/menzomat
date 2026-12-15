@@ -16,7 +16,7 @@ internal object StudentCenterLayout {
 
     const val HOLDER = 0x00
 
-    /** `CITY 01 DD MM YY CITY number…`: the city code twice, a byte of unknown meaning (01 on every card seen), a date and the card number. The date is the renewal date in Belgrade and the card's own expiry in Novi Sad (`StudentCenter.writesCardExpiry`). */
+    /** `CITY 01 DD MM YY CITY number…`: the city code twice, a byte of unknown meaning (01 on every card seen), a date (its month always zero based) and the card number. The date is the renewal date in Belgrade and the card's own expiry in Novi Sad (`StudentCenter.writesCardExpiry`). */
     const val CARD_NUMBER = 0x01
     const val BALANCE = 0x02
     const val TRANSACTION_COUNTER = 0x03

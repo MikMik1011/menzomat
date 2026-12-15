@@ -63,7 +63,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
             val cursor = ByteCursor(data)
             val city = cursor.u8()
             cursor.skip(1)
-            val date = Triple(cursor.u8(), cursor.u8(), cursor.u8())
+            val date = cursor.date(MonthBase.ZeroBased)
             val cityAgain = cursor.u8()
             if (cityAgain != city) {
                 scope.warn(fileLabel(StudentCenterLayout.CARD_NUMBER), WarningReason.Invalid("${city.hex(2)} ${cityAgain.hex(2)}"))
@@ -119,7 +119,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
 
         val validatedUntil = validityFile?.second
         val validity = if (validityFile != null || cardFile != null) {
-            val cardDate = cardFile?.let { resolveCardDate(it.date, validatedUntil) }
+            val cardDate = cardFile?.date
             val renewalDue = if (center.writesCardExpiry) cardDate?.minus(DatePeriod(years = 1)) else cardDate
             Validity(
                 issuedOn = validityFile?.first,
@@ -212,21 +212,9 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
         return ordered.firstOrNull { it != null && it <= today } ?: ordered.firstOrNull { it != null }
     }
 
-    /** The card-number record has always been written zero based; validity (file 0x06) settles it when set. */
-    private fun resolveCardDate(raw: Triple<Int, Int, Int>, validatedUntil: LocalDate?): LocalDate? {
-        val (day, month, year) = raw
-        val oneBased = dateOrNull(day, month, year, MonthBase.OneBased)
-        val zeroBased = dateOrNull(day, month, year, MonthBase.ZeroBased)
-        return when {
-            validatedUntil != null && oneBased == validatedUntil -> oneBased
-            validatedUntil != null && zeroBased == validatedUntil -> zeroBased
-            else -> oneBased ?: zeroBased
-        }
-    }
-
     private fun fileLabel(fileId: Int): String = "0x${fileId.hex(2)}"
 
-    private class CardNumberFile(val date: Triple<Int, Int, Int>, val number: String)
+    private class CardNumberFile(val date: LocalDate?, val number: String)
 
     private class Balances(
         val monthValue: Int,
