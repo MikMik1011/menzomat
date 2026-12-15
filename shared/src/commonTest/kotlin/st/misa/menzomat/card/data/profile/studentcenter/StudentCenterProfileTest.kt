@@ -218,6 +218,17 @@ class StudentCenterProfileTest {
     }
 
     @Test
+    fun `a card that was never used has no last transaction and no balance month`() {
+        for (unset in listOf("000000", "010000", "010100")) {
+            val card = decode(currentCard.with(2 to "0001" + "00".repeat(9), 4 to unset + "000000"))
+            assertNull(card.lastTransaction, unset)
+            assertNull(card.balanceMonth, unset)
+            assertEquals(MealBalance.NONE, card.meals)
+            assertTrue(card.warnings.isEmpty(), unset)
+        }
+    }
+
+    @Test
     fun `an unreadable transaction counter is left out without a warning`() {
         val card = decode(cardWithUnreadableCounter)
         assertTrue(card.extras.none { it.key == "transaction-counter" })

@@ -221,8 +221,9 @@ def decode(files, center, read_on):
 
     def balances(c, label):
         year, month = c.u8(), c.u8()
-        year_month = (2000 + year, month) if 1 <= month <= 12 else None
-        if year_month is None:
+        # A card that was never used has no year yet.
+        year_month = (2000 + year, month) if year and 1 <= month <= 12 else None
+        if year_month is None and year:
             warnings.append((label, f"invalid value: {month}/{year}"))
         return {"month": month, "year_month": year_month,
                 "now": read_meals(c), "left_to_buy": read_meals(c), "next_month": read_meals(c)}
@@ -232,6 +233,8 @@ def decode(files, center, read_on):
     def transaction(c, label):
         day, month, year = c.u8(), c.u8(), c.u8()
         meals = read_meals(c)
+        if is_unset(day, month, year):
+            return None
         when = resolve_transaction_date(day, month, year, bal["month"] if bal else None, read_on)
         if when is None:
             warnings.append((label, f"invalid value: {day}.{month}.{year}"))
