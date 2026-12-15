@@ -27,6 +27,7 @@ import st.misa.menzomat.core.domain.util.dateOrNull
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.YearMonth
 
 /**
@@ -63,7 +64,11 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
             val cursor = ByteCursor(data)
             val city = cursor.u8()
             cursor.skip(1)
-            val date = Triple(cursor.u8(), cursor.u8(), cursor.u8())
+            val (day, month, year) = Triple(cursor.u8(), cursor.u8(), cursor.u8())
+            val date = if (isUnset(day, month, year)) null else dateOrNull(day, month, year, MonthBase.ZeroBased)
+            if (date == null && !isUnset(day, month, year)) {
+                scope.warn(fileLabel(StudentCenterLayout.CARD_NUMBER), WarningReason.Invalid("$day.$month.$year"))
+            }
             val cityAgain = cursor.u8()
             if (cityAgain != city) {
                 scope.warn(fileLabel(StudentCenterLayout.CARD_NUMBER), WarningReason.Invalid("${city.hex(2)} ${cityAgain.hex(2)}"))
@@ -76,9 +81,11 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
             val cursor = ByteCursor(data)
             val year = cursor.u8()
             val month = cursor.u8()
-            val yearMonth = runCatching { YearMonth(2000 + year, month) }.getOrNull()
-            if (yearMonth == null) scope.warn(fileLabel(StudentCenterLayout.BALANCE), WarningReason.Invalid("$month/$year"))
-            Balances(month, yearMonth, cursor.meals(), cursor.meals(), cursor.meals())
+            // A new card may hold January 2000 until its first use, and then its meals left to buy are not set either.
+            val isUnset = year == 0 && month == 1
+            val yearMonth = if (isUnset) null else runCatching { YearMonth(2000 + year, month) }.getOrNull()
+            if (yearMonth == null && !isUnset) scope.warn(fileLabel(StudentCenterLayout.BALANCE), WarningReason.Invalid("$month/$year"))
+            Balances(month, yearMonth, isUnset, cursor.meals(), cursor.meals().takeUnless { isUnset }, cursor.meals())
         }
 
         val transaction = scope.readFile(app, StudentCenterLayout.LAST_TRANSACTION) { data ->
@@ -87,6 +94,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
             val month = cursor.u8()
             val year = cursor.u8()
             val meals = cursor.meals()
+            if (isUnset(day, month, year)) return@readFile null
             val date = resolveTransactionDate(day, month, year, balances?.monthValue, today)
             if (date == null) scope.warn(fileLabel(StudentCenterLayout.LAST_TRANSACTION), WarningReason.Invalid("$day.$month.$year"))
             Transaction(date, meals)
@@ -119,12 +127,18 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
 
         val validatedUntil = validityFile?.second
         val validity = if (validityFile != null || cardFile != null) {
-            val cardDate = cardFile?.let { resolveCardDate(it.date, validatedUntil) }
+            val cardDate = cardFile?.date
+            val issuedOn = validityFile?.first
             val renewalDue = if (center.writesCardExpiry) cardDate?.minus(DatePeriod(years = 1)) else cardDate
             Validity(
-                issuedOn = validityFile?.first,
+                issuedOn = issuedOn,
                 // The later date, so a card that was renewed is never taken for one that was not.
                 validUntil = listOfNotNull(renewalDue, validatedUntil).maxOrNull(),
+                renewedUntil = if (center.writesCardExpiry || validatedUntil != null || cardDate == null || issuedOn == null) {
+                    null
+                } else {
+                    cardDate.plus(DatePeriod(years = issuedOn.year + StudentCenterLayout.CARD_YEARS - cardDate.year))
+                },
             )
         } else {
             null
@@ -158,6 +172,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
             ),
             validity = validity,
             balanceMonth = balances?.yearMonth,
+            isBalanceMonthUnset = balances?.isUnset == true,
             meals = balances?.now,
             mealsLeftToBuy = balances?.leftToBuy,
             nextMonthMeals = balances?.nextMonth,
@@ -189,14 +204,15 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
 
     private fun ByteCursor.meals() = MealBalance(breakfast = u8(), lunch = u8(), dinner = u8())
 
-    /** `DD MM YY`; the all-zero and 01 01 00 patterns mean "not set". */
+    /** A date that was never written: all zero, or the first of January 2000 with its month zero or one based. */
+    private fun isUnset(day: Int, month: Int, year: Int) = year == 0 && day <= 1 && month <= 1
+
+    /** `DD MM YY`, null when it is not set. */
     private fun ByteCursor.date(base: MonthBase): LocalDate? {
         val day = u8()
         val month = u8()
         val year = u8()
-        if (day == 0 && month == 0 && year == 0) return null
-        if (day == 1 && month == 1 && year == 0) return null
-        return dateOrNull(day, month, year, base)
+        return if (isUnset(day, month, year)) null else dateOrNull(day, month, year, base)
     }
 
     /**
@@ -212,27 +228,16 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
         return ordered.firstOrNull { it != null && it <= today } ?: ordered.firstOrNull { it != null }
     }
 
-    /** The card-number record has always been written zero based; validity (file 0x06) settles it when set. */
-    private fun resolveCardDate(raw: Triple<Int, Int, Int>, validatedUntil: LocalDate?): LocalDate? {
-        val (day, month, year) = raw
-        val oneBased = dateOrNull(day, month, year, MonthBase.OneBased)
-        val zeroBased = dateOrNull(day, month, year, MonthBase.ZeroBased)
-        return when {
-            validatedUntil != null && oneBased == validatedUntil -> oneBased
-            validatedUntil != null && zeroBased == validatedUntil -> zeroBased
-            else -> oneBased ?: zeroBased
-        }
-    }
-
     private fun fileLabel(fileId: Int): String = "0x${fileId.hex(2)}"
 
-    private class CardNumberFile(val date: Triple<Int, Int, Int>, val number: String)
+    private class CardNumberFile(val date: LocalDate?, val number: String)
 
     private class Balances(
         val monthValue: Int,
         val yearMonth: YearMonth?,
+        val isUnset: Boolean,
         val now: MealBalance,
-        val leftToBuy: MealBalance,
+        val leftToBuy: MealBalance?,
         val nextMonth: MealBalance,
     )
 

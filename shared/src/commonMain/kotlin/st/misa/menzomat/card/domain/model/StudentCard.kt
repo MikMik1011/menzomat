@@ -10,6 +10,8 @@ data class StudentCard(
     val institution: Institution? = null,
     val validity: Validity? = null,
     val balanceMonth: YearMonth? = null,
+    /** No month was written on the card yet, as on a newly issued one, so its meals count for the current month. */
+    val isBalanceMonthUnset: Boolean = false,
     val meals: MealBalance? = null,
     val mealsLeftToBuy: MealBalance? = null,
     val nextMonthMeals: MealBalance? = null,
@@ -46,6 +48,8 @@ data class Validity(
      * year, so this is the renewal date, not the day the card itself runs out. Null when the card carries no date.
      */
     val validUntil: LocalDate?,
+    /** The day the card is replaced, where renewals are not written on it and have to be assumed until then (see [asOf]). */
+    val renewedUntil: LocalDate? = null,
 )
 
 data class MealBalance(

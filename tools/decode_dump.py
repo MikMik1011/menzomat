@@ -29,6 +29,7 @@ EXPECTED_SIZES = {0x00: 256, 0x01: 15, 0x02: 11, 0x04: 6, 0x05: 6, 0x06: 24, 0x0
 FIRST_MASTER_YEAR = 10
 BASE_SCORE, PER_FILE_SCORE = 45, 5
 EXPIRES_SOON_DAYS = 30
+CARD_YEARS = 2  # a card is replaced this many years after its issue year
 
 MONTHS = ["January", "February", "March", "April", "May", "June",
           "July", "August", "September", "October", "November", "December"]
@@ -117,10 +118,15 @@ def make_date(day, month, year, zero_based=False):
         return None
 
 
+def is_unset(day, month, year):
+    """A date that was never written: all zero, or the first of January 2000 with its month zero or one based."""
+    return year == 0 and day <= 1 and month <= 1
+
+
 def read_date(cursor):
-    """DD MM YY, one-based month; all zero and 01 01 00 mean "not set"."""
+    """DD MM YY, one-based month; None when it is not set."""
     day, month, year = cursor.u8(), cursor.u8(), cursor.u8()
-    if (day, month, year) in ((0, 0, 0), (1, 1, 0)):
+    if is_unset(day, month, year):
         return None
     return make_date(day, month, year)
 
@@ -137,22 +143,12 @@ def resolve_transaction_date(day, month, year, balance_month, today):
     return next((d for d in ordered if d and d <= today), next((d for d in ordered if d), None))
 
 
-def minus_one_year(d):
-    """Like kotlinx-datetime's minus(DatePeriod(years = 1)): 29 February becomes 28 February."""
+def in_year(d, year):
+    """Like kotlinx-datetime's plus(DatePeriod(years = …)): 29 February becomes 28 February."""
     try:
-        return d.replace(year=d.year - 1)
+        return d.replace(year=year)
     except ValueError:
-        return d.replace(year=d.year - 1, day=28)
-
-
-def resolve_card_date(raw, validated_until):
-    day, month, year = raw
-    one, zero = make_date(day, month, year), make_date(day, month, year, zero_based=True)
-    if validated_until and one == validated_until:
-        return one
-    if validated_until and zero == validated_until:
-        return zero
-    return one or zero
+        return d.replace(year=year, day=28)
 
 
 def find_application(dump):
@@ -213,26 +209,33 @@ def decode(files, center, read_on):
     def card_file(c, label):
         city = c.u8()
         c.skip(1)
-        raw_date = (c.u8(), c.u8(), c.u8())
+        day, month, year = c.u8(), c.u8(), c.u8()
+        card_date = None if is_unset(day, month, year) else make_date(day, month, year, zero_based=True)
+        if card_date is None and not is_unset(day, month, year):
+            warnings.append((label, f"invalid value: {day}.{month}.{year}"))
         city_again = c.u8()
         if city_again != city:
             warnings.append((label, f"invalid value: {city:02X} {city_again:02X}"))
         number = "".join(chr(b) for b in iter_until_zero(c.bytes(c.remaining)))
-        return raw_date, number
+        return card_date, number
 
     def balances(c, label):
         year, month = c.u8(), c.u8()
-        year_month = (2000 + year, month) if 1 <= month <= 12 else None
-        if year_month is None:
+        # A new card may hold January 2000 until its first use, and then its meals left to buy are not set either.
+        unset = (year, month) == (0, 1)
+        year_month = (2000 + year, month) if 1 <= month <= 12 and not unset else None
+        if year_month is None and not unset:
             warnings.append((label, f"invalid value: {month}/{year}"))
-        return {"month": month, "year_month": year_month,
-                "now": read_meals(c), "left_to_buy": read_meals(c), "next_month": read_meals(c)}
+        return {"month": month, "year_month": year_month, "unset": unset,
+                "now": read_meals(c), "left_to_buy": c.skip(3) if unset else read_meals(c), "next_month": read_meals(c)}
 
     bal = read(BALANCE, balances)
 
     def transaction(c, label):
         day, month, year = c.u8(), c.u8(), c.u8()
         meals = read_meals(c)
+        if is_unset(day, month, year):
+            return None
         when = resolve_transaction_date(day, month, year, bal["month"] if bal else None, read_on)
         if when is None:
             warnings.append((label, f"invalid value: {day}.{month}.{year}"))
@@ -261,11 +264,17 @@ def decode(files, center, read_on):
     validated_until = validity_file[1] if validity_file else None
     validity = None
     if validity_file or card:
-        card_date = resolve_card_date(card[0], validated_until) if card else None
-        renewal_due = minus_one_year(card_date) if card_date and center.writes_card_expiry else card_date
-        validity = {"issued_on": validity_file[0] if validity_file else None,
+        card_date = card[0] if card else None
+        issued_on = validity_file[0] if validity_file else None
+        renewal_due = in_year(card_date, card_date.year - 1) if card_date and center.writes_card_expiry else card_date
+        # Where renewals are never written they are assumed until the card is replaced.
+        renewed_until = (in_year(card_date, issued_on.year + CARD_YEARS)
+                         if card_date and issued_on and not validated_until and not center.writes_card_expiry
+                         else None)
+        validity = {"issued_on": issued_on,
                     # The later date, so a card that was renewed is never taken for one that was not.
-                    "valid_until": max((d for d in (renewal_due, validated_until) if d), default=None)}
+                    "valid_until": max((d for d in (renewal_due, validated_until) if d), default=None),
+                    "renewed_until": renewed_until}
 
     extras = []
     if file_data(files, MEDICAL_CHECK) is not None and (medical_check or center.writes_medical_check):
@@ -317,7 +326,9 @@ def meals_today(bal, carries_over, today):
     """Like mealsToday: ("current" | "carried" | "bought" | "expired", the month they count for, the meals)."""
     ym, now = bal["year_month"], bal["now"]
     this = (today.year, today.month)
-    if ym is None or this <= ym:
+    if ym is None:
+        return "current", this if bal["unset"] else None, now
+    if this <= ym:
         return "current", ym, now
     following = (ym[0] + ym[1] // 12, ym[1] % 12 + 1)
     ahead = bal["next_month"]
@@ -330,9 +341,19 @@ def meals_today(bal, carries_over, today):
     return "expired", ym, now
 
 
+def valid_as_of(validity, today):
+    """Port of Validity.asOf: each time the date passes the card counts as renewed, until it is replaced."""
+    if not validity or not validity["valid_until"] or not validity["renewed_until"]:
+        return validity
+    until = written = validity["valid_until"]
+    while today > until and in_year(written, until.year + 1) <= validity["renewed_until"]:
+        until = in_year(written, until.year + 1)
+    return {**validity, "valid_until": until}
+
+
 def format_card(card, center, today):
     out = []
-    validity = card["validity"]
+    validity = valid_as_of(card["validity"], today)
     if message := expiry_message(validity, today):
         out += [f"!! {message}", ""]
 
@@ -359,7 +380,8 @@ def format_card(card, center, today):
             out.append("  !! These meals have expired")
         rows = [("Balance", meals)]
         if state == "current":
-            rows.append(("Left to buy", bal["left_to_buy"]))
+            if bal["left_to_buy"]:
+                rows.append(("Left to buy", bal["left_to_buy"]))
             if any(bal["next_month"].values()):
                 rows.append(("Next month", bal["next_month"]))
         out.append(f"  {'':<12}{'Breakfast':>10}{'Lunch':>8}{'Dinner':>8}")
