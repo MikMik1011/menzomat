@@ -1,0 +1,1 @@
+- Fixed: sometimes the app did not react to the card until it was closed and opened again.

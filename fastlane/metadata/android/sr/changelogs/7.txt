@@ -1,0 +1,1 @@
+- Ispravljeno: aplikacija ponekad nije reagovala na karticu dok se ne zatvori i ponovo otvori.
