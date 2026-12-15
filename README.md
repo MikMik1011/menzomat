@@ -2,6 +2,15 @@
 
 Read your student canteen card with your phone. Hold the card against the back of an NFC phone and see how many breakfasts, lunches and dinners you have left, your cash balance, your last transaction, when the card was issued and the rest of what is stored on it.
 
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=st.misa.menzomat"><img src="docs/badges/google-play.png" alt="Get it on Google Play" width="200"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522st.misa.menzomat%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FMikMik1011%252Fmenzomat%2522%252C%2522author%2522%253A%2522MikMik1011%2522%252C%2522name%2522%253A%2522Menzomat%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%257D%2522%257D"><img src="docs/badges/obtainium.png" alt="Get it on Obtainium" width="200"></a>
+</p>
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="The card screen" width="250">
+</p>
+
 It runs on Android today. It is built with Kotlin Multiplatform and Compose Multiplatform (Material 3 Expressive, in the ISIC brand colors), so an iOS app can follow. The **Novi Sad** and **Belgrade** student center cards are supported (they share one format; only some faculties have names so far, any other shows its number), and the app is built so other universities can be added.
 
 ## What it shows
@@ -51,7 +60,7 @@ Another Serbian city on the same card is one entry in the list of student center
 
 ## Download
 
-Signed APKs are on the [releases page](https://github.com/MikMik1011/menzomat/releases). Each release is built by GitHub Actions from its tag and signed with the same key, outside GitHub. The SHA-256 fingerprint of its certificate:
+Menzomat is on [Google Play](https://play.google.com/store/apps/details?id=st.misa.menzomat). Signed APKs are on the [releases page](https://github.com/MikMik1011/menzomat/releases). The Obtainium button at the top follows that page. Each release is built by GitHub Actions from its tag and signed with the same key, outside GitHub. The SHA-256 fingerprint of its certificate:
 
 ```
 CB:EA:01:C8:4D:14:BB:EF:C9:69:BD:39:FB:75:B5:FF:AA:D5:9D:88:17:FB:EB:C5:EC:08:EB:EB:9E:AE:2C:0D
