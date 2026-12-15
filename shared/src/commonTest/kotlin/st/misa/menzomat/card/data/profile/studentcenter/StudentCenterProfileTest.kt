@@ -223,6 +223,7 @@ class StudentCenterProfileTest {
             val card = decode(currentCard.with(2 to "0001" + "00".repeat(9), 4 to unset + "000000"))
             assertNull(card.lastTransaction, unset)
             assertNull(card.balanceMonth, unset)
+            assertTrue(card.isBalanceMonthUnset, unset)
             assertEquals(MealBalance.NONE, card.meals)
             assertTrue(card.warnings.isEmpty(), unset)
         }
@@ -310,6 +311,7 @@ class StudentCenterProfileTest {
     fun `an impossible balance month is reported as invalid`() {
         val card = decode(currentCard.with(2 to padded("1a 0d 01 01 02 1e 17 16 00 00 00", 11)))
         assertTrue(card.warnings.any { it.field == "0x02" && it.reason == WarningReason.Invalid("13/26") })
+        assertFalse(card.isBalanceMonthUnset)
     }
 
     @Test

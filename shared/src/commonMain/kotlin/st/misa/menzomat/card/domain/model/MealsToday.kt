@@ -9,10 +9,10 @@ import kotlinx.datetime.yearMonth
 sealed interface MealsToday {
     val meals: MealBalance
 
-    /** The month the meals count for; null when the card does not say. */
+    /** The month the meals count for; null when it could not be read from the card. */
     val month: YearMonth?
 
-    /** The card's month is this month or still ahead of the clock, or the card does not say which month it is. */
+    /** The card's month is this month or still ahead of the clock, or the card has no month (see [StudentCard.isBalanceMonthUnset]). */
     data class Current(override val month: YearMonth?, override val meals: MealBalance) : MealsToday
 
     /** Last month's meals, still valid this [month], with any bought ahead for it. */
@@ -33,8 +33,8 @@ sealed interface MealsToday {
  */
 fun mealsToday(card: StudentCard, carriesOver: Boolean, today: LocalDate): MealsToday? {
     val meals = card.meals ?: return null
-    val month = card.balanceMonth ?: return MealsToday.Current(null, meals)
     val thisMonth = today.yearMonth
+    val month = card.balanceMonth ?: return MealsToday.Current(thisMonth.takeIf { card.isBalanceMonthUnset }, meals)
     val boughtAhead = card.nextMonthMeals ?: MealBalance.NONE
     return when {
         thisMonth <= month -> MealsToday.Current(month, meals)

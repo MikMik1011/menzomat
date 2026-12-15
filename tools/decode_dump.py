@@ -221,12 +221,13 @@ def decode(files, center, read_on):
 
     def balances(c, label):
         year, month = c.u8(), c.u8()
-        # A card that was never used may have no year yet, and then its meals left to buy are not set either.
-        year_month = (2000 + year, month) if year and 1 <= month <= 12 else None
-        if year_month is None and year:
+        # A new card may hold January 2000 until its first use, and then its meals left to buy are not set either.
+        unset = (year, month) == (0, 1)
+        year_month = (2000 + year, month) if 1 <= month <= 12 and not unset else None
+        if year_month is None and not unset:
             warnings.append((label, f"invalid value: {month}/{year}"))
-        return {"month": month, "year_month": year_month,
-                "now": read_meals(c), "left_to_buy": read_meals(c) if year else c.skip(3), "next_month": read_meals(c)}
+        return {"month": month, "year_month": year_month, "unset": unset,
+                "now": read_meals(c), "left_to_buy": c.skip(3) if unset else read_meals(c), "next_month": read_meals(c)}
 
     bal = read(BALANCE, balances)
 
@@ -325,7 +326,9 @@ def meals_today(bal, carries_over, today):
     """Like mealsToday: ("current" | "carried" | "bought" | "expired", the month they count for, the meals)."""
     ym, now = bal["year_month"], bal["now"]
     this = (today.year, today.month)
-    if ym is None or this <= ym:
+    if ym is None:
+        return "current", this if bal["unset"] else None, now
+    if this <= ym:
         return "current", ym, now
     following = (ym[0] + ym[1] // 12, ym[1] % 12 + 1)
     ahead = bal["next_month"]

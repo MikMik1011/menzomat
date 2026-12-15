@@ -81,10 +81,11 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
             val cursor = ByteCursor(data)
             val year = cursor.u8()
             val month = cursor.u8()
-            // A card that was never used may have no year yet, and then its meals left to buy are not set either.
-            val yearMonth = if (year == 0) null else runCatching { YearMonth(2000 + year, month) }.getOrNull()
-            if (yearMonth == null && year != 0) scope.warn(fileLabel(StudentCenterLayout.BALANCE), WarningReason.Invalid("$month/$year"))
-            Balances(month, yearMonth, cursor.meals(), cursor.meals().takeUnless { year == 0 }, cursor.meals())
+            // A new card may hold January 2000 until its first use, and then its meals left to buy are not set either.
+            val isUnset = year == 0 && month == 1
+            val yearMonth = if (isUnset) null else runCatching { YearMonth(2000 + year, month) }.getOrNull()
+            if (yearMonth == null && !isUnset) scope.warn(fileLabel(StudentCenterLayout.BALANCE), WarningReason.Invalid("$month/$year"))
+            Balances(month, yearMonth, isUnset, cursor.meals(), cursor.meals().takeUnless { isUnset }, cursor.meals())
         }
 
         val transaction = scope.readFile(app, StudentCenterLayout.LAST_TRANSACTION) { data ->
@@ -171,6 +172,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
             ),
             validity = validity,
             balanceMonth = balances?.yearMonth,
+            isBalanceMonthUnset = balances?.isUnset == true,
             meals = balances?.now,
             mealsLeftToBuy = balances?.leftToBuy,
             nextMonthMeals = balances?.nextMonth,
@@ -233,6 +235,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
     private class Balances(
         val monthValue: Int,
         val yearMonth: YearMonth?,
+        val isUnset: Boolean,
         val now: MealBalance,
         val leftToBuy: MealBalance?,
         val nextMonth: MealBalance,

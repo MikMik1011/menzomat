@@ -26,7 +26,15 @@ class MealsTodayTest {
     }
 
     @Test
-    fun `a card without a month is taken as current`() {
+    fun `a card whose month is not set yet takes the current month`() {
+        val new = card(month = null).copy(isBalanceMonthUnset = true)
+        for (carriesOver in listOf(true, false)) {
+            assertEquals(MealsToday.Current(december, meals), mealsToday(new, carriesOver, LocalDate(2026, 12, 15)))
+        }
+    }
+
+    @Test
+    fun `a card whose month could not be read is taken as current`() {
         assertEquals(MealsToday.Current(null, meals), mealsToday(card(month = null), carriesOver = true, LocalDate(2027, 3, 1)))
     }
 
