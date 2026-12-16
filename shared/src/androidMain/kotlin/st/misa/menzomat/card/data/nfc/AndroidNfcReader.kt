@@ -109,14 +109,25 @@ class AndroidNfcReader(context: Context) : NfcReader {
     /**
      * Android looks for cards again once reader mode ends. Finding the one still lying on the phone, it would open
      * the app the user has just left (`CardTapActivity`), so that card is ignored until it is lifted. Ignoring it
-     * also disconnects it, so a read in progress is finished first.
+     * also disconnects it, so a read in progress is finished first, and waited for off the main thread: that one
+     * may be blocked by `CardTapActivity`, whose own read needs the lock.
      */
     private fun ignoreCardStillThere() {
         val tag = lastCard ?: return
         lastCard = null
-        scope.launch {
-            ioLock.withLock { runCatching { adapter?.ignore(tag, IGNORE_UNTIL_GONE_MS, null, null) } }
+        if (ioLock.tryLock()) {
+            try {
+                ignore(tag)
+            } finally {
+                ioLock.unlock()
+            }
+        } else {
+            scope.launch(Dispatchers.Default) { ioLock.withLock { ignore(tag) } }
         }
+    }
+
+    private fun ignore(tag: Tag) {
+        runCatching { adapter?.ignore(tag, IGNORE_UNTIL_GONE_MS, null, null) }
     }
 
     private fun startReaderMode(activity: Activity) {
