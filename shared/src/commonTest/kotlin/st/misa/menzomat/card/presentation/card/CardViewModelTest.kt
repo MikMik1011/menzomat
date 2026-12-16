@@ -22,6 +22,7 @@ import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ScanEvent
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.card.domain.model.ThemeMode
+import st.misa.menzomat.card.domain.nfc.NfcTag
 import st.misa.menzomat.card.domain.profile.CardProfile
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.profile.ProfileResolver
@@ -47,6 +48,7 @@ class CardViewModelTest {
         override val scans: Flow<ScanEvent> = scanEvents
         val dump = MutableStateFlow<CardDump?>(null)
         override val lastDump: Flow<CardDump?> = dump
+        override suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit) = Unit
         override suspend fun clearLastDump() { dump.value = null }
     }
 
@@ -66,6 +68,7 @@ class CardViewModelTest {
     ) : CardProfile {
         override val displayName = "University $id"
         override val shortName = id.uppercase()
+        override val applicationIds = emptySet<Aid>()
         override fun score(dump: CardDump) = score
         override fun decode(dump: CardDump) = StudentCard(
             cardNumber = "decoded-by-$id",
@@ -255,6 +258,18 @@ class CardViewModelTest {
         repository.scanEvents.emit(ScanEvent.Failed(CardReadError.NotDesfire))
         assertEquals(CardReadError.NotDesfire, seen.last().error)
         repository.scanEvents.emit(ScanEvent.Started)
+        assertNull(seen.last().error)
+    }
+
+    @Test
+    fun `a completed read clears the error of one it overlapped`() = runTest {
+        val seen = states(viewModel(StubProfile("ns", 100)))
+
+        repository.scanEvents.emit(ScanEvent.Started)
+        repository.scanEvents.emit(ScanEvent.Started)
+        repository.scanEvents.emit(ScanEvent.Failed(CardReadError.TagLost))
+        repository.scanEvents.emit(ScanEvent.Completed(dump))
+
         assertNull(seen.last().error)
     }
 

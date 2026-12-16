@@ -2,8 +2,14 @@ package st.misa.menzomat.card.data
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.withContext
 import st.misa.menzomat.card.data.local.LastDumpStore
@@ -14,9 +20,11 @@ import st.misa.menzomat.card.domain.nfc.NfcReader
 import st.misa.menzomat.card.domain.nfc.NfcTag
 import st.misa.menzomat.card.domain.nfc.TagLostException
 import st.misa.menzomat.card.domain.nfc.UnsupportedTagException
+import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.core.data.desfire.CardDumper
 import st.misa.menzomat.core.data.desfire.IsoDesfireClient
+import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.core.domain.desfire.DesfireError
 import okio.IOException
@@ -25,8 +33,14 @@ import kotlin.coroutines.cancellation.CancellationException
 internal class DefaultCardRepository(
     private val nfcReader: NfcReader,
     private val lastDumpStore: LastDumpStore,
+    profiles: ProfileRegistry,
     private val io: CoroutineDispatcher,
 ) : CardRepository {
+
+    private val knownApplications: Set<Aid> = profiles.all().flatMap { it.applicationIds }.toSet()
+
+    /** What [readTapped] has to say. Buffered, because it reads while the app is still opening. */
+    private val tappedEvents = Channel<ScanEvent>(Channel.BUFFERED)
 
     override val nfcStatus: StateFlow<NfcStatus> = nfcReader.status
 
@@ -34,20 +48,58 @@ internal class DefaultCardRepository(
 
     // A new card cancels a read still in progress for the previous one.
     @OptIn(ExperimentalCoroutinesApi::class)
-    override val scans: Flow<ScanEvent> = nfcReader.tags.transformLatest { tag ->
-        emit(ScanEvent.Started)
-        emit(read(tag))
+    override val scans: Flow<ScanEvent> = merge(
+        nfcReader.tags.transformLatest { tag ->
+            emit(ScanEvent.Started)
+            val result = read { withContext(io) { tag.useTransceiver { CardDumper(IsoDesfireClient(it)).dump(tag.uid) } } }
+            if (result != null) emit(result)
+        },
+        tappedEvents.receiveAsFlow(),
+    )
+
+    override suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit) {
+        var isRecognized = false
+        suspend fun recognize() {
+            // Whoever asked may have stopped waiting; then nothing may open, nor wait in [scans] for later.
+            currentCoroutineContext().ensureActive()
+            isRecognized = true
+            tappedEvents.send(ScanEvent.Started)
+            onRecognized()
+        }
+        if (isStoredCard(tag.uid)) recognize()
+        val result = read {
+            withContext(io) {
+                tag.useTransceiver { transceiver ->
+                    val client = IsoDesfireClient(transceiver)
+                    if (!isRecognized) {
+                        if (client.getApplicationIds().none { it in knownApplications }) return@useTransceiver null
+                        recognize()
+                    }
+                    CardDumper(client).dump(tag.uid)
+                }
+            }
+        }
+        if (isRecognized && result != null) tappedEvents.send(result)
+    }
+
+    /** Any card read in the app is stored, a bus pass too, so the stored one must also be of a kind the app knows. */
+    private suspend fun isStoredCard(uid: String): Boolean {
+        val stored = lastDumpStore.dump.first() ?: return false
+        return stored.uid == uid && stored.apps.any { it.aid in knownApplications }
     }
 
     override suspend fun clearLastDump() = lastDumpStore.clear()
 
-    private suspend fun read(tag: NfcTag): ScanEvent = try {
-        val dump = withContext(io) { tag.useTransceiver { CardDumper(IsoDesfireClient(it)).dump(tag.uid) } }
-        if (dump.apps.isEmpty()) {
-            ScanEvent.Failed(CardReadError.NoApplications)
-        } else {
-            lastDumpStore.save(dump)
-            ScanEvent.Completed(dump)
+    /** Stores what [dump] read and says how it went; null when it left the card alone. */
+    private suspend fun read(dump: suspend () -> CardDump?): ScanEvent? = try {
+        val card = dump()
+        when {
+            card == null -> null
+            card.apps.isEmpty() -> ScanEvent.Failed(CardReadError.NoApplications)
+            else -> {
+                lastDumpStore.save(card)
+                ScanEvent.Completed(card)
+            }
         }
     } catch (e: CancellationException) {
         throw e

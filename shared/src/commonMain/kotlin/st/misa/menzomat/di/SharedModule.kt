@@ -49,7 +49,7 @@ val sharedModule = module {
     }
     single { LastDumpStore(get()) }
     single<SettingsRepository> { DataStoreSettingsRepository(get()) }
-    single<CardRepository> { DefaultCardRepository(get(), get(), get(IO)) }
+    single<CardRepository> { DefaultCardRepository(get(), get(), get(), get(IO)) }
 
     // Every supported university is one line here; detection and the profile picker pick it up from the list.
     single<List<CardProfile>> { StudentCenters.all.map(::StudentCenterProfile) }

@@ -38,6 +38,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
     override val id = center.profileId
     override val displayName = center.displayName
     override val shortName = center.shortName
+    override val applicationIds = StudentCenterLayout.applicationIds
     override val mealSchedule = center.mealSchedule
     override val carriesMealsOver = center.carriesMealsOver
 

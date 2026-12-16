@@ -40,6 +40,18 @@ interface NfcSettings {
     fun open()
 }
 
+/** Opening the app by tapping a card while it is closed. Off until the user turns it on. */
+interface CardTapOpening {
+    /** False when the platform cannot open an app for a card. */
+    val isSupported: Boolean
+
+    /** Asked each time: the user can also forbid it in the system settings. */
+    val isEnabled: Boolean
+
+    /** Turning it on may take the user to the system settings, if they forbade it there. */
+    fun setEnabled(enabled: Boolean)
+}
+
 /**
  * The widgets offered in Settings: the entries of the system's widget picker, with the cells each starts at. The
  * launcher goes by androidApp's `res/xml/widget_*.xml`, so the two must agree (`PinnableWidgetTest` checks).
@@ -99,6 +111,7 @@ class PlatformServices(
     val fileSaver: FileSaver,
     val bugReporter: BugReporter,
     val nfcSettings: NfcSettings,
+    val cardTapOpening: CardTapOpening,
     val widgetPinner: WidgetPinner,
     val dateFormatter: DateFormatter,
     val theme: ThemePlatform,

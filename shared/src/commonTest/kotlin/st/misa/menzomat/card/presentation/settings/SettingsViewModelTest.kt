@@ -17,6 +17,7 @@ import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ScanEvent
 import st.misa.menzomat.card.domain.model.ThemeMode
+import st.misa.menzomat.card.domain.nfc.NfcTag
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
@@ -41,6 +42,7 @@ class SettingsViewModelTest {
         override val scans: Flow<ScanEvent> = MutableSharedFlow()
         val dump = MutableStateFlow<CardDump?>(null)
         override val lastDump: Flow<CardDump?> = dump
+        override suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit) = Unit
         override suspend fun clearLastDump() { dump.value = null }
     }
 

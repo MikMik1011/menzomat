@@ -71,7 +71,11 @@ class CardViewModel(
                         isReading.value = true
                         error.value = null
                     }
-                    is ScanEvent.Completed -> isReading.value = false
+                    is ScanEvent.Completed -> {
+                        isReading.value = false
+                        // Two reads can overlap when a tap opens the app: a failed first one no longer matters.
+                        error.value = null
+                    }
                     is ScanEvent.Failed -> {
                         isReading.value = false
                         error.value = event.error

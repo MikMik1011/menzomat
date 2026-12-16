@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.domain.model.ScanEvent
+import st.misa.menzomat.card.domain.nfc.NfcTag
 import st.misa.menzomat.core.domain.desfire.CardDump
 
 /**
@@ -18,6 +19,15 @@ interface CardRepository {
 
     /** The last successfully read card, kept for the offline view. Null if none yet. */
     val lastDump: Flow<CardDump?>
+
+    /**
+     * Reads a card the system found while the app was not listening, if it is one the app knows. [onRecognized] is
+     * called once that is certain, with the read still going on, so the app can open meanwhile; the events wait in
+     * [scans] until something collects them. The stored card is known by its [NfcTag.uid] before anything is asked
+     * of it, so a tap too short to read still opens the app, which says so. Any other card, or a new one lifted too
+     * soon to tell, changes nothing.
+     */
+    suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit)
 
     /** Forgets the stored card; the settings stay. */
     suspend fun clearLastDump()

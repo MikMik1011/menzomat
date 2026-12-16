@@ -4,6 +4,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,6 +15,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.junit.Rule
 import org.junit.Test
+import st.misa.menzomat.FakeCardTapOpening
 import st.misa.menzomat.FakeWidgetPinner
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.about_license
@@ -20,6 +23,8 @@ import st.misa.menzomat.shared.resources.about_privacy
 import st.misa.menzomat.shared.resources.about_report
 import st.misa.menzomat.shared.resources.about_source
 import st.misa.menzomat.shared.resources.about_tip
+import st.misa.menzomat.shared.resources.settings_open_on_tap
+import st.misa.menzomat.shared.resources.settings_quick_access_section
 import st.misa.menzomat.shared.resources.settings_widget_add
 import st.misa.menzomat.shared.resources.settings_widget_failed
 import st.misa.menzomat.shared.resources.settings_widget_next_meal
@@ -117,5 +122,37 @@ class SettingsScreenTest {
         show(platform = testPlatform(FakeWidgetPinner(isSupported = false)))
 
         rule.onNodeWithText(string(Res.string.settings_widget_add)).assertDoesNotExist()
+    }
+
+    @Test
+    fun openingOnATapIsOffUntilTurnedOn() {
+        val opening = FakeCardTapOpening()
+        show(platform = testPlatform(cardTapOpening = opening))
+
+        rule.onNodeWithText(string(Res.string.settings_open_on_tap)).performScrollTo().assertIsOff().performClick().assertIsOn()
+        assertEquals(true, opening.isEnabled)
+        rule.onNodeWithText(string(Res.string.settings_open_on_tap)).performClick().assertIsOff()
+        assertEquals(false, opening.isEnabled)
+    }
+
+    @Test
+    fun openingOnATapStaysOffWhileTheSystemForbidsIt() {
+        show(platform = testPlatform(cardTapOpening = FakeCardTapOpening(isAllowedBySystem = false)))
+
+        rule.onNodeWithText(string(Res.string.settings_open_on_tap)).performScrollTo().performClick().assertIsOff()
+    }
+
+    @Test
+    fun openingOnATapIsNotOfferedWhereThePlatformCannot() {
+        show(platform = testPlatform(cardTapOpening = FakeCardTapOpening(isSupported = false)))
+
+        rule.onNodeWithText(string(Res.string.settings_open_on_tap)).assertDoesNotExist()
+    }
+
+    @Test
+    fun quickAccessIsLeftOutWhenItHasNothingToOffer() {
+        show(platform = testPlatform(FakeWidgetPinner(isSupported = false), FakeCardTapOpening(isSupported = false)))
+
+        rule.onNodeWithText(string(Res.string.settings_quick_access_section)).assertDoesNotExist()
     }
 }

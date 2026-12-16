@@ -12,7 +12,7 @@ internal object StudentCenterLayout {
      * TagInfo prints the application id in wire order (0D 00 00); the numeric id is 0x00000D.
      * Both are accepted so the profile matches whichever way the card reports it.
      */
-    val applicationIds = listOf(Aid(0x00000D), Aid(0x0D0000))
+    val applicationIds = setOf(Aid(0x00000D), Aid(0x0D0000))
 
     const val HOLDER = 0x00
 

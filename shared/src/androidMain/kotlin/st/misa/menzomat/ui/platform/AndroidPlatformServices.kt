@@ -13,6 +13,7 @@ import android.content.pm.LabeledIntent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.net.Uri
+import android.nfc.NfcAdapter
 import android.os.Build
 import android.os.Parcelable
 import android.provider.Settings
@@ -38,10 +39,12 @@ import st.misa.menzomat.ui.theme.ContrastLevel
 /**
  * The Android bindings of the shared UI's platform needs. Activity-owned: the share sheet and settings are launched from it.
  *
+ * @param cardTapActivity the activity Android opens for a card tapped while the app is closed; it lives in the app.
  * @param widgetReceiver the receiver behind each widget Settings offers; the receivers live in the app.
  */
 fun androidPlatformServices(
     activity: ComponentActivity,
+    cardTapActivity: Class<out Activity>,
     widgetReceiver: (PinnableWidget) -> Class<out AppWidgetProvider>,
 ): PlatformServices = PlatformServices(
     shareSheet = AndroidShareSheet(activity),
@@ -49,6 +52,7 @@ fun androidPlatformServices(
     fileSaver = AndroidFileSaver(activity),
     bugReporter = AndroidBugReporter(activity),
     nfcSettings = AndroidNfcSettings(activity),
+    cardTapOpening = AndroidCardTapOpening(activity, cardTapActivity),
     widgetPinner = AndroidWidgetPinner(activity, widgetReceiver),
     dateFormatter = AndroidDateFormatter(),
     theme = AndroidThemePlatform(),
@@ -152,6 +156,33 @@ private class AndroidNfcSettings(private val activity: Activity) : NfcSettings {
     override fun open() {
         runCatching { activity.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) }
     }
+}
+
+/**
+ * The switch is the entry activity itself, disabled in the manifest: while it is off, Android does not know the app
+ * wants cards at all. From Android 16 the user can also forbid it in the system's "Launch via NFC" list.
+ */
+private class AndroidCardTapOpening(private val activity: Activity, cardTapActivity: Class<out Activity>) : CardTapOpening {
+    private val adapter: NfcAdapter? = NfcAdapter.getDefaultAdapter(activity)
+    private val component = ComponentName(activity, cardTapActivity)
+
+    override val isSupported: Boolean get() = adapter != null
+
+    override val isEnabled: Boolean
+        get() = activity.packageManager.getComponentEnabledSetting(component) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED &&
+            isAllowedBySystem()
+
+    override fun setEnabled(enabled: Boolean) {
+        val state = if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        activity.packageManager.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
+        if (enabled && !isAllowedBySystem() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            runCatching { activity.startActivity(Intent(NfcAdapter.ACTION_CHANGE_TAG_INTENT_PREFERENCE)) }
+        }
+    }
+
+    /** True when the phone has no such list, or cannot say. */
+    private fun isAllowedBySystem(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || runCatching { adapter?.isTagIntentAllowed }.getOrNull() ?: true
 }
 
 private class AndroidWidgetPinner(

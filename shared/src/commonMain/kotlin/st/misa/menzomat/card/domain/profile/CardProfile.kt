@@ -2,6 +2,7 @@ package st.misa.menzomat.card.domain.profile
 
 import st.misa.menzomat.card.domain.model.MealSchedule
 import st.misa.menzomat.card.domain.model.StudentCard
+import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.CardDump
 
 /**
@@ -13,6 +14,9 @@ interface CardProfile {
     val id: String
     val displayName: String
     val shortName: String
+
+    /** The DESFire applications that tell this card from others; a tapped card opens the app only if it has one of them. */
+    val applicationIds: Set<Aid>
 
     /** When the canteens of this card serve each meal; null when unknown, and the widget then uses [MealSchedule.DEFAULT]. */
     val mealSchedule: MealSchedule? get() = null

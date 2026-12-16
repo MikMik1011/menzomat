@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.domain.nfc.NfcReader
 import st.misa.menzomat.card.domain.nfc.NfcTag
@@ -49,6 +50,10 @@ class AndroidNfcReader(context: Context) : NfcReader {
 
     /** The activity in the foreground, between [enable] and [disable]. */
     private var foregroundActivity: Activity? = null
+
+    /** The card seen last, ignored once the app is left ([ignoreCardStillThere]); set on a binder thread. */
+    @Volatile
+    private var lastCard: Tag? = null
 
     /** The main thread, where the activity calls [enable] and [disable]. */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -90,8 +95,28 @@ class AndroidNfcReader(context: Context) : NfcReader {
             foregroundActivity = null
             readerModeRequests?.cancel()
             if (adapter != null) activity.unregisterReceiver(adapterStateReceiver)
+            ignoreCardStillThere()
         }
         adapter?.disableReaderMode(activity)
+    }
+
+    /** A card Android found while the app was not listening, to be read like any other. */
+    internal fun foundBySystem(tag: Tag): NfcTag {
+        lastCard = tag
+        return IsoDepTag(tag, ioLock)
+    }
+
+    /**
+     * Android looks for cards again once reader mode ends. Finding the one still lying on the phone, it would open
+     * the app the user has just left (`CardTapActivity`), so that card is ignored until it is lifted. Ignoring it
+     * also disconnects it, so a read in progress is finished first.
+     */
+    private fun ignoreCardStillThere() {
+        val tag = lastCard ?: return
+        lastCard = null
+        scope.launch {
+            ioLock.withLock { runCatching { adapter?.ignore(tag, IGNORE_UNTIL_GONE_MS, null, null) } }
+        }
     }
 
     private fun startReaderMode(activity: Activity) {
@@ -108,6 +133,7 @@ class AndroidNfcReader(context: Context) : NfcReader {
             activity,
             { tag ->
                 isCardSeen = true
+                lastCard = tag
                 _tags.tryEmit(IsoDepTag(tag, ioLock))
             },
             NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK,
@@ -123,6 +149,9 @@ class AndroidNfcReader(context: Context) : NfcReader {
 
     private companion object {
         const val PRESENCE_CHECK_MS = 250
+
+        /** How long the card must be gone before it counts as lifted; Android looks for cards every 100 to 500 ms. */
+        const val IGNORE_UNTIL_GONE_MS = 1_000
     }
 }
 

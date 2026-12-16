@@ -37,6 +37,24 @@
             </intent-filter>
         </activity>
 
+        <!-- Receives a card tapped while the app is closed, and opens the app if it knows the card. Settings enables it,
+             so until the user asks for it Android opens other apps for cards as if Menzomat were not there. -->
+        <activity
+            android:name=".CardTapActivity"
+            android:enabled="false"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.nfc.action.TECH_DISCOVERED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.action.TECH_DISCOVERED"
+                android:resource="@xml/card_tap_tech" />
+        </activity>
+
         <!-- One home-screen widget, offered four times in the picker so the user chooses the size it starts at. -->
         <receiver
             android:name=".widget.NextMealWidgetReceiver"

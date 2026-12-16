@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,10 +53,12 @@ import st.misa.menzomat.ui.theme.spatialSpec
 /**
  * The whole UI, shared by every platform app. The app supplies [platform] and, if it cares,
  * learns the resolved dark mode through [onDarkTheme] (Android uses it for the system bars).
+ * A new value of [cardTaps] starts the UI afresh on the card screen, whatever was open: a card tap opened the app.
  */
 @Composable
 fun MenzomatApp(
     platform: PlatformServices,
+    cardTaps: Int = 0,
     onDarkTheme: (Boolean) -> Unit = {},
 ) {
     val settingsRepository = koinInject<SettingsRepository>()
@@ -69,7 +72,7 @@ fun MenzomatApp(
             useDynamicColor = settings.useDynamicColor,
             platform = platform.theme,
         ) {
-            MenzomatNavHost()
+            key(cardTaps) { MenzomatNavHost() }
         }
     }
 }
