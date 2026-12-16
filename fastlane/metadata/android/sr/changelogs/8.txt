@@ -1,1 +1,3 @@
-Novo: Menzomat može da se otvori kad prisloniš karticu, i dok je aplikacija zatvorena. Uključi to u podešavanjima, pod Brzi pristup. Reaguje samo na studentske kartice za menzu, pa bankovne kartice i plaćanje telefonom rade kao i pre. Telefon mora da bude otključan.
+- Novo: Menzomat može da se otvori kad prisloniš karticu, i dok je aplikacija zatvorena. Uključi to u podešavanjima, pod Brzi pristup. Reaguje samo na studentske kartice za menzu, pa bankovne kartice i plaćanje telefonom rade kao i pre. Telefon mora da bude otključan.
+- Nova ikonica aplikacije: kartica za menzu sa čipom, viljuškom i nožem.
+- „Dodaj vidžet“ je u podešavanjima sada pod Brzi pristup.
