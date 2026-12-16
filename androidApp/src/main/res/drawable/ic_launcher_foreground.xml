@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The waves are concentric arcs around (42, 54) so the group sits in the middle of the card.
+<!-- A canteen card: a chip and cutlery on it.
      ic_launcher_monochrome.xml uses the same geometry; keep the two in step. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -10,20 +10,16 @@
     <path
         android:fillColor="#120B29"
         android:pathData="M38,36 h32 a8,8 0 0 1 8,8 v20 a8,8 0 0 1 -8,8 h-32 a8,8 0 0 1 -8,-8 v-20 a8,8 0 0 1 8,-8 z" />
-    <!-- NFC waves -->
+    <!-- Chip: four contacts -->
     <path
-        android:pathData="M46.95,49.05 A7,7 0 0 1 46.95,58.95"
-        android:strokeColor="#A0DCDC"
-        android:strokeWidth="3"
-        android:strokeLineCap="round" />
+        android:fillColor="#A0DCDC"
+        android:pathData="M37.88,49.6 h2.75 v3.85 h-4.95 v-1.65 a2.2,2.2 0 0 1 2.2,-2.2 z M41.73,49.6 h2.75 a2.2,2.2 0 0 1 2.2,2.2 v1.65 h-4.95 z M35.68,54.55 h4.95 v3.85 h-2.75 a2.2,2.2 0 0 1 -2.2,-2.2 z M41.73,54.55 h4.95 v1.65 a2.2,2.2 0 0 1 -2.2,2.2 h-2.75 z" />
+    <!-- Fork -->
     <path
-        android:pathData="M51.19,44.81 A13,13 0 0 1 51.19,63.19"
-        android:strokeColor="#A0DCDC"
-        android:strokeWidth="3"
-        android:strokeLineCap="round" />
+        android:fillColor="#A0DCDC"
+        android:pathData="M53.56,43.82 a0.83,0.83 0 0 1 1.65,0 v5.5 h1.65 v-5.5 a0.83,0.83 0 0 1 1.65,0 v5.5 h1.65 v-5.5 a0.83,0.83 0 0 1 1.65,0 V50.7 C61.81,52.79 60.55,54 58.9,54.55 V63.79 a1.21,1.21 0 0 1 -2.42,0 V54.55 C54.82,54 53.56,52.79 53.56,50.7 z" />
+    <!-- Knife -->
     <path
-        android:pathData="M55.44,40.56 A19,19 0 0 1 55.44,67.44"
-        android:strokeColor="#A0DCDC"
-        android:strokeWidth="3"
-        android:strokeLineCap="round" />
+        android:fillColor="#A0DCDC"
+        android:pathData="M67.47,43.55 a0.55,0.55 0 0 1 0.66,-0.55 C71.54,43.77 72.64,49.05 72.2,54.55 a1.1,1.1 0 0 1 -1.1,0.99 H69.89 V63.79 a1.21,1.21 0 0 1 -2.42,0 z" />
 </vector>
