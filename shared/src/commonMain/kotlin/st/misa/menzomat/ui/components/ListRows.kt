@@ -1,6 +1,7 @@
 package st.misa.menzomat.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -43,11 +44,13 @@ private fun PlainRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     // The badge sits outside the ListItem because ListItem top-aligns its leading content once a row has three
-    // lines; here it stays centered on every row. The start padding matches the ListItem's own, so the text
-    // starts where it would with the badge inside.
+    // lines; here it stays centered on every row. The ListItem brings 16dp of start padding, and the negative
+    // spacing takes 4dp of it back: the badge and the text are 12dp apart, as in a Notice. A row without a badge
+    // has nothing to space, so its text keeps the 16dp.
     Row(
         modifier = modifier.semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(-MaterialTheme.spacing.extraSmall),
     ) {
         if (leading != null) Box(Modifier.padding(start = MaterialTheme.spacing.medium)) { leading() }
         ListItem(
