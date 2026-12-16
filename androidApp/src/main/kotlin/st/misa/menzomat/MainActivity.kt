@@ -23,6 +23,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // After a card tap or a widget opened the app, Android takes the launcher icon for something new and would put
+        // a second copy on top of an open file picker. Without it the app comes back as it was left.
+        if (!isTaskRoot && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            finish()
+            return
+        }
         enableEdgeToEdge()
         cardTaps = savedInstanceState?.getInt(CARD_TAPS) ?: 0
         val platform = androidPlatformServices(this, CardTapActivity::class.java, ::receiverOf)

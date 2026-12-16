@@ -31,11 +31,15 @@ class CardTapActivity : Activity() {
     }
 
     /**
-     * As the launcher icon does, so never as a second copy, but always on the card screen: an app already running
-     * drops what was open on top of it, a file picker included.
+     * Always on the card screen and never as a second copy: an app already running drops what was open on top of it,
+     * a file picker included. Not the launcher's intent, because for that one Android first shows a picture of the
+     * app as it was left, so Settings would flash by. It skips the picture only for another intent that has extras.
      */
     private fun openApp() {
-        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
-        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra(MainActivity.EXTRA_CARD_TAP, true))
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(MainActivity.EXTRA_CARD_TAP, true),
+        )
     }
 }
