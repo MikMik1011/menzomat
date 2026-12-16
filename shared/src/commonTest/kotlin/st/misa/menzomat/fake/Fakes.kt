@@ -60,6 +60,7 @@ class FakeCardRepository(dump: CardDump? = null) : CardRepository {
 
     /** Like the real store on any write to it, settings included: the same dump is sent again. */
     override val lastDump: Flow<CardDump?> = combine(this.dump, writes) { dump, _ -> dump }
+    override suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit) = Unit
     override suspend fun clearLastDump() { dump.value = null }
 
     fun storeAgain() = writes.update { it + 1 }
@@ -88,6 +89,7 @@ class StubProfile(
 ) : CardProfile {
     override val displayName = "University $id"
     override val shortName = id.uppercase()
+    override val applicationIds = setOf(canteenAid)
     override fun score(dump: CardDump) = score
     override fun decode(dump: CardDump) = card
 }

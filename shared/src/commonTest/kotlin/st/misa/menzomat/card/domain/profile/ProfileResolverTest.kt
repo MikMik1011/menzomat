@@ -2,6 +2,7 @@ package st.misa.menzomat.card.domain.profile
 
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.StudentCard
+import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.CardDump
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,6 +14,7 @@ class ProfileResolverTest {
     private class FakeProfile(override val id: String, private val score: Int) : CardProfile {
         override val displayName = id.uppercase()
         override val shortName = id
+        override val applicationIds = emptySet<Aid>()
         override fun score(dump: CardDump) = score
         override fun decode(dump: CardDump) = StudentCard()
     }

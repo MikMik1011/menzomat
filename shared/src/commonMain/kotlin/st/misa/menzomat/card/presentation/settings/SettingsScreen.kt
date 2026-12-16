@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Contactless
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LunchDining
@@ -73,9 +74,10 @@ import st.misa.menzomat.shared.resources.report_failed
 import st.misa.menzomat.shared.resources.settings_about_section
 import st.misa.menzomat.shared.resources.settings_back
 import st.misa.menzomat.shared.resources.settings_dynamic_color
-import st.misa.menzomat.shared.resources.settings_home_screen_section
+import st.misa.menzomat.shared.resources.settings_open_on_tap
 import st.misa.menzomat.shared.resources.settings_profile_auto
 import st.misa.menzomat.shared.resources.settings_profile_section
+import st.misa.menzomat.shared.resources.settings_quick_access_section
 import st.misa.menzomat.shared.resources.settings_theme_dark
 import st.misa.menzomat.shared.resources.settings_theme_light
 import st.misa.menzomat.shared.resources.settings_theme_section
@@ -163,8 +165,8 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             ) {
                 ProfileSection(state, actions)
+                QuickAccessSection(snackbarHostState)
                 ThemeSection(state, actions)
-                HomeScreenSection(snackbarHostState)
                 AboutSection(actions)
             }
         }
@@ -188,6 +190,48 @@ private fun ProfileSection(state: SettingsUiState, actions: SettingsActions) {
                 onClick = { actions.onSelectProfile(ProfileSelection.Manual(profile.id)) },
             )
         }
+    }
+}
+
+/** The ways to the meals that skip finding the app: each is left out where the platform or the home screen has no such thing. */
+@Composable
+private fun QuickAccessSection(snackbarHostState: SnackbarHostState) {
+    val opening = LocalPlatformServices.current.cardTapOpening
+    val pinner = LocalPlatformServices.current.widgetPinner
+    var isOpeningEnabled by remember(opening) { mutableStateOf(opening.isEnabled) }
+    var canAddWidget by remember(pinner) { mutableStateOf(pinner.isSupported) }
+    // The user may come back from the system settings, which have a say in opening too, or with another launcher.
+    LifecycleResumeEffect(opening, pinner) {
+        isOpeningEnabled = opening.isEnabled
+        canAddWidget = pinner.isSupported
+        onPauseOrDispose {}
+    }
+    if (!opening.isSupported && !canAddWidget) return
+    var isPicking by rememberSaveable { mutableStateOf(false) }
+    SectionTitle(stringResource(Res.string.settings_quick_access_section))
+    InfoCard(rowGap = MaterialTheme.spacing.small) {
+        if (opening.isSupported) {
+            SwitchRow(
+                label = stringResource(Res.string.settings_open_on_tap),
+                icon = Icons.Rounded.Contactless,
+                checked = isOpeningEnabled,
+                onCheckedChange = {
+                    opening.setEnabled(it)
+                    isOpeningEnabled = opening.isEnabled
+                },
+            )
+        }
+        if (canAddWidget) {
+            MenuRow(stringResource(Res.string.settings_widget_add), Icons.Rounded.Widgets, onClick = { isPicking = true })
+        }
+    }
+    val scope = rememberCoroutineScope()
+    val failedMessage = stringResource(Res.string.settings_widget_failed)
+    if (isPicking && canAddWidget) {
+        WidgetPicker(
+            onPick = { widget -> if (!pinner.pin(widget)) scope.launch { snackbarHostState.showSnackbar(failedMessage) } },
+            onDismiss = { isPicking = false },
+        )
     }
 }
 
@@ -240,32 +284,6 @@ private fun ThemeSection(state: SettingsUiState, actions: SettingsActions) {
                 onCheckedChange = actions::onToggleDynamicColor,
             )
         }
-    }
-}
-
-/** Left out when the home screen cannot take a widget from an app. */
-@Composable
-private fun HomeScreenSection(snackbarHostState: SnackbarHostState) {
-    val pinner = LocalPlatformServices.current.widgetPinner
-    var isSupported by remember(pinner) { mutableStateOf(pinner.isSupported) }
-    // The user may come back with another launcher.
-    LifecycleResumeEffect(pinner) {
-        isSupported = pinner.isSupported
-        onPauseOrDispose {}
-    }
-    if (!isSupported) return
-    var isPicking by rememberSaveable { mutableStateOf(false) }
-    SectionTitle(stringResource(Res.string.settings_home_screen_section))
-    InfoCard {
-        MenuRow(stringResource(Res.string.settings_widget_add), Icons.Rounded.Widgets, onClick = { isPicking = true })
-    }
-    val scope = rememberCoroutineScope()
-    val failedMessage = stringResource(Res.string.settings_widget_failed)
-    if (isPicking) {
-        WidgetPicker(
-            onPick = { widget -> if (!pinner.pin(widget)) scope.launch { snackbarHostState.showSnackbar(failedMessage) } },
-            onDismiss = { isPicking = false },
-        )
     }
 }
 

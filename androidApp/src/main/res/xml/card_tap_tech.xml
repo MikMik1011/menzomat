@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A card must have all three to reach CardTapActivity. Android adds NdefFormatable to an IsoDep card only when it
+     answers a DESFire command, so bank cards (IsoDep and NfcA or NfcB) never match. Do not loosen this. -->
+<resources>
+    <tech-list>
+        <tech>android.nfc.tech.IsoDep</tech>
+        <tech>android.nfc.tech.NfcA</tech>
+        <tech>android.nfc.tech.NdefFormatable</tech>
+    </tech-list>
+</resources>

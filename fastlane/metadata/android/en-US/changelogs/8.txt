@@ -1,0 +1,1 @@
+New: opening Menzomat by tapping your card while the app is closed. Turn it on in Settings, under Quick access. It only reacts to student canteen cards, so bank cards and phone payments work as before. The phone must be unlocked.

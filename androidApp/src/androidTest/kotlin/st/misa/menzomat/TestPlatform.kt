@@ -4,6 +4,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import st.misa.menzomat.ui.platform.AppInfo
 import st.misa.menzomat.ui.platform.BugReporter
+import st.misa.menzomat.ui.platform.CardTapOpening
 import st.misa.menzomat.ui.platform.DateFormatter
 import st.misa.menzomat.ui.platform.FileSaver
 import st.misa.menzomat.ui.platform.NfcSettings
@@ -17,10 +18,13 @@ import st.misa.menzomat.ui.platform.TextClipboard
 import st.misa.menzomat.ui.platform.WidgetPinner
 
 /** Platform services for UI tests: ISO dates, a fixed version, nothing to share, copy, save, report or open. */
-val testPlatform = testPlatform(FakeWidgetPinner())
+val testPlatform = testPlatform()
 
-/** The same, with the [widgetPinner] a test looks into. */
-fun testPlatform(widgetPinner: WidgetPinner) = PlatformServices(
+/** The same, with the [widgetPinner] or [cardTapOpening] a test looks into. */
+fun testPlatform(
+    widgetPinner: WidgetPinner = FakeWidgetPinner(),
+    cardTapOpening: CardTapOpening = FakeCardTapOpening(),
+) = PlatformServices(
     shareSheet = object : ShareSheet { override suspend fun shareText(text: String) = Unit },
     clipboard = object : TextClipboard { override suspend fun copyText(text: String) = Unit },
     fileSaver = object : FileSaver { override suspend fun saveText(suggestedName: String, text: String) = true },
@@ -28,6 +32,7 @@ fun testPlatform(widgetPinner: WidgetPinner) = PlatformServices(
         override suspend fun compose(address: String, subject: String, body: String, attachment: TextAttachment?) = true
     },
     nfcSettings = object : NfcSettings { override fun open() = Unit },
+    cardTapOpening = cardTapOpening,
     widgetPinner = widgetPinner,
     dateFormatter = object : DateFormatter {
         override fun mediumDate(date: LocalDate) = date.toString()
@@ -37,6 +42,16 @@ fun testPlatform(widgetPinner: WidgetPinner) = PlatformServices(
     theme = NoPlatformTheme,
     appInfo = AppInfo(versionName = "1.2.3"),
 )
+
+/** Off until turned on; without [isAllowedBySystem] it stays off, as when the system settings forbid it. */
+class FakeCardTapOpening(override val isSupported: Boolean = true, private val isAllowedBySystem: Boolean = true) : CardTapOpening {
+    override var isEnabled = false
+        private set
+
+    override fun setEnabled(enabled: Boolean) {
+        isEnabled = enabled && isAllowedBySystem
+    }
+}
 
 /** Remembers the widgets it was asked to add; without [takesRequests] the home screen refuses them. */
 class FakeWidgetPinner(override val isSupported: Boolean = true, private val takesRequests: Boolean = true) : WidgetPinner {

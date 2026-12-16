@@ -133,13 +133,8 @@
     <string name="settings_profile_section">Profil kartice</string>
     <string name="settings_profile_auto">Automatski</string>
 
-    <string name="settings_theme_section">Tema</string>
-    <string name="settings_theme_system">Sistemska</string>
-    <string name="settings_theme_light">Svetla</string>
-    <string name="settings_theme_dark">Tamna</string>
-    <string name="settings_dynamic_color">Boje sa pozadine</string>
-
-    <string name="settings_home_screen_section">Početni ekran</string>
+    <string name="settings_quick_access_section">Brzi pristup</string>
+    <string name="settings_open_on_tap">Otvori prislanjanjem kartice</string>
     <string name="settings_widget_add">Dodaj vidžet</string>
     <string name="settings_widget_failed">Vidžet nije dodat</string>
     <!-- The two names are the ones in the system's widget picker (androidApp's strings.xml). -->
@@ -148,6 +143,12 @@
     <!-- Columns by rows of the home screen. -->
     <string name="settings_widget_size">%1$d × %2$d</string>
     <string name="settings_widget_size_description">%1$d puta %2$d</string>
+
+    <string name="settings_theme_section">Tema</string>
+    <string name="settings_theme_system">Sistemska</string>
+    <string name="settings_theme_light">Svetla</string>
+    <string name="settings_theme_dark">Tamna</string>
+    <string name="settings_dynamic_color">Boje sa pozadine</string>
 
     <string name="settings_about_section">O aplikaciji</string>
     <string name="about_version">Verzija</string>

@@ -131,13 +131,8 @@
     <string name="settings_profile_section">Card profile</string>
     <string name="settings_profile_auto">Automatic</string>
 
-    <string name="settings_theme_section">Theme</string>
-    <string name="settings_theme_system">System</string>
-    <string name="settings_theme_light">Light</string>
-    <string name="settings_theme_dark">Dark</string>
-    <string name="settings_dynamic_color">Wallpaper colors</string>
-
-    <string name="settings_home_screen_section">Home screen</string>
+    <string name="settings_quick_access_section">Quick access</string>
+    <string name="settings_open_on_tap">Open by tapping the card</string>
     <string name="settings_widget_add">Add widget</string>
     <string name="settings_widget_failed">Could not add widget</string>
     <!-- The two names are the ones in the system's widget picker (androidApp's strings.xml). -->
@@ -146,6 +141,12 @@
     <!-- Columns by rows of the home screen. -->
     <string name="settings_widget_size">%1$d × %2$d</string>
     <string name="settings_widget_size_description">%1$d by %2$d</string>
+
+    <string name="settings_theme_section">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic_color">Wallpaper colors</string>
 
     <string name="settings_about_section">About</string>
     <string name="about_version">Version</string>

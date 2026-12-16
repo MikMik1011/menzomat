@@ -67,9 +67,9 @@ compose.resources {
 }
 
 // Some host tests read resource files straight from the sources (the strings of both languages, the widget's provider
-// XML), so a change to one has to run them again instead of counting as up to date.
+// XML) and the app's manifest, so a change to one has to run them again instead of counting as up to date.
 tasks.withType<Test>().configureEach {
-    inputs.files(fileTree("src/commonMain/composeResources"), fileTree("../androidApp/src/main/res"))
+    inputs.files(fileTree("src/commonMain/composeResources"), fileTree("../androidApp/src/main/res"), "../androidApp/src/main/AndroidManifest.xml")
         .withPropertyName("resourcesReadByTests")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
