@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed icon layer: the system tints one flat shape, so the waves are cut out of the card instead of drawn
-     on it. Same card and wave geometry as ic_launcher_foreground.xml; keep the two in step. -->
+<!-- Themed icon layer: the system tints one flat shape, so the chip and the cutlery are cut out of the card instead
+     of drawn on it. Same geometry as ic_launcher_foreground.xml; keep the two in step. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -9,5 +9,5 @@
     <path
         android:fillColor="#000000"
         android:fillType="evenOdd"
-        android:pathData="M38,36 h32 a8,8 0 0 1 8,8 v20 a8,8 0 0 1 -8,8 h-32 a8,8 0 0 1 -8,-8 v-20 a8,8 0 0 1 8,-8 z M48.01,47.99 A8.5,8.5 0 0 1 48.01,60.01 A1.5,1.5 0 0 1 45.89,57.89 A5.5,5.5 0 0 0 45.89,50.11 A1.5,1.5 0 0 1 48.01,47.99 Z M52.25,43.75 A14.5,14.5 0 0 1 52.25,64.25 A1.5,1.5 0 0 1 50.13,62.13 A11.5,11.5 0 0 0 50.13,45.87 A1.5,1.5 0 0 1 52.25,43.75 Z M56.50,39.50 A20.5,20.5 0 0 1 56.50,68.50 A1.5,1.5 0 0 1 54.37,66.37 A17.5,17.5 0 0 0 54.37,41.63 A1.5,1.5 0 0 1 56.50,39.50 Z" />
+        android:pathData="M38,36 h32 a8,8 0 0 1 8,8 v20 a8,8 0 0 1 -8,8 h-32 a8,8 0 0 1 -8,-8 v-20 a8,8 0 0 1 8,-8 z M37.88,49.6 h2.75 v3.85 h-4.95 v-1.65 a2.2,2.2 0 0 1 2.2,-2.2 z M41.73,49.6 h2.75 a2.2,2.2 0 0 1 2.2,2.2 v1.65 h-4.95 z M35.68,54.55 h4.95 v3.85 h-2.75 a2.2,2.2 0 0 1 -2.2,-2.2 z M41.73,54.55 h4.95 v1.65 a2.2,2.2 0 0 1 -2.2,2.2 h-2.75 z M53.56,43.82 a0.83,0.83 0 0 1 1.65,0 v5.5 h1.65 v-5.5 a0.83,0.83 0 0 1 1.65,0 v5.5 h1.65 v-5.5 a0.83,0.83 0 0 1 1.65,0 V50.7 C61.81,52.79 60.55,54 58.9,54.55 V63.79 a1.21,1.21 0 0 1 -2.42,0 V54.55 C54.82,54 53.56,52.79 53.56,50.7 z M67.47,43.55 a0.55,0.55 0 0 1 0.66,-0.55 C71.54,43.77 72.64,49.05 72.2,54.55 a1.1,1.1 0 0 1 -1.1,0.99 H69.89 V63.79 a1.21,1.21 0 0 1 -2.42,0 z" />
 </vector>
