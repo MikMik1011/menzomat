@@ -12,11 +12,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import org.koin.android.ext.android.inject
 import st.misa.menzomat.card.data.nfc.AndroidNfcReader
+import st.misa.menzomat.ui.platform.PlatformServices
 import st.misa.menzomat.ui.platform.androidPlatformServices
 import st.misa.menzomat.widget.receiverOf
 
 class MainActivity : ComponentActivity() {
     private val nfcReader: AndroidNfcReader by inject()
+
+    private lateinit var platform: PlatformServices
 
     /** How many card taps brought this activity back; each one returns the UI to the card screen. */
     private var cardTaps by mutableIntStateOf(0)
@@ -31,7 +34,7 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         cardTaps = savedInstanceState?.getInt(CARD_TAPS) ?: 0
-        val platform = androidPlatformServices(this, CardTapActivity::class.java, ::receiverOf)
+        platform = androidPlatformServices(this, CardTapActivity::class.java, ::receiverOf)
         setContent {
             MenzomatApp(
                 platform = platform,
@@ -64,7 +67,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        nfcReader.disable(this)
+        nfcReader.disable(this, opensOnTap = platform.cardTapOpening.isEnabled)
         super.onPause()
     }
 

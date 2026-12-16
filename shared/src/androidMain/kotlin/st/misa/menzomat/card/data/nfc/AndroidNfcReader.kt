@@ -90,12 +90,13 @@ class AndroidNfcReader(context: Context) : NfcReader {
         startReaderMode(activity)
     }
 
-    fun disable(activity: Activity) {
+    /** @param opensOnTap whether a card Android finds from now on may open the app again. */
+    fun disable(activity: Activity, opensOnTap: Boolean) {
         if (foregroundActivity === activity) {
             foregroundActivity = null
             readerModeRequests?.cancel()
             if (adapter != null) activity.unregisterReceiver(adapterStateReceiver)
-            ignoreCardStillThere()
+            if (opensOnTap) ignoreCardStillThere()
         }
         adapter?.disableReaderMode(activity)
     }
