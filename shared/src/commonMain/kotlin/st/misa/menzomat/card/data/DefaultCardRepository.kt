@@ -3,14 +3,14 @@ package st.misa.menzomat.card.data
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import st.misa.menzomat.card.data.local.LastDumpStore
 import st.misa.menzomat.card.domain.model.CardReadError
@@ -42,6 +42,9 @@ internal class DefaultCardRepository(
     /** What [readTapped] has to say. Buffered, because it reads while the app is still opening. */
     private val tappedEvents = Channel<ScanEvent>(Channel.BUFFERED)
 
+    /** How many cards came through [NfcReader.tags], so [readTapped] can tell that a newer one took its place. */
+    private val readerCards = MutableStateFlow(0)
+
     override val nfcStatus: StateFlow<NfcStatus> = nfcReader.status
 
     override val lastDump: Flow<CardDump?> = lastDumpStore.dump
@@ -50,6 +53,7 @@ internal class DefaultCardRepository(
     @OptIn(ExperimentalCoroutinesApi::class)
     override val scans: Flow<ScanEvent> = merge(
         nfcReader.tags.transformLatest { tag ->
+            readerCards.update { it + 1 }
             emit(ScanEvent.Started)
             val result = read { withContext(io) { tag.useTransceiver { CardDumper(IsoDesfireClient(it)).dump(tag.uid) } } }
             if (result != null) emit(result)
@@ -58,13 +62,13 @@ internal class DefaultCardRepository(
     )
 
     override suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit) {
+        val cardsBefore = readerCards.value
         var isRecognized = false
         suspend fun recognize() {
-            // Whoever asked may have stopped waiting; then nothing may open, nor wait in [scans] for later.
-            currentCoroutineContext().ensureActive()
+            // First, because it throws if whoever asked has stopped waiting; then nothing may wait in [scans] for later.
+            onRecognized()
             isRecognized = true
             tappedEvents.send(ScanEvent.Started)
-            onRecognized()
         }
         if (isStoredCard(tag.uid)) recognize()
         val result = read {
@@ -79,7 +83,9 @@ internal class DefaultCardRepository(
                 }
             }
         }
-        if (isRecognized && result != null) tappedEvents.send(result)
+        // A newer card has its own events by now, and the end of this read would pass for the end of that one.
+        val isReplaced = readerCards.value != cardsBefore
+        if (isRecognized && result != null && !isReplaced) tappedEvents.send(result)
     }
 
     /** Any card read in the app is stored, a bus pass too, so the stored one must also be of a kind the app knows. */

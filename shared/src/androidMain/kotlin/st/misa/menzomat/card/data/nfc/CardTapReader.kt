@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import st.misa.menzomat.card.domain.repository.CardRepository
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -34,7 +35,10 @@ class CardTapReader(private val nfcReader: AndroidNfcReader, private val reposit
     }
 }
 
-/** Starts [read] and waits until it recognizes its card, ends or runs out of time. Only a recognized card is read on. */
+/**
+ * Starts [read] and waits until it recognizes its card, ends or runs out of time. Only a recognized card is read on:
+ * recognizing one after the time ran out throws a [CancellationException], so [read] stops there.
+ */
 internal fun CoroutineScope.startWhenRecognized(
     timeout: Duration,
     read: suspend (onRecognized: () -> Unit) -> Unit,
@@ -42,7 +46,7 @@ internal fun CoroutineScope.startWhenRecognized(
     val isRecognized = CompletableDeferred<Boolean>()
     val reading = launch {
         try {
-            read { isRecognized.complete(true) }
+            read { if (!isRecognized.complete(true)) throw CancellationException("Recognized too late") }
         } finally {
             isRecognized.complete(false)
         }

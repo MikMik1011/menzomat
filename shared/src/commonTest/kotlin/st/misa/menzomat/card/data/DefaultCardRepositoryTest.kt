@@ -1,6 +1,7 @@
 package st.misa.menzomat.card.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -29,10 +30,12 @@ import st.misa.menzomat.fake.canteenCard
 import okio.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -247,5 +250,48 @@ class DefaultCardRepositoryTest {
         assertEquals(1, recognized)
         assertEquals(listOf(ScanEvent.Started, ScanEvent.Failed(CardReadError.TagLost)), h.events)
         assertNull(h.repository.lastDump.first())
+    }
+
+    @Test
+    fun `a card recognized too late to open the app leaves nothing behind`() = runTest {
+        val h = Harness(this)
+
+        assertFailsWith<CancellationException> {
+            h.repository.readTapped(FakeTag.withCard(canteenCard())) { throw CancellationException("too late") }
+        }
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(h.events.isEmpty())
+        assertNull(h.repository.lastDump.first())
+    }
+
+    @Test
+    fun `a tapped read that fails after a newer card came says nothing`() = runTest {
+        val h = Harness(this)
+        val isLifted = CompletableDeferred<Unit>()
+        val card = canteenCard()
+        var recognized = 0
+        val tapped = launch(UnconfinedTestDispatcher(testScheduler)) {
+            h.repository.readTapped(
+                FakeTag.withCard { apdu ->
+                    if (recognized == 0) {
+                        card.transceive(apdu)
+                    } else {
+                        isLifted.await()
+                        throw TagLostException("gone")
+                    }
+                },
+            ) { recognized++ }
+        }
+        h.awaitEvents(1)
+
+        h.tap(FakeTag.withCard(canteenCard()))
+        isLifted.complete(Unit)
+        tapped.join()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(3, h.events.size)
+        assertEquals(listOf<ScanEvent>(ScanEvent.Started, ScanEvent.Started), h.events.take(2))
+        assertIs<ScanEvent.Completed>(h.events.last())
     }
 }

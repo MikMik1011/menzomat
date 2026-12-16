@@ -25,7 +25,8 @@ interface CardRepository {
      * called once that is certain, with the read still going on, so the app can open meanwhile; the events wait in
      * [scans] until something collects them. The stored card is known by its [NfcTag.uid] before anything is asked
      * of it, so a tap too short to read still opens the app, which says so. Any other card, or a new one lifted too
-     * soon to tell, changes nothing.
+     * soon to tell, changes nothing. [onRecognized] may throw a cancellation if it is too late to open the app; the
+     * read then stops without a word. A newer card in [scans] takes over, and this read's result is only stored.
      */
     suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit)
 

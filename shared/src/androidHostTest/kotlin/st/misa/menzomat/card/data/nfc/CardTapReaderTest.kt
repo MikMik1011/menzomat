@@ -3,10 +3,12 @@ package st.misa.menzomat.card.data.nfc
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -57,5 +59,26 @@ class CardTapReaderTest {
 
         assertFalse(isRecognized)
         withTimeout(5.seconds) { isCancelled.await() }
+    }
+
+    @Test
+    fun `a card recognized after the time ran out is not read on`() = runBlocking {
+        val givenUp = CompletableDeferred<Unit>()
+        val isReadOn = CompletableDeferred<Boolean>()
+
+        val isRecognized = scope.startWhenRecognized(50.milliseconds) { onRecognized ->
+            // Cancelling does not interrupt the card, so the answer can still come.
+            withContext(NonCancellable) { givenUp.await() }
+            try {
+                onRecognized()
+                isReadOn.complete(true)
+            } finally {
+                isReadOn.complete(false)
+            }
+        }
+
+        assertFalse(isRecognized)
+        givenUp.complete(Unit)
+        assertFalse(withTimeout(5.seconds) { isReadOn.await() })
     }
 }
