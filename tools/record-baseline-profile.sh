@@ -9,7 +9,8 @@
 # Usage: tools/record-baseline-profile.sh <avd>
 #   tools/record-baseline-profile.sh Pixel_9_API_36
 # Without an AVD it lists them. Needs the Android SDK from local.properties or ANDROID_HOME, and JDK 17
-# for Gradle (JAVA_HOME). An emulator next to Gradle needs about 6 GB of free memory: close Android Studio.
+# for Gradle (JAVA_HOME). An emulator next to Gradle needs about 6 GB of free memory: close Android Studio
+# and the browser. The emulator's temporary files take about 4 GB of disk space under build/ meanwhile.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -43,12 +44,27 @@ if "$adb" devices | grep -q "^$serial"; then
   exit 1
 fi
 
+# Built before the emulator starts, and by a Gradle that exits afterwards, so that the compilers and the
+# emulator never need their memory at the same time.
+echo "Building…"
+cd "$root"
+./gradlew :androidApp:assembleNonMinifiedRelease :baselineprofile:assembleNonMinifiedRelease \
+  --no-daemon --no-parallel --max-workers=2
+
+# A read-only emulator writes its disk changes (about 3 GB) to temporary files. /tmp is often kept in
+# memory, where they once filled it up, so they go to the disk.
+mkdir -p "$root/build"
+emulator_tmp="$(mktemp -d "$root/build/baseline-emulator.XXXXXX")"
+trap 'rm -rf "$emulator_tmp"' EXIT
+
 echo "Starting $avd as $serial…"
-"$emulator" -avd "$avd" -port "$port" -read-only -no-snapshot -no-window -no-audio -no-boot-anim \
+ANDROID_TMP="$emulator_tmp" "$emulator" -avd "$avd" -port "$port" -read-only -no-snapshot -no-window -no-audio -no-boot-anim \
   >"${TMPDIR:-/tmp}/record-baseline-profile-emulator.log" 2>&1 &
 emulator_pid=$!
 stop_emulator() {
   "$adb" -s "$serial" emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true
+  wait "$emulator_pid" 2>/dev/null || true
+  rm -rf "$emulator_tmp"
 }
 trap stop_emulator EXIT
 
@@ -76,7 +92,6 @@ fi
 "$adb" -s "$serial" shell wm dismiss-keyguard
 
 echo "Recording…"
-cd "$root"
 # One build at a time and few workers: Gradle shares the memory with the emulator.
 ANDROID_SERIAL="$serial" ./gradlew :androidApp:generateBaselineProfile --no-parallel --max-workers=2
 
