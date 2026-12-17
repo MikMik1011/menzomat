@@ -1,8 +1,10 @@
 Menzomat 1.0 is here! Thank you to everyone who tested it and reported bugs.
 
-- Hold your canteen card against your phone to see your meals, cash balance and last transaction.
-- Works with Novi Sad and Belgrade student center cards.
-- Warns you when your card is due for renewal.
-- Home screen widgets with your next meal and meals left.
-- Can open by itself when you tap your card (turn it on in Settings).
+- Hold your card to your phone to see your meals, cash balance and last transaction.
+- Works with Novi Sad and Belgrade canteen cards.
+- Warns you when your card needs renewal.
+- Widgets with your next meal and meals left.
+- Can open when you tap your card (turn it on in Settings).
 - No ads, no account, no internet access.
+
+You can read more about the app, card and development process at https://misa.st/blog/menzomat

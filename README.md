@@ -13,6 +13,8 @@ Read your student canteen card with your phone. Hold the card against the back o
 
 It runs on Android today. It is built with Kotlin Multiplatform and Compose Multiplatform (Material 3 Expressive, in the ISIC brand colors), so an iOS app can follow. The **Novi Sad** and **Belgrade** student center cards are supported (they share one format; only some faculties have names so far, any other shows its number), and the app is built so other universities can be added.
 
+You can read more about the app, the card and the development process at **[misa.st/blog/menzomat](https://misa.st/blog/menzomat)**.
+
 ## What it shows
 
 - Meals left this month, how many can still be bought, and meals already bought for next month

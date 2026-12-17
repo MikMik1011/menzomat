@@ -1,8 +1,10 @@
-Stigao je Menzomat 1.0! Hvala svima koji su testirali aplikaciju i prijavljivali greške.
+Stigao je Menzomat 1.0! Hvala svima koji su testirali i prijavljivali greške.
 
-- Prisloni karticu za menzu na telefon i vidi obroke, stanje novca i poslednju transakciju.
-- Radi sa karticama studentskih centara u Novom Sadu i Beogradu.
-- Upozorava te kad se približi overa kartice.
+- Prisloni karticu na telefon i vidi obroke, stanje novca i poslednju transakciju.
+- Radi sa karticama iz Novog Sada i Beograda.
+- Upozorava te kad se približi overa.
 - Vidžeti sa sledećim obrokom i preostalim obrocima.
-- Može sama da se otvori kad prisloniš karticu (uključi u podešavanjima).
+- Otvara se kad prisloniš karticu (uključi u podešavanjima).
 - Bez reklama, naloga i pristupa internetu.
+
+Više o aplikaciji, kartici i razvoju možeš da pročitaš na https://misa.st/blog/menzomat
