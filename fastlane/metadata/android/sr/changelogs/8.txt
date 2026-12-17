@@ -1,3 +1,8 @@
-- Novo: Menzomat može da se otvori kad prisloniš karticu, i dok je aplikacija zatvorena. Uključi to u podešavanjima, pod Brzi pristup. Reaguje samo na studentske kartice za menzu, pa bankovne kartice i plaćanje telefonom rade kao i pre. Telefon mora da bude otključan.
-- Nova ikonica aplikacije: kartica za menzu sa čipom, viljuškom i nožem.
-- „Dodaj vidžet“ je u podešavanjima sada pod Brzi pristup.
+Stigao je Menzomat 1.0! Hvala svima koji su testirali aplikaciju i prijavljivali greške.
+
+- Prisloni karticu za menzu na telefon i vidi obroke, stanje novca i poslednju transakciju.
+- Radi sa karticama studentskih centara u Novom Sadu i Beogradu.
+- Upozorava te kad se približi overa kartice.
+- Vidžeti sa sledećim obrokom i preostalim obrocima.
+- Može sama da se otvori kad prisloniš karticu (uključi u podešavanjima).
+- Bez reklama, naloga i pristupa internetu.

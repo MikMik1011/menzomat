@@ -1,3 +1,8 @@
-- New: opening Menzomat by tapping your card while the app is closed. Turn it on in Settings, under Quick access. It only reacts to student canteen cards, so bank cards and phone payments work as before. The phone must be unlocked.
-- New app icon: a canteen card with a chip, a fork and a knife.
-- "Add widget" in Settings is now under Quick access.
+Menzomat 1.0 is here! Thank you to everyone who tested it and reported bugs.
+
+- Hold your canteen card against your phone to see your meals, cash balance and last transaction.
+- Works with Novi Sad and Belgrade student center cards.
+- Warns you when your card is due for renewal.
+- Home screen widgets with your next meal and meals left.
+- Can open by itself when you tap your card (turn it on in Settings).
+- No ads, no account, no internet access.
