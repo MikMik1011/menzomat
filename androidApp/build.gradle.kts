@@ -24,8 +24,8 @@ android {
         applicationId = "st.misa.menzomat"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.0.0-alpha2"
+        versionCode = 8
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
