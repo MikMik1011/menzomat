@@ -22,6 +22,8 @@ It runs on Android today. It is built with Kotlin Multiplatform and Compose Mult
 - A few extras, such as the last medical check-up and the transaction counter (shown as Menza XP)
 - The raw data exactly as read from the card, to copy or share (useful for adding a new kind of card)
 
+Home screen widgets show the next meal, the meals left and the cash balance, and never your name or card number. The app can also open by itself when you tap your card; that is off until you turn it on in the settings.
+
 Serbian and English, light and dark theme, and optionally the colors of your wallpaper.
 
 ## How it works

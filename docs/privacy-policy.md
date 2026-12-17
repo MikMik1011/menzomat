@@ -8,7 +8,7 @@
 
 Last updated: 17 December 2026
 
-Menzomat is a free, open-source Android app that reads a student canteen card over NFC and shows what is stored on it. It is not affiliated with the University of Novi Sad or ISIC.
+Menzomat is a free, open-source Android app that reads a student canteen card over NFC and shows what is stored on it. It is not affiliated with the student centers, the Universities of Novi Sad and Belgrade or ISIC.
 
 **Short version: the app does not collect your data. It has no internet access, no account, no ads and no analytics. What it reads from your card stays on your phone unless you choose to send it somewhere.**
 
@@ -21,6 +21,7 @@ When you hold your card against the phone, the app reads the data stored on the 
 - The last card you read is stored in the app's private storage on your phone, so you can look at it without the card. It is excluded from Android backups, so it does not go to cloud backups.
 - Your settings (theme, language, card type, colors) are stored the same way.
 - The trash icon in the app deletes the stored card. Uninstalling the app deletes everything.
+- If you add a home screen widget, it shows meals and the cash balance from the stored card, so anyone who sees your home screen can see them. It never shows your name, card number or faculty.
 
 ### What leaves your phone
 
@@ -53,7 +54,7 @@ contact@misa.st
 
 Poslednja izmena: 17. decembar 2026.
 
-Menzomat je besplatna Android aplikacija otvorenog koda koja preko NFC-a čita studentsku menza karticu i prikazuje šta je na njoj zapisano. Nije povezana sa Univerzitetom u Novom Sadu niti sa ISIC-om.
+Menzomat je besplatna Android aplikacija otvorenog koda koja preko NFC-a čita studentsku menza karticu i prikazuje šta je na njoj zapisano. Nije povezana sa studentskim centrima, univerzitetima u Novom Sadu i Beogradu niti sa ISIC-om.
 
 **Ukratko: aplikacija ne prikuplja vaše podatke. Nema pristup internetu, nalog, reklame ni analitiku. Ono što se pročita sa kartice ostaje na telefonu, osim ako sami odlučite da ga pošaljete negde.**
 
@@ -66,6 +67,7 @@ Kada karticu prislonite uz telefon, aplikacija čita podatke zapisane na kartici
 - Poslednja pročitana kartica čuva se u privatnoj memoriji aplikacije na vašem telefonu, da biste je mogli pogledati bez kartice. Isključena je iz Android rezervnih kopija, pa ne odlazi u rezervne kopije u oblaku.
 - Podešavanja (tema, jezik, vrsta kartice, boje) čuvaju se na isti način.
 - Ikonica korpe u aplikaciji briše sačuvanu karticu. Deinstalacijom aplikacije briše se sve.
+- Ako na početni ekran dodate vidžet, on prikazuje obroke i stanje novca sa sačuvane kartice, pa ih može videti svako ko vidi vaš početni ekran. Nikada ne prikazuje vaše ime, broj kartice ni fakultet.
 
 ### Šta napušta telefon
 
