@@ -98,6 +98,8 @@
     <string name="faculty_bg_bio">Faculty of Biology</string>
     <string name="faculty_bg_ekof">Faculty of Economics and Business</string>
     <string name="faculty_bg_matf">Faculty of Mathematics</string>
+    <string name="faculty_bg_fb">Faculty of Security Studies</string>
+    <string name="faculty_bg_sum">Faculty of Forestry</string>
     <string name="warning_truncated">data too short</string>
     <string name="warning_missing">file not found</string>
     <string name="warning_invalid">invalid value: %1$s</string>

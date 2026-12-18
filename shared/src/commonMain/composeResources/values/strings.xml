@@ -100,6 +100,8 @@
     <string name="faculty_bg_bio">Biološki fakultet</string>
     <string name="faculty_bg_ekof">Ekonomski fakultet</string>
     <string name="faculty_bg_matf">Matematički fakultet</string>
+    <string name="faculty_bg_fb">Fakultet bezbednosti</string>
+    <string name="faculty_bg_sum">Šumarski fakultet</string>
     <string name="warning_truncated">podaci su prekratki</string>
     <string name="warning_missing">fajl nije pronađen</string>
     <string name="warning_invalid">neispravna vrednost: %1$s</string>
