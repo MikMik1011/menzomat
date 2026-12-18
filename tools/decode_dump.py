@@ -50,6 +50,7 @@ class Center:
 CENTERS = [
     Center(0x01, "bg", "Beograd", {
         1: "Faculty of Architecture",
+        3: "Faculty of Civil Engineering",
         5: "Faculty of Economics and Business",
         6: "School of Electrical Engineering",
         7: "Faculty of Mechanical Engineering",

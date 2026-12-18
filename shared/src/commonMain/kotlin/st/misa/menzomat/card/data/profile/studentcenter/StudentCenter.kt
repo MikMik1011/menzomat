@@ -76,6 +76,7 @@ internal object StudentCenters {
         shortName = "BG",
         facultyKeys = mapOf(
             1 to "bg-arh", // Faculty of Architecture
+            3 to "bg-grf", // Faculty of Civil Engineering
             5 to "bg-ekof", // Faculty of Economics and Business
             6 to "bg-etf", // School of Electrical Engineering
             7 to "bg-mas", // Faculty of Mechanical Engineering

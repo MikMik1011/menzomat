@@ -421,6 +421,7 @@ class StudentCenterProfileTest {
         fun facultyOf(id: String) =
             belgrade.decode(cardDump(currentCard.withCity(0x01).with(7 to padded("$id 03 06 323039 2f3232", 22)))).institution?.faculty
         assertEquals(Faculty(1, "bg-arh"), facultyOf("01"))
+        assertEquals(Faculty(3, "bg-grf"), facultyOf("03"))
         assertEquals(Faculty(5, "bg-ekof"), facultyOf("05"))
         assertEquals(Faculty(6, "bg-etf"), facultyOf("06"))
         assertEquals(Faculty(7, "bg-mas"), facultyOf("07"))
