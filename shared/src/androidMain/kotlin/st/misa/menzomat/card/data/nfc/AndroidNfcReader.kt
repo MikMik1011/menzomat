@@ -37,7 +37,16 @@ import st.misa.menzomat.core.domain.desfire.Transceiver
  * is in the foreground the reader also follows the adapter's state broadcasts.
  */
 class AndroidNfcReader(context: Context) : NfcReader {
-    private val adapter: NfcAdapter? = NfcAdapter.getDefaultAdapter(context)
+    /**
+     * Android has no adapter while its NFC service is not running, as just after boot or while it restarts. This
+     * reader is made when the process starts, often for a widget, so a missing adapter is looked for again at every
+     * [enable]: kept from the start, it read as a phone without NFC until the process ended.
+     */
+    private val adapterLookup = RetriedLookup { NfcAdapter.getDefaultAdapter(context) }
+
+    /** As found last; looked for again only in [enable], so it stays the same until the activity pauses. */
+    @Volatile
+    private var adapter: NfcAdapter? = adapterLookup.get()
 
     private val _status = MutableStateFlow(currentStatus())
     override val status: StateFlow<NfcStatus> = _status.asStateFlow()
@@ -50,6 +59,9 @@ class AndroidNfcReader(context: Context) : NfcReader {
 
     /** The activity in the foreground, between [enable] and [disable]. */
     private var foregroundActivity: Activity? = null
+
+    /** The activity [adapterStateReceiver] is registered with, if any. */
+    private var receiverActivity: Activity? = null
 
     /** The card seen last, ignored once the app is left ([ignoreCardStillThere]); set on a binder thread. */
     @Volatile
@@ -76,8 +88,9 @@ class AndroidNfcReader(context: Context) : NfcReader {
 
     fun enable(activity: Activity) {
         foregroundActivity = activity
-        _status.value = currentStatus()
-        if (adapter != null) {
+        adapter = adapterLookup.get()
+        if (adapter != null && receiverActivity !== activity) {
+            receiverActivity?.unregisterReceiver(adapterStateReceiver)
             // The NFC service sends this broadcast, not the system, so a not-exported receiver would
             // miss it. It is a protected broadcast: no other app can send it.
             ContextCompat.registerReceiver(
@@ -86,7 +99,11 @@ class AndroidNfcReader(context: Context) : NfcReader {
                 IntentFilter(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED),
                 ContextCompat.RECEIVER_EXPORTED,
             )
+            receiverActivity = activity
         }
+        // Read after registering: NFC switched off in between would otherwise be missed, and the app would keep
+        // asking for a card. A broadcast is delivered on this thread after this, so it is never older than this read.
+        _status.value = currentStatus()
         startReaderMode(activity)
     }
 
@@ -95,7 +112,10 @@ class AndroidNfcReader(context: Context) : NfcReader {
         if (foregroundActivity === activity) {
             foregroundActivity = null
             readerModeRequests?.cancel()
-            if (adapter != null) activity.unregisterReceiver(adapterStateReceiver)
+            if (receiverActivity === activity) {
+                activity.unregisterReceiver(adapterStateReceiver)
+                receiverActivity = null
+            }
             if (opensOnTap) ignoreCardStillThere()
         }
         adapter?.disableReaderMode(activity)
@@ -153,10 +173,13 @@ class AndroidNfcReader(context: Context) : NfcReader {
         )
     }
 
-    private fun currentStatus(): NfcStatus = when {
-        adapter == null -> NfcStatus.Unavailable
-        !adapter.isEnabled -> NfcStatus.Disabled
-        else -> NfcStatus.Ready
+    private fun currentStatus(): NfcStatus {
+        val adapter = adapter
+        return when {
+            adapter == null -> NfcStatus.Unavailable
+            !adapter.isEnabled -> NfcStatus.Disabled
+            else -> NfcStatus.Ready
+        }
     }
 
     private companion object {
@@ -165,6 +188,13 @@ class AndroidNfcReader(context: Context) : NfcReader {
         /** How long the card must be gone before it counts as lifted; Android looks for cards every 100 to 500 ms. */
         const val IGNORE_UNTIL_GONE_MS = 1_000
     }
+}
+
+/** Looks for something with [find] until it is found, then keeps it. */
+internal class RetriedLookup<T : Any>(private val find: () -> T?) {
+    private var found: T? = null
+
+    fun get(): T? = found ?: find()?.also { found = it }
 }
 
 /** What an adapter state broadcast means for reading cards; null for a state that changes nothing yet. */

@@ -1,1 +1,2 @@
 - Belgrade: names for seven more faculties: Civil Engineering, Security Studies, Forestry, Technology and Metallurgy, Agriculture, Dental Medicine and Pharmacy.
+- Fixed the app sometimes not asking to turn on NFC: it could say NFC is unavailable until it was restarted, or miss NFC being turned off as it opened.

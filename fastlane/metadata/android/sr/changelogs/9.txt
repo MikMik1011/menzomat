@@ -1,1 +1,2 @@
 - Beograd: nazivi još sedam fakulteta: Građevinskog, Šumarskog, Tehnološko-metalurškog, Poljoprivrednog, Stomatološkog i Farmaceutskog fakulteta i Fakulteta bezbednosti.
+- Ispravljeno je to što aplikacija ponekad nije tražila da se uključi NFC: mogla je da javi da NFC nije dostupan sve do ponovnog pokretanja ili da ne primeti da je NFC isključen dok se otvarala.
