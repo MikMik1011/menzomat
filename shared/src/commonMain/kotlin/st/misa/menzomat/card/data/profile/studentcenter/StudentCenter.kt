@@ -81,9 +81,13 @@ internal object StudentCenters {
             6 to "bg-etf", // School of Electrical Engineering
             7 to "bg-mas", // Faculty of Mechanical Engineering
             8 to "bg-mf", // Faculty of Medicine
+            9 to "bg-polj", // Faculty of Agriculture
             12 to "bg-sf", // Faculty of Transport and Traffic Engineering
+            13 to "bg-stom", // School of Dental Medicine
+            14 to "bg-tmf", // Faculty of Technology and Metallurgy
             16 to "bg-fb", // Faculty of Security Studies
             17 to "bg-fon", // Faculty of Organizational Sciences
+            19 to "bg-farm", // Faculty of Pharmacy
             23 to "bg-sum", // Faculty of Forestry
             32 to "bg-matf", // Faculty of Mathematics
             42 to "bg-viser", // VIŠER, a department of the Academy of Technical and Art Applied Studies (not part of the university)
