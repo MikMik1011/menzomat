@@ -40,11 +40,12 @@ class AndroidNfcReader(context: Context) : NfcReader {
     /**
      * Android has no adapter while its NFC service is not running, as just after boot or while it restarts. This
      * reader is made when the process starts, often for a widget, so a missing adapter is looked for again at every
-     * [enable]: kept from the start, it read as a phone without NFC until the process ended.
+     * [enable] and adapter state broadcast: kept from the start, it read as a phone without NFC until the process
+     * ended.
      */
     private val adapterLookup = RetriedLookup { NfcAdapter.getDefaultAdapter(context) }
 
-    /** As found last; looked for again only in [enable], so it stays the same until the activity pauses. */
+    /** As found last; once found it never changes. */
     @Volatile
     private var adapter: NfcAdapter? = adapterLookup.get()
 
@@ -79,7 +80,10 @@ class AndroidNfcReader(context: Context) : NfcReader {
 
     private val adapterStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val status = nfcStatusFor(intent.getIntExtra(NfcAdapter.EXTRA_ADAPTER_STATE, -1)) ?: return
+            val reported = nfcStatusFor(intent.getIntExtra(NfcAdapter.EXTRA_ADAPTER_STATE, -1)) ?: return
+            // The NFC service sends this when it comes up too, so an adapter missing at [enable] may be there now.
+            adapter = adapterLookup.get()
+            val status = if (adapter == null) NfcStatus.Unavailable else reported
             _status.value = status
             // Reader mode asked for while NFC was off may not survive it coming on, so ask again.
             if (status == NfcStatus.Ready) foregroundActivity?.let(::startReaderMode)
@@ -89,10 +93,11 @@ class AndroidNfcReader(context: Context) : NfcReader {
     fun enable(activity: Activity) {
         foregroundActivity = activity
         adapter = adapterLookup.get()
-        if (adapter != null && receiverActivity !== activity) {
+        if (receiverActivity !== activity) {
             receiverActivity?.unregisterReceiver(adapterStateReceiver)
             // The NFC service sends this broadcast, not the system, so a not-exported receiver would
-            // miss it. It is a protected broadcast: no other app can send it.
+            // miss it. It is a protected broadcast: no other app can send it. Registered with no adapter
+            // too: a service still starting sends it once it is on, and the app hears NFC come up.
             ContextCompat.registerReceiver(
                 activity,
                 adapterStateReceiver,
@@ -102,7 +107,8 @@ class AndroidNfcReader(context: Context) : NfcReader {
             receiverActivity = activity
         }
         // Read after registering: NFC switched off in between would otherwise be missed, and the app would keep
-        // asking for a card. A broadcast is delivered on this thread after this, so it is never older than this read.
+        // asking for a card. A broadcast sent since registering may still arrive after this read with an older
+        // state, but broadcasts arrive in order on this thread, so the last one, the current state, wins.
         _status.value = currentStatus()
         startReaderMode(activity)
     }
@@ -192,6 +198,8 @@ class AndroidNfcReader(context: Context) : NfcReader {
 
 /** Looks for something with [find] until it is found, then keeps it. */
 internal class RetriedLookup<T : Any>(private val find: () -> T?) {
+    /** Found on whatever thread made the reader, often a widget's, and read on the main thread. */
+    @Volatile
     private var found: T? = null
 
     fun get(): T? = found ?: find()?.also { found = it }
