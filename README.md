@@ -46,6 +46,10 @@ File `0x00` also holds the holder's national id (JMBG). The app deliberately lea
 
 The full [privacy policy](docs/privacy-policy.md) is in the repo, in English and Serbian. In short: nothing leaves your phone. NFC is the only permission the app itself uses; the library behind the widgets adds a few standard ones for background work. None of them gives internet access, so the app cannot reach the internet. The last card read is stored on the phone only and is left out of backups. The trash icon in the top bar deletes it (the settings stay). Sharing, copying or saving the raw data is something you do yourself; saving uses the system "save as" dialog, so the app needs no storage permission. "Report a bug" in the settings only opens a draft in your email app, with the last card read attached; nothing is sent until you send it.
 
+## Terms of service
+
+The [terms of service](docs/terms-of-service.md) are in the repo too, in English and Serbian. In short: the app is free and unofficial, it only reads the card and never writes to it, and what it shows is the card as last read, not the student center's official record. If the app and the canteen disagree, the canteen is right.
+
 ## Build and run
 
 You need JDK 17, the Android SDK (`local.properties` with `sdk.dir`), and a phone with NFC. Emulators have no NFC.
