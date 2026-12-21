@@ -58,6 +58,7 @@ internal object StudentCenters {
             9 to "ns-auns", // Academy of Arts, Novi Sad
             15 to "ns-ef", // Faculty of Economics, Novi Sad
             21 to "ns-vts", // Higher Education Technical School of Professional Studies, Novi Sad (not part of the university)
+            24 to "ns-fsfv", // Faculty of Sport and Physical Education, Novi Sad
         ),
         mealSchedule = MealSchedule(
             breakfast = ServingWindow(LocalTime(7, 0), LocalTime(9, 0)),

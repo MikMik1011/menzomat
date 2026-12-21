@@ -266,6 +266,7 @@ class StudentCenterProfileTest {
         assertEquals(Faculty(9, "ns-auns"), facultyOf("09"))
         assertEquals(Faculty(15, "ns-ef"), facultyOf("0F"))
         assertEquals(Faculty(21, "ns-vts"), facultyOf("15"))
+        assertEquals(Faculty(24, "ns-fsfv"), facultyOf("18"))
     }
 
     @Test

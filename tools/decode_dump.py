@@ -79,6 +79,7 @@ CENTERS = [
         9: "Academy of Arts",
         15: "Faculty of Economics",
         21: "Higher Education Technical School of Professional Studies",
+        24: "Faculty of Sport and Physical Education",
     }, writes_medical_check=True, carries_meals_over=True,
        writes_card_expiry=True),
 ]
