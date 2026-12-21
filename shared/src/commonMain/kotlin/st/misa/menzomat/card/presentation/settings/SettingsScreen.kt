@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Contactless
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LunchDining
@@ -68,6 +69,7 @@ import st.misa.menzomat.shared.resources.about_license
 import st.misa.menzomat.shared.resources.about_privacy
 import st.misa.menzomat.shared.resources.about_report
 import st.misa.menzomat.shared.resources.about_source
+import st.misa.menzomat.shared.resources.about_terms
 import st.misa.menzomat.shared.resources.about_tip
 import st.misa.menzomat.shared.resources.about_version
 import st.misa.menzomat.shared.resources.report_failed
@@ -299,6 +301,7 @@ private fun AboutSection(actions: SettingsActions) {
         LinkRow(stringResource(Res.string.about_tip), Icons.Rounded.LunchDining, openUrl(TIP_URL))
         LinkRow(stringResource(Res.string.about_report), Icons.Rounded.BugReport, actions::onReportBug)
         LinkRow(stringResource(Res.string.about_privacy), Icons.Rounded.PrivacyTip, openUrl(PRIVACY_URL))
+        LinkRow(stringResource(Res.string.about_terms), Icons.Rounded.Description, openUrl(TERMS_URL))
         LinkRow(stringResource(Res.string.about_license), Icons.Rounded.Gavel, openUrl(LICENSE_URL))
     }
 }
@@ -306,6 +309,7 @@ private fun AboutSection(actions: SettingsActions) {
 private const val SOURCE_URL = "https://github.com/MikMik1011/menzomat"
 private const val LICENSE_URL = "$SOURCE_URL/blob/main/LICENSE"
 private const val PRIVACY_URL = "$SOURCE_URL/blob/main/docs/privacy-policy.md"
+private const val TERMS_URL = "$SOURCE_URL/blob/main/docs/terms-of-service.md"
 private const val TIP_URL = "https://misa.st/support"
 
 @Composable

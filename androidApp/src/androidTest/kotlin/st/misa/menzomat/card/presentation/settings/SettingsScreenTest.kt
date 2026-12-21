@@ -22,6 +22,7 @@ import st.misa.menzomat.shared.resources.about_license
 import st.misa.menzomat.shared.resources.about_privacy
 import st.misa.menzomat.shared.resources.about_report
 import st.misa.menzomat.shared.resources.about_source
+import st.misa.menzomat.shared.resources.about_terms
 import st.misa.menzomat.shared.resources.about_tip
 import st.misa.menzomat.shared.resources.settings_open_on_tap
 import st.misa.menzomat.shared.resources.settings_quick_access_section
@@ -62,6 +63,7 @@ class SettingsScreenTest {
         rule.onNodeWithText(string(Res.string.about_source)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(string(Res.string.about_license)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(string(Res.string.about_privacy)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.about_terms)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(string(Res.string.about_tip)).performScrollTo().assertIsDisplayed()
     }
 
@@ -71,12 +73,14 @@ class SettingsScreenTest {
         rule.onNodeWithText(string(Res.string.about_source)).performScrollTo().performClick()
         rule.onNodeWithText(string(Res.string.about_license)).performScrollTo().performClick()
         rule.onNodeWithText(string(Res.string.about_privacy)).performScrollTo().performClick()
+        rule.onNodeWithText(string(Res.string.about_terms)).performScrollTo().performClick()
         rule.onNodeWithText(string(Res.string.about_tip)).performScrollTo().performClick()
         assertEquals(
             listOf(
                 "https://github.com/MikMik1011/menzomat",
                 "https://github.com/MikMik1011/menzomat/blob/main/LICENSE",
                 "https://github.com/MikMik1011/menzomat/blob/main/docs/privacy-policy.md",
+                "https://github.com/MikMik1011/menzomat/blob/main/docs/terms-of-service.md",
                 "https://misa.st/support",
             ),
             opened,
