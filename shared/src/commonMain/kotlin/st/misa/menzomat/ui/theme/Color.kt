@@ -323,6 +323,6 @@ internal fun yearShades(scheme: ColorScheme): List<CellShade> =
 
 /** Which of the five shades a month's [count] gets when the busiest month of any meal has [highest]. */
 internal fun yearShadeIndex(count: Int, highest: Int): Int =
-    ((count * YEAR_SHADES + highest - 1) / highest - 1).coerceIn(0, YEAR_SHADES - 1)
+    if (highest <= 0) 0 else ((count * YEAR_SHADES + highest - 1) / highest - 1).coerceIn(0, YEAR_SHADES - 1)
 
 private const val YEAR_SHADES = 5
