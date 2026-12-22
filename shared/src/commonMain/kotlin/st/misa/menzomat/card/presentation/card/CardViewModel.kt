@@ -40,6 +40,7 @@ import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.repository.CardStatus
 import st.misa.menzomat.history.domain.repository.SavedCardRepository
 import st.misa.menzomat.history.presentation.StudentOption
+import st.misa.menzomat.history.presentation.toOption
 import kotlin.time.Duration.Companion.seconds
 
 class CardViewModel(
@@ -288,16 +289,9 @@ class CardViewModel(
         // Right after a save the list can be ahead of the status: this student is the one on screen too.
         val others = notShown.filter { it.key != (status as? CardStatus.NotSaved)?.key }
         if (others.isEmpty()) return CardChoices()
-        val shownOption = shown.firstOrNull()?.toOption() ?: content.toOption(shownId)
-        return CardChoices(listOf(shownOption) + others.map { it.toOption() }, shownId)
+        val shownOption = shown.firstOrNull()?.toOption(profiles) ?: content.toOption(shownId)
+        return CardChoices(listOf(shownOption) + others.map { it.toOption(profiles) }, shownId)
     }
-
-    private fun SavedStudent.toOption() = StudentOption(
-        id = id,
-        name = displayName(details.firstName, details.lastName),
-        index = key.index,
-        city = profiles.byId(key.profileId)?.displayName.orEmpty(),
-    )
 
     /** The city is the detected one, as it is for a saved card, not that of a forced profile. */
     private fun CardContent.Decoded.toOption(id: Long) = StudentOption(

@@ -16,6 +16,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import org.jetbrains.compose.resources.stringResource
+import st.misa.menzomat.card.domain.profile.ProfileRegistry
+import st.misa.menzomat.card.presentation.card.displayName
+import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.holder_unknown
 import st.misa.menzomat.ui.theme.spacing
@@ -27,6 +30,14 @@ data class StudentOption(val id: Long, val name: String?, val index: String, val
         const val UNSAVED = 0L
     }
 }
+
+/** [profiles] names the city. */
+internal fun SavedStudent.toOption(profiles: ProfileRegistry) = StudentOption(
+    id = id,
+    name = displayName(details.firstName, details.lastName),
+    index = key.index,
+    city = profiles.byId(key.profileId)?.displayName.orEmpty(),
+)
 
 /**
  * A dropdown with one item per student, the name over "index · city", the selected one marked. It is as wide as the

@@ -35,7 +35,6 @@ import st.misa.menzomat.history.domain.meals.MealHistory
 import st.misa.menzomat.history.domain.meals.mealHistory
 import st.misa.menzomat.history.domain.meals.summaryOf
 import st.misa.menzomat.history.domain.model.SavedStudent
-import st.misa.menzomat.history.domain.model.StudentDetails
 import st.misa.menzomat.history.domain.repository.CardStatus
 import st.misa.menzomat.history.domain.repository.HistoryRepository
 import st.misa.menzomat.history.domain.repository.SavedCardRepository
@@ -190,9 +189,9 @@ class HistoryViewModel(
         val state = HistoryUiState(
             isLoaded = true,
             isOn = isOn,
-            unsavedCard = (selection.status as? CardStatus.NotSaved)?.takeIf { isOn }?.let { UnsavedCard(it.details.name()) },
-            students = selection.students.map { it.toOption() },
-            selected = selection.student?.takeIf { history != null }?.toOption(),
+            unsavedCard = (selection.status as? CardStatus.NotSaved)?.takeIf { isOn }?.let { UnsavedCard(displayName(it.details.firstName, it.details.lastName)) },
+            students = selection.students.map { it.toOption(profiles) },
+            selected = selection.student?.takeIf { history != null }?.toOption(profiles),
             period = history?.periodOf(month, mode, first, current),
         )
         return Shown(state, month)
@@ -214,12 +213,7 @@ class HistoryViewModel(
         CardStatus.NotEligible, null -> false
     }
 
-    private fun SavedStudent.toOption() =
-        StudentOption(id, details.name(), key.index, city = profiles.byId(key.profileId)?.displayName.orEmpty())
-
     private fun SavedStudent.carriesMealsOver() = profiles.byId(key.profileId)?.carriesMealsOver ?: false
-
-    private fun StudentDetails.name(): String? = displayName(firstName, lastName)
 
     /** The last card read and how many came before it. */
     private data class LastCard(val turn: Int, val dump: CardDump?)
