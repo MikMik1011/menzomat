@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.model.StudentDetails
+import st.misa.menzomat.history.domain.model.StudentKey
 
 /** Cards the user chose to keep, each with its latest copy. Works the same with history on or off. */
 interface SavedCardRepository {
@@ -26,6 +27,7 @@ interface SavedCardRepository {
 
 sealed interface CardStatus {
     data object NotEligible : CardStatus
-    data class NotSaved(val details: StudentDetails, val isNoticeDismissed: Boolean) : CardStatus
+    /** The student can still have a history from when the card was saved; [key] finds it. */
+    data class NotSaved(val key: StudentKey, val details: StudentDetails, val isNoticeDismissed: Boolean) : CardStatus
     data class Saved(val studentId: Long) : CardStatus
 }

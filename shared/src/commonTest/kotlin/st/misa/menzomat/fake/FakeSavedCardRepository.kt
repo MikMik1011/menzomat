@@ -30,7 +30,7 @@ class FakeSavedCardRepository : SavedCardRepository {
         when {
             owner == null -> CardStatus.NotEligible
             owner.id in copies -> CardStatus.Saved(owner.id)
-            else -> CardStatus.NotSaved(owner.details, isNoticeDismissed = dump.uid in dismissed)
+            else -> CardStatus.NotSaved(owner.key, owner.details, isNoticeDismissed = dump.uid in dismissed)
         }
     }
 

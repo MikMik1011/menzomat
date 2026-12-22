@@ -58,7 +58,7 @@ internal class DefaultHistoryRepository(
             if (saved != null) {
                 CardStatus.Saved(saved.id)
             } else {
-                CardStatus.NotSaved(snapshot.details, isNoticeDismissed = dump.uid in dismissed)
+                CardStatus.NotSaved(snapshot.key, snapshot.details, isNoticeDismissed = dump.uid in dismissed)
             }
         }
     }

@@ -63,6 +63,7 @@ class DefaultHistoryRepositoryTest {
 
     /** Made up. */
     private val nationalId = "0101990123456"
+    private val anasKey = StudentKey("ns", 4, "209/22")
     private val ana = StudentDetails("ANA", "ANIC", 4, StudyLevel.Undergraduate)
 
     @AfterTest
@@ -105,11 +106,11 @@ class DefaultHistoryRepositoryTest {
     fun `a card is not saved until asked`() = runTest {
         repository.onCardRead(card())
         assertEquals(emptyList(), repository.cards.first())
-        assertEquals(CardStatus.NotSaved(ana, isNoticeDismissed = false), repository.statusOf(card()).first())
+        assertEquals(CardStatus.NotSaved(anasKey, ana, isNoticeDismissed = false), repository.statusOf(card()).first())
 
         repository.save(card())
         val saved = repository.cards.first().single()
-        assertEquals(StudentKey("ns", 4, "209/22"), saved.key)
+        assertEquals(anasKey, saved.key)
         assertEquals(ana, saved.details)
         assertEquals(CardStatus.Saved(saved.id), repository.statusOf(card()).first())
     }
@@ -190,8 +191,8 @@ class DefaultHistoryRepositoryTest {
     fun `a closed notice is remembered for that card only`() = runTest {
         repository.dismissNotice("04AA")
 
-        assertEquals(CardStatus.NotSaved(ana, true), repository.statusOf(card(uid = "04AA")).first())
-        assertEquals(CardStatus.NotSaved(ana, false), repository.statusOf(card(uid = "04BB")).first())
+        assertEquals(CardStatus.NotSaved(anasKey, ana, true), repository.statusOf(card(uid = "04AA")).first())
+        assertEquals(CardStatus.NotSaved(anasKey, ana, false), repository.statusOf(card(uid = "04BB")).first())
     }
 
     @Test
@@ -200,7 +201,7 @@ class DefaultHistoryRepositoryTest {
         repository.save(card())
         repository.deleteCard(card())
 
-        assertEquals(CardStatus.NotSaved(ana, false), repository.statusOf(card()).first())
+        assertEquals(CardStatus.NotSaved(anasKey, ana, false), repository.statusOf(card()).first())
     }
 
     @Test
@@ -362,6 +363,9 @@ class DefaultHistoryRepositoryTest {
         assertNull(repository.cardOf(id))
         assertEquals(listOf(id), repository.students.first().map { it.id })
         assertEquals(listOf(991), countersOf(id))
+        // How the history of a card that is not saved any more is found when it is scanned again.
+        val status = assertIs<CardStatus.NotSaved>(repository.statusOf(card()).first())
+        assertEquals(repository.students.first().single().key, status.key)
     }
 
     @Test
@@ -475,7 +479,7 @@ class DefaultHistoryRepositoryTest {
         assertEquals(emptyList(), failing.cards.first())
         assertEquals(emptyList(), failing.students.first())
         assertEquals(emptyList(), failing.scans(1).first())
-        assertEquals(CardStatus.NotSaved(ana, false), failing.statusOf(card()).first())
+        assertEquals(CardStatus.NotSaved(anasKey, ana, false), failing.statusOf(card()).first())
     }
 
     /** Fails in every function, those added later too. Like Room, a flow fails once it is collected. */
