@@ -43,7 +43,7 @@ internal fun UndatedMeals(ranges: List<MealRecord>, modifier: Modifier = Modifie
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(width = 22.dp, height = 12.dp).background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.small))
-                // A range over a year's end can come with its years, and then wraps here.
+                // A range over a year's end comes with its years, and can then wrap here.
                 Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(Res.string.history_undated, dates.dayRange(range.days.start, range.days.endInclusive)),
