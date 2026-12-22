@@ -42,6 +42,9 @@ import st.misa.menzomat.ui.theme.spacing
 
 /** [id] is [UNSAVED] for the card on screen when it is not saved. */
 data class StudentOption(val id: Long, val name: String?, val index: String, val city: String) {
+    /** "index · city", shown under the name. */
+    internal val details: String get() = listOf(index, city).filter { it.isNotBlank() }.joinToString(" · ")
+
     companion object {
         /** The database counts from 1. */
         const val UNSAVED = 0L
@@ -157,7 +160,7 @@ private fun StudentRow(option: StudentOption, selected: Boolean, onClick: () -> 
             color = if (selected) colors.onSecondaryContainer else colors.onSurface,
         )
         Text(
-            listOf(option.index, option.city).filter { it.isNotBlank() }.joinToString(" · "),
+            option.details,
             style = MaterialTheme.typography.bodyMedium,
             color = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
         )

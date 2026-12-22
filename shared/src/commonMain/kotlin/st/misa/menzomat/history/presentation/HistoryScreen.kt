@@ -41,7 +41,6 @@ import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.history.presentation.components.PeriodBar
 import st.misa.menzomat.history.presentation.components.PeriodCard
-import st.misa.menzomat.history.presentation.components.StudentPicker
 import st.misa.menzomat.history.presentation.components.rememberUnlessLeft
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.action_settings
@@ -197,7 +196,13 @@ private fun Body(state: HistoryUiState, actions: HistoryActions, today: LocalDat
             action = { NoticeTextAction(stringResource(Res.string.card_save_confirm), actions::onSaveCard) },
         )
     }
-    StudentPicker(state.students, selected, onSelect = actions::onSelectStudent)
+    StudentHeader(
+        name = selected.name,
+        lines = listOf(selected.details),
+        options = state.students.takeIf { it.size > 1 }.orEmpty(),
+        selectedId = selected.id,
+        onSelect = actions::onSelectStudent,
+    )
     val summary = period.summary
     PeriodBar(
         isYear = summary is YearSummary,

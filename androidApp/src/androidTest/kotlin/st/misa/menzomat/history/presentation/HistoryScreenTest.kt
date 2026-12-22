@@ -79,6 +79,7 @@ import st.misa.menzomat.shared.resources.history_year
 import st.misa.menzomat.shared.resources.meal_times
 import st.misa.menzomat.shared.resources.meals_dinner
 import st.misa.menzomat.shared.resources.meals_lunch
+import st.misa.menzomat.shared.resources.nav_history
 import st.misa.menzomat.shared.resources.prompt_title
 import st.misa.menzomat.testPlatform
 import st.misa.menzomat.ui.platform.LocalPlatformServices
@@ -341,6 +342,15 @@ class HistoryScreenTest {
         val middle = (text.top - 16.dp - 88.dp + text.bottom) / 2
         val expected = (page.top + 64.dp + page.bottom) / 2
         assertEquals(expected.value, middle.value, absoluteTolerance = 1f)
+    }
+
+    @Test
+    fun theNameIsInLineWithTheTitleAsOnTheCardTab() {
+        showAtFixedSize { state() }
+
+        val title = rule.onNodeWithText(string(Res.string.nav_history)).getUnclippedBoundsInRoot()
+        val name = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+        assertEquals(title.left.value, name.left.value, absoluteTolerance = 1f)
     }
 
     @Test

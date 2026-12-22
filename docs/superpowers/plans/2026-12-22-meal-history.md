@@ -711,7 +711,7 @@ class HistoryViewModel(history: HistoryRepository, savedCards: SavedCardReposito
 ### Task 9: The History screen
 
 **Files:**
-- Create: `MAIN/history/presentation/HistoryRoute.kt`, `HistoryScreen.kt`, `components/StudentPicker.kt`, `components/PeriodBar.kt`, `components/MonthCalendar.kt`, `components/YearTable.kt`, `components/UndatedMeals.kt`
+- Create: `MAIN/history/presentation/HistoryRoute.kt`, `HistoryScreen.kt`, `StudentHeader.kt`, `components/PeriodBar.kt`, `components/MonthCalendar.kt`, `components/YearTable.kt`, `components/UndatedMeals.kt`
 - Modify: `MAIN/ui/theme/Color.kt`, `MAIN/ui/platform/PlatformServices.kt`, `shared/src/androidMain/kotlin/st/misa/menzomat/ui/platform/AndroidPlatformServices.kt`, `androidApp/src/androidTest/kotlin/st/misa/menzomat/TestPlatform.kt`
 - Test: `ContrastTest.kt`, `TEST/history/presentation/YearShadeTest.kt`, UI test `androidApp/src/androidTest/kotlin/st/misa/menzomat/history/presentation/HistoryScreenTest.kt`
 
@@ -749,7 +749,7 @@ fun dayRange(first: LocalDate, last: LocalDate): String // "14–17 Dec", "30 No
 - [ ] **Step 4: Run** both. Expected: PASS.
 - [ ] **Step 5: Build the screen** as in the mockup and the spec's "History" section, with these decisions:
   - Top bar like the card screen's (`ScreenInsets`, `pinnedScrollBehavior`, `titleStartingAt`): title `nav_history`, a trash icon (`history_delete`) while a student is selected, Settings. The trash opens a destructive `ConfirmDialog`; a student without a name uses `holder_unknown`.
-  - `StudentPicker`: the name over "index · city" in a card, opening a `StudentMenu` as wide as the card. With one student: no arrow, not clickable.
+  - `StudentHeader`, shared with the Card tab's `HolderHeader`: the name over "index · city", without a background, opening a `StudentMenu` as wide as the page's cards. With one student: no arrow, not clickable.
   - `PeriodBar`: Month and Year as the connected button group from Settings' theme row; arrows are `IconButton`s, disabled at the limits; the label is `monthAndYear` or the year.
   - Cards have the shape and color of `InfoCard`, as on the card screen.
   - Spacing: `spacing.medium` between the page's parts, inside the card, between its sections (totals, calendar or table, a month's undated ranges) and on both sides of the line above the undated ranges; `spacing.small` between the big number and its legend and between two undated ranges, which share one line above them. The period bar's 48dp buttons overlap the gaps by 12dp, so the 24dp arrows sit 16dp from their neighbours.
