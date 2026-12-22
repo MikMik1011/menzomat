@@ -42,6 +42,7 @@ import st.misa.menzomat.shared.resources.history_scan_every_meal
 import st.misa.menzomat.shared.resources.history_title
 import st.misa.menzomat.shared.resources.history_turn_on
 import st.misa.menzomat.shared.resources.history_undated
+import st.misa.menzomat.shared.resources.history_year
 import st.misa.menzomat.shared.resources.meal_times
 import st.misa.menzomat.shared.resources.meals_dinner
 import st.misa.menzomat.shared.resources.meals_lunch
@@ -142,6 +143,7 @@ class HistoryScreenTest {
         show(state(isOn = false))
 
         rule.onNodeWithText(string(Res.string.history_off)).assertIsDisplayed()
+        rule.onNodeWithText("Ana Anić").assertIsDisplayed()
         tap(string(Res.string.history_turn_on))
         assertEquals(listOf("turnOn"), actions.calls)
     }
@@ -167,6 +169,7 @@ class HistoryScreenTest {
         show(state(unsavedCard = UnsavedCard("Petar Petrović")))
 
         rule.onNodeWithText(string(Res.string.history_save_name, "Petar Petrović")).assertIsDisplayed()
+        rule.onNodeWithText("Ana Anić").assertIsDisplayed()
         tap(string(Res.string.card_save_confirm))
         assertEquals(listOf("save"), actions.calls)
     }
@@ -237,6 +240,16 @@ class HistoryScreenTest {
         val description = string(Res.string.history_description, "2026-12", meals(lunch = 1, dinner = 2))
         rule.onNodeWithContentDescription(description).performScrollTo().performClick()
         assertEquals(listOf("open 2026-12"), actions.calls)
+    }
+
+    @Test
+    fun theArrowsAndThePeriodSwitchReport() {
+        show(state())
+
+        rule.onNodeWithContentDescription(string(Res.string.history_earlier)).performClick()
+        rule.onNodeWithContentDescription(string(Res.string.history_later)).performClick()
+        rule.onNodeWithContentDescription(string(Res.string.history_year)).performClick()
+        assertEquals(listOf("earlier", "later", "mode Year"), actions.calls)
     }
 
     @Test

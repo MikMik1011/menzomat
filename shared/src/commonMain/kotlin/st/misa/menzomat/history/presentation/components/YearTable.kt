@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
@@ -25,9 +26,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.datetime.Month
 import kotlinx.datetime.YearMonth
 import org.jetbrains.compose.resources.stringResource
@@ -53,8 +56,11 @@ private val COLUMN_GAP = 2.dp
 private val ROW_GAP = 8.dp
 private val LINE = 1.dp
 
-/** The labels widen with the font size only this far, so the months keep their room. */
-private const val WIDEST_LABEL_SCALE = 1.5f
+/** The labels share a narrow column, so that the months keep their room; at large font sizes they shrink to fit it. */
+private const val SMALLEST_LABEL_SHARE = 0.4f
+
+/** Small enough that a month's numbers fit its column at the largest font sizes. */
+private val SMALLEST_NUMBER = 4.sp
 
 /**
  * A year as a row for each meal and one for all of them, a column for each month. A cell is darker the closer it is
@@ -79,7 +85,7 @@ internal fun YearTable(summary: YearSummary, onOpenMonth: (YearMonth) -> Unit, m
         },
         horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
     ) {
-        Labels(summary.total, mealRow, totalRow, Modifier.width(LABEL_WIDTH * scale.coerceAtMost(WIDEST_LABEL_SCALE)))
+        Labels(summary.total, mealRow, totalRow, Modifier.width(LABEL_WIDTH))
         summary.months.forEachIndexed { index, meals ->
             val month = YearMonth(summary.year, Month.entries[index])
             MonthColumn(month, meals, highest, initials[index], mealRow, totalRow, onOpenMonth, Modifier.weight(1f))
@@ -95,14 +101,16 @@ private fun Labels(total: MealBalance, mealRow: Dp, totalRow: Dp, modifier: Modi
                 Modifier.height(mealRow).semantics(mergeDescendants = true) {},
                 verticalArrangement = Arrangement.Center,
             ) {
-                ProvideTextStyle(MaterialTheme.typography.labelMedium) { ButtonLabel(mealName(meal)) }
+                ProvideTextStyle(MaterialTheme.typography.labelMedium) {
+                    ButtonLabel(mealName(meal), smallestShare = SMALLEST_LABEL_SHARE)
+                }
                 Text(total[meal].toString(), style = MaterialTheme.typography.titleSmall, maxLines = 1)
             }
         }
         Spacer(Modifier.height(LINE))
         Box(Modifier.height(totalRow), contentAlignment = Alignment.CenterStart) {
             ProvideTextStyle(MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)) {
-                ButtonLabel(stringResource(Res.string.history_total))
+                ButtonLabel(stringResource(Res.string.history_total), smallestShare = SMALLEST_LABEL_SHARE)
             }
         }
     }
@@ -153,18 +161,28 @@ private fun MonthColumn(
             } else {
                 val shade = shades[yearShadeIndex(count, highest)]
                 Box(cell.background(shade.container, MaterialTheme.shapes.extraSmall), contentAlignment = Alignment.Center) {
-                    ProvideTextStyle(MaterialTheme.typography.labelSmall.copy(color = shade.content)) { ButtonLabel(count.toString()) }
+                    MonthNumber(count, MaterialTheme.typography.labelSmall.copy(color = shade.content))
                 }
             }
         }
         Spacer(Modifier.height(LINE))
         Box(Modifier.height(totalRow), contentAlignment = Alignment.Center) {
             if (meals.total > 0) {
-                ProvideTextStyle(MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)) {
-                    ButtonLabel(meals.total.toString())
-                }
+                MonthNumber(meals.total, MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
             }
         }
         Text(initial, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** A number in a month's narrow column. It shrinks rather than wrap or be cut, which would show another number. */
+@Composable
+private fun MonthNumber(number: Int, style: TextStyle) {
+    Text(
+        number.toString(),
+        style = style,
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = SMALLEST_NUMBER, maxFontSize = style.fontSize),
+    )
 }

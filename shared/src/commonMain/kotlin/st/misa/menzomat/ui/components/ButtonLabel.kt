@@ -8,18 +8,18 @@ import androidx.compose.ui.Modifier
 
 /**
  * A button's label on one line. Where a large font would cut it, as in buttons that share a fixed width, it is made
- * smaller until it fits; never larger than the button's own text style.
+ * smaller until it fits, down to [smallestShare] of the button's own text style, and never larger than it.
  */
 @Composable
-fun ButtonLabel(text: String, modifier: Modifier = Modifier) {
+fun ButtonLabel(text: String, modifier: Modifier = Modifier, smallestShare: Float = SMALLEST_SHARE) {
     val fontSize = LocalTextStyle.current.fontSize
     Text(
         text,
         modifier = modifier,
         maxLines = 1,
-        autoSize = if (fontSize.isSp) TextAutoSize.StepBased(minFontSize = fontSize * SMALLEST_SHARE, maxFontSize = fontSize) else null,
+        autoSize = if (fontSize.isSp) TextAutoSize.StepBased(minFontSize = fontSize * smallestShare, maxFontSize = fontSize) else null,
     )
 }
 
-/** How small a label may get, as a share of its style's size. */
+/** How small a label may get unless told otherwise, as a share of its style's size. */
 private const val SMALLEST_SHARE = 0.6f
