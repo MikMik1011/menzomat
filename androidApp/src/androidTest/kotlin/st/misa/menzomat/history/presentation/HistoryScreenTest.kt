@@ -1,14 +1,25 @@
 package st.misa.menzomat.history.presentation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
@@ -51,6 +62,7 @@ import st.misa.menzomat.testPlatform
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.ui.theme.MenzomatTheme
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 class HistoryScreenTest {
     @get:Rule
@@ -119,6 +131,31 @@ class HistoryScreenTest {
                 MenzomatTheme { HistoryScreen(state, actions, today, isReading = false, onOpenSettings = {}) }
             }
         }
+    }
+
+    /** As the nav host shows a tab: what it saves is kept while another one is shown. The returned state leaves it. */
+    private fun showAsTab(state: HistoryUiState): MutableState<Boolean> {
+        val isShown = mutableStateOf(true)
+        rule.setContent {
+            val savedStates = rememberSaveableStateHolder()
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme {
+                    if (isShown.value) {
+                        savedStates.SaveableStateProvider("history") {
+                            HistoryScreen(state, actions, today, isReading = false, onOpenSettings = {})
+                        }
+                    }
+                }
+            }
+        }
+        return isShown
+    }
+
+    private fun leaveAndComeBack(isShown: MutableState<Boolean>) {
+        isShown.value = false
+        rule.waitForIdle()
+        isShown.value = true
+        rule.waitForIdle()
     }
 
     private fun tap(text: String) = rule.onNodeWithText(text).performScrollTo().performClick()
@@ -231,6 +268,54 @@ class HistoryScreenTest {
         assertEquals(emptyList<String>(), actions.calls)
         rule.onNodeWithText(string(Res.string.delete_data_confirm)).performClick()
         assertEquals(listOf("delete 1"), actions.calls)
+    }
+
+    @Test
+    fun thePlaceAndTheQuestionStayWhileTheStateLoadsAnew() {
+        val shown = mutableStateOf(state())
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme {
+                    // Too low for the page, so that it scrolls on any device.
+                    Box(Modifier.height(320.dp)) {
+                        HistoryScreen(shown.value, actions, today, isReading = false, onOpenSettings = {})
+                    }
+                }
+            }
+        }
+        fun position() = rule.onNode(hasScrollAction()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        rule.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100f) }
+        rule.waitForIdle()
+        val scrolled = position()
+        assertNotEquals(0f, scrolled)
+        rule.onNodeWithContentDescription(string(Res.string.history_delete)).performClick()
+
+        shown.value = HistoryUiState()
+        rule.onNodeWithText(string(Res.string.history_delete_title, "Ana Anić")).assertIsDisplayed()
+        shown.value = state()
+
+        rule.onNodeWithText(string(Res.string.history_delete_title, "Ana Anić")).assertIsDisplayed()
+        assertEquals(scrolled, position())
+    }
+
+    @Test
+    fun anOpenQuestionIsGoneAfterTheTabWasLeft() {
+        val isShown = showAsTab(state())
+        rule.onNodeWithContentDescription(string(Res.string.history_delete)).performClick()
+
+        leaveAndComeBack(isShown)
+
+        rule.onNodeWithText(string(Res.string.history_delete_title, "Ana Anić")).assertDoesNotExist()
+    }
+
+    @Test
+    fun anOpenMenuIsGoneAfterTheTabWasLeft() {
+        val isShown = showAsTab(state(students = listOf(ana, marko)))
+        tap("Ana Anić")
+
+        leaveAndComeBack(isShown)
+
+        rule.onNodeWithText("Marko Marković").assertDoesNotExist()
     }
 
     @Test

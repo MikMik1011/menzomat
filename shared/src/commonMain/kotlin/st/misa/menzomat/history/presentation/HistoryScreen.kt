@@ -27,8 +27,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +43,7 @@ import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.history.presentation.components.PeriodBar
 import st.misa.menzomat.history.presentation.components.PeriodCard
 import st.misa.menzomat.history.presentation.components.StudentPicker
+import st.misa.menzomat.history.presentation.components.rememberUnlessLeft
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.action_settings
 import st.misa.menzomat.shared.resources.card_save
@@ -87,7 +86,11 @@ fun HistoryScreen(
     modifier: Modifier = Modifier,
 ) {
     // The student the question is about, so a scan that selects another one does not change what gets deleted.
-    var studentToDelete by rememberSaveable { mutableStateOf<Long?>(null) }
+    var studentToDelete by rememberUnlessLeft<Long?>(null)
+    // Its name too, so the question stays while the state loads anew and has no students.
+    var nameToDelete by rememberUnlessLeft<String?>(null)
+    // Above the content, which is gone for that moment, so the page does not jump to the top.
+    val scrollState = rememberScrollState()
     val margin = screenMargin()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
@@ -104,7 +107,12 @@ fun HistoryScreen(
                     scrollBehavior = scrollBehavior,
                     actions = {
                         state.selected?.let { student ->
-                            IconButton(onClick = { studentToDelete = student.id }) {
+                            IconButton(
+                                onClick = {
+                                    studentToDelete = student.id
+                                    nameToDelete = student.name
+                                },
+                            ) {
                                 Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.history_delete))
                             }
                         }
@@ -121,7 +129,7 @@ fun HistoryScreen(
             ) {
                 if (state.isLoaded) {
                     Column(
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         if (isReading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -142,15 +150,15 @@ fun HistoryScreen(
         }
     }
 
-    state.students.firstOrNull { it.id == studentToDelete }?.let { student ->
+    studentToDelete?.takeIf { id -> !state.isLoaded || state.students.any { it.id == id } }?.let { id ->
         ConfirmDialog(
             icon = Icons.Rounded.Delete,
-            title = stringResource(Res.string.history_delete_title, student.name ?: stringResource(Res.string.holder_unknown)),
+            title = stringResource(Res.string.history_delete_title, nameToDelete ?: stringResource(Res.string.holder_unknown)),
             confirmText = stringResource(Res.string.delete_data_confirm),
             dismissText = stringResource(Res.string.delete_data_cancel),
             onConfirm = {
                 studentToDelete = null
-                actions.onDeleteStudent(student.id)
+                actions.onDeleteStudent(id)
             },
             onDismiss = { studentToDelete = null },
             destructive = true,
