@@ -1,7 +1,6 @@
 package st.misa.menzomat.history.presentation
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -126,10 +125,11 @@ fun HistoryScreen(
                 )
             },
         ) { innerPadding ->
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier.fillMaxSize().padding(innerPadding.withoutBottom()),
                 contentAlignment = Alignment.TopCenter,
             ) {
+                val pageHeight = maxHeight
                 if (state.isLoaded) {
                     Column(
                         modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
@@ -137,13 +137,17 @@ fun HistoryScreen(
                     ) {
                         if (isReading) LinearProgressIndicator(Modifier.fillMaxWidth())
                         Column(
-                            modifier = Modifier.contentMaxWidth().fillMaxWidth().padding(
+                            modifier = Modifier.contentMaxWidth().fillMaxWidth().heightIn(min = pageHeight).padding(
                                 start = margin,
                                 top = MaterialTheme.spacing.medium,
                                 end = margin,
                                 bottom = MaterialTheme.spacing.medium + innerPadding.calculateBottomPadding(),
                             ),
-                            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+                            // What stands in for a history is in the middle of the page.
+                            verticalArrangement = Arrangement.spacedBy(
+                                MaterialTheme.spacing.medium,
+                                if (state.period != null) Alignment.Top else Alignment.CenterVertically,
+                            ),
                         ) {
                             Body(state, actions, today)
                         }
@@ -216,8 +220,8 @@ private fun NoHistory(state: HistoryUiState, actions: HistoryActions) {
     val spacing = MaterialTheme.spacing
     val card = state.unsavedCard
     Column(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 320.dp).padding(vertical = spacing.large),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium, Alignment.CenterVertically),
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when {

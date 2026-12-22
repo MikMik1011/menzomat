@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -60,6 +61,7 @@ import st.misa.menzomat.shared.resources.history_delete_title
 import st.misa.menzomat.shared.resources.history_description
 import st.misa.menzomat.shared.resources.history_earlier
 import st.misa.menzomat.shared.resources.history_later
+import st.misa.menzomat.shared.resources.history_month
 import st.misa.menzomat.shared.resources.history_no_meals
 import st.misa.menzomat.shared.resources.history_not_known
 import st.misa.menzomat.shared.resources.history_off
@@ -323,6 +325,29 @@ class HistoryScreenTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun whatStandsInForAHistoryIsInTheMiddleOfThePage() {
+        showAtFixedSize { HistoryUiState(isLoaded = true, isOn = true) }
+
+        val page = rule.onNodeWithTag("screen").getUnclippedBoundsInRoot()
+        val text = rule.onNodeWithText(string(Res.string.prompt_title)).getUnclippedBoundsInRoot()
+        // Above the text are a badge of 88dp and a gap; above the page is the top bar.
+        val middle = (text.top - 16.dp - 88.dp + text.bottom) / 2
+        val expected = (page.top + 64.dp + page.bottom) / 2
+        assertEquals(expected.value, middle.value, absoluteTolerance = 1f)
+    }
+
+    @Test
+    fun monthAndYearHaveTheSameGapAsTheCards() {
+        showAtFixedSize { state() }
+
+        val student = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+        val month = rule.onNodeWithContentDescription(string(Res.string.history_month)).getUnclippedBoundsInRoot()
+        assertEquals(16f, (month.top - student.bottom).value, absoluteTolerance = 1f)
+        // As tall as it is drawn: the room a touch target reserves around it would be a larger gap to the eye.
+        assertEquals(40f, (month.bottom - month.top).value, absoluteTolerance = 1f)
     }
 
     @Test

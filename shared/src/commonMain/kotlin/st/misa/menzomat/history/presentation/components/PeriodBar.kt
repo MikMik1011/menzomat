@@ -9,9 +9,11 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -42,11 +44,15 @@ internal fun PeriodBar(
 ) {
     val arrow = Modifier.overlapping(top = ARROW_INSET, bottom = ARROW_INSET)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
-        ChoiceGroup(
-            choices = listOf(false to stringResource(Res.string.history_month), true to stringResource(Res.string.history_year)),
-            selected = isYear,
-            onSelect = onSelectYear,
-        )
+        // As tall as it is drawn, so the gaps around it are the ones between the cards. The touch target stays 48dp: it
+        // reaches into them.
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+            ChoiceGroup(
+                choices = listOf(false to stringResource(Res.string.history_month), true to stringResource(Res.string.history_year)),
+                selected = isYear,
+                onSelect = onSelectYear,
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
