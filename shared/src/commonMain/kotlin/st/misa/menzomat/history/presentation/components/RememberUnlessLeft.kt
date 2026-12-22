@@ -11,7 +11,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 /**
  * For what was asked or opened: kept over a rotation, as [rememberSaveable] keeps it, but not once the tab is left,
  * or it would come up again unasked on the next visit. State is saved both times, and only when the tab is left is
- * the screen still resumed. [T] must be a type that can be saved as it is.
+ * the screen still resumed. The exception is a tab left by a card that was still being read when the screen was paused
+ * but stayed visible, as under another app's dialog: that counts as a rotation, and what was open is there on the next
+ * visit. [T] must be a type that can be saved as it is.
  */
 @Composable
 internal fun <T> rememberUnlessLeft(initial: T): MutableState<T> {

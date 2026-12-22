@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -20,6 +21,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
@@ -296,6 +301,26 @@ class HistoryScreenTest {
 
         rule.onNodeWithText(string(Res.string.history_delete_title, "Ana Anić")).assertIsDisplayed()
         assertEquals(scrolled, position())
+    }
+
+    @Test
+    fun anOpenQuestionSurvivesARotation() {
+        val screen = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
+        }
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform, LocalLifecycleOwner provides screen) {
+                MenzomatTheme { HistoryScreen(state(), actions, today, isReading = false, onOpenSettings = {}) }
+            }
+        }
+        rule.onNodeWithContentDescription(string(Res.string.history_delete)).performClick()
+
+        // An activity is no longer resumed, or even started, by the time it saves its state.
+        rule.runOnIdle { screen.lifecycle.currentState = Lifecycle.State.CREATED }
+        restoration.emulateSavedInstanceStateRestore()
+
+        rule.onNodeWithText(string(Res.string.history_delete_title, "Ana Anić")).assertIsDisplayed()
     }
 
     @Test
