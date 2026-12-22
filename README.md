@@ -64,7 +64,7 @@ Judge scrolling and animation on the benchmark build: debug builds run Compose s
 
 ## Adding a university
 
-Another Serbian city on the same card is one entry in the list of student centers. A different card is one profile class and one line in the dependency setup; the app then detects it and offers it in the profile picker. [CLAUDE.md](CLAUDE.md) has the checklist, the project layout and the conventions.
+Another Serbian city on the same card is one entry in the list of student centers. A different card is one profile class and one line in the dependency setup; the app then detects it and offers it in the profile picker. [AGENTS.md](AGENTS.md) has the checklist, the project layout and the conventions.
 
 ## Download
 
