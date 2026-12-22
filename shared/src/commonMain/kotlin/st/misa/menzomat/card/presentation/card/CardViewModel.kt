@@ -3,6 +3,8 @@ package st.misa.menzomat.card.presentation.card
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,11 +16,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import okio.IOException
 import st.misa.menzomat.card.domain.model.CardReadError
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ScanEvent
@@ -37,6 +40,7 @@ import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.repository.CardStatus
 import st.misa.menzomat.history.domain.repository.SavedCardRepository
 import st.misa.menzomat.history.presentation.StudentOption
+import kotlin.time.Duration.Companion.seconds
 
 class CardViewModel(
     private val repository: CardRepository,
@@ -59,20 +63,26 @@ class CardViewModel(
 
     /** The card being deleted. It is not saved any more, but must not ask to be saved until the next card is on screen. */
     private val deletedDump = MutableStateFlow<CardDump?>(null)
+    private var deleting: Job? = null
+    private var opening: Job? = null
 
     /**
      * Whether the stored card is saved, with the uid of the card it is about. Null until the saved cards answer: they
      * may be slow or never do, and the card is shown without waiting for them.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val savedStatus: Flow<Pair<String, CardStatus>?> = repository.lastDump.distinctUntilChanged()
+    private val savedStatus: StateFlow<Pair<String, CardStatus>?> = repository.lastDump.distinctUntilChanged()
         .flatMapLatest { dump -> if (dump == null) flowOf(null) else savedCards.statusOf(dump).map { dump.uid to it } }
-        .onStart { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+
+    // Both keep their last answer while the app is in the background, so the screen does not jump on coming back.
+    private val saved: StateFlow<List<SavedStudent>> =
+        savedCards.cards.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     private val cardState: Flow<CardUiState> = combine(
         decoder.storedCard,
         savedStatus,
-        savedCards.cards.onStart { emit(emptyList()) },
+        saved,
         deletedDump,
     ) { storedCard, savedStatus, saved, deleted ->
         val dump = storedCard.decoded?.dump
@@ -156,17 +166,51 @@ class CardViewModel(
         keptProfiles.update { it + (decoded.dump.uid to match.profile.id) }
     }
 
-    override fun onDeleteData() {
-        val dump = currentDump()
+    override fun onDeleteData(cardUid: String) {
+        val dump = currentDump()?.takeIf { it.uid == cardUid } ?: return
+        opening?.cancel()
         deletedDump.value = dump
-        viewModelScope.launch {
-            if (dump != null) savedCards.deleteCard(dump)
-            // The one read last takes its place; a copy that cannot be read is passed over.
-            val next = savedCards.cards.first().firstNotNullOfOrNull { savedCards.cardOf(it.id) }
-            if (next != null) repository.show(next) else repository.clearLastDump()
+        deleting = viewModelScope.launch {
+            // On its own, so that it still goes through when it takes longer than the screen waits for it.
+            val deletion = viewModelScope.launch { savedCards.deleteCard(dump) }
+            withTimeoutOrNull(SAVED_CARDS_TIMEOUT) { deletion.join() }
+            val isDone = replaceStoredCard(cardUid, by = answerOrNull { nextCardAfter(dump) })
+            if (!isDone) deletedDump.value = null
         }
         keptProfiles.value = emptySet()
         error.value = null
+    }
+
+    /** The saved card read last, except the student of [deleted], who is still there when the delete failed. */
+    private suspend fun nextCardAfter(deleted: CardDump): CardDump? {
+        val notDeleted = savedCards.statusOf(deleted).first() as? CardStatus.Saved
+        return savedCards.cards.first()
+            .filter { it.id != notDeleted?.studentId }
+            // A copy that cannot be read is passed over.
+            .firstNotNullOfOrNull { savedCards.cardOf(it.id) }
+    }
+
+    /**
+     * Puts [by], or nothing, in the place of the stored card with this [uid]. False when that is not the stored card
+     * any more, since a card read meanwhile must stay, or when it cannot be stored; the stored card is then left as it is.
+     */
+    private suspend fun replaceStoredCard(uid: String?, by: CardDump?): Boolean = try {
+        val isStillStored = repository.lastDump.first()?.uid == uid
+        if (isStillStored) {
+            if (by != null) repository.show(by) else repository.clearLastDump()
+        }
+        isStillStored
+    } catch (_: IOException) {
+        false
+    }
+
+    /**
+     * What [question] to the saved cards returns, or null when they take too long. It is asked on its own, because
+     * a thread that is stuck in the database cannot be cancelled, only left behind.
+     */
+    private suspend fun <T> answerOrNull(question: suspend () -> T?): T? {
+        val answer = viewModelScope.async { question() }
+        return withTimeoutOrNull(SAVED_CARDS_TIMEOUT) { answer.await() }.also { answer.cancel() }
     }
 
     override fun onSaveCard() {
@@ -180,11 +224,12 @@ class CardViewModel(
     }
 
     override fun onOpenSavedCard(studentId: Long) {
-        if (studentId == uiState.value.cardChoices.shownId) return
-        viewModelScope.launch {
-            val card = savedCards.cardOf(studentId) ?: return@launch
-            repository.show(card)
-            error.value = null
+        if (studentId == uiState.value.cardChoices.shownId || deleting?.isActive == true) return
+        val shownUid = currentDump()?.uid
+        opening?.cancel()
+        opening = viewModelScope.launch {
+            val card = answerOrNull { savedCards.cardOf(studentId) } ?: return@launch
+            if (replaceStoredCard(shownUid, by = card)) error.value = null
         }
     }
 
@@ -198,11 +243,7 @@ class CardViewModel(
         _effects.trySend(CardEffect.ReportUnknownFaculty(decoded.profile.name, faculty.id, decoded.dump.toAttachment()))
     }
 
-    private fun currentDump(): CardDump? = when (val content = uiState.value.content) {
-        is CardContent.Decoded -> content.dump
-        is CardContent.Unrecognized -> content.dump
-        CardContent.Empty -> null
-    }
+    private fun currentDump(): CardDump? = uiState.value.content.dump
 
     private fun DecodedDump.toContent(): CardContent = when (this) {
         is DecodedDump.Recognized -> CardContent.Decoded(
@@ -229,7 +270,9 @@ class CardViewModel(
     private fun choicesFor(content: CardContent, status: CardStatus, saved: List<SavedStudent>): CardChoices {
         if (content !is CardContent.Decoded) return CardChoices()
         val shownId = (status as? CardStatus.Saved)?.studentId ?: StudentOption.UNSAVED
-        val (shown, others) = saved.partition { it.id == shownId }
+        val (shown, notShown) = saved.partition { it.id == shownId }
+        // Right after a save the list can be ahead of the status: this student is the one on screen too.
+        val others = notShown.filter { it.key != (status as? CardStatus.NotSaved)?.key }
         if (others.isEmpty()) return CardChoices()
         val shownOption = shown.firstOrNull()?.toOption() ?: content.toOption(shownId)
         return CardChoices(listOf(shownOption) + others.map { it.toOption() }, shownId)
@@ -262,5 +305,8 @@ class CardViewModel(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+
+        /** How long a delete, or opening a saved card, waits for each answer; it normally takes milliseconds. */
+        val SAVED_CARDS_TIMEOUT = 2.seconds
     }
 }

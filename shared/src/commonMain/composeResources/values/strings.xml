@@ -13,6 +13,7 @@
     <string name="card_save_question">Sačuvati karticu?</string>
     <string name="card_save_question_meals">Sačuvati karticu i obroke?</string>
     <string name="card_save_confirm">Sačuvaj</string>
+    <string name="card_choices_show">Prikaži sačuvane kartice</string>
 
     <string name="prompt_title">Prisloni karticu</string>
     <string name="reading_title">Čitanje kartice…</string>

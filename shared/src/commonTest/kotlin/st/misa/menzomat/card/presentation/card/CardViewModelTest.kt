@@ -2,6 +2,8 @@ package st.misa.menzomat.card.presentation.card
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,12 +11,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import okio.IOException
 import st.misa.menzomat.card.domain.model.AppSettings
 import st.misa.menzomat.card.domain.model.CardReadError
 import st.misa.menzomat.card.domain.model.Faculty
@@ -50,6 +57,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CardViewModelTest {
@@ -61,8 +69,14 @@ class CardViewModelTest {
         val dump = MutableStateFlow<CardDump?>(null)
         override val lastDump: Flow<CardDump?> = dump
         override suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit) = Unit
-        override suspend fun show(dump: CardDump) { this.dump.value = dump }
-        override suspend fun clearLastDump() { dump.value = null }
+        var isStorageFull = false
+        override suspend fun show(dump: CardDump) = write(dump)
+        override suspend fun clearLastDump() = write(null)
+
+        private fun write(dump: CardDump?) {
+            if (isStorageFull) throw IOException("No space left on device")
+            this.dump.value = dump
+        }
     }
 
     private class FakeSettings : SettingsRepository {
@@ -101,6 +115,19 @@ class CardViewModelTest {
         val hasAnswered = MutableStateFlow(false)
         override val cards: Flow<List<SavedStudent>> = onceOpen { cardsOnceOpen.cards }
         override fun statusOf(dump: CardDump): Flow<CardStatus> = onceOpen { cardsOnceOpen.statusOf(dump) }
+
+        override suspend fun cardOf(studentId: Long): CardDump? {
+            open()
+            return cardsOnceOpen.cardOf(studentId)
+        }
+
+        override suspend fun deleteCard(dump: CardDump) {
+            open()
+            cardsOnceOpen.deleteCard(dump)
+        }
+
+        /** A thread that is stuck in the database does not notice that nobody waits for it any more. */
+        private suspend fun open() = withContext(NonCancellable) { hasAnswered.first { it } }
 
         private fun <T> onceOpen(source: () -> Flow<T>): Flow<T> = flow {
             hasAnswered.first { it }
@@ -254,20 +281,21 @@ class CardViewModelTest {
         val seen = states(vm)
         assertIs<CardContent.Decoded>(seen.last().content)
 
-        vm.onDeleteData()
+        vm.onDeleteData(dump.uid)
 
         assertEquals(CardContent.Empty, seen.last().content)
     }
 
     @Test
     fun `deleting the data also clears an old error`() = runTest {
+        repository.dump.value = dump
         val vm = viewModel(StubProfile("ns", 100))
         val seen = states(vm)
         repository.scanEvents.subscriptionCount.first { it > 0 }
         repository.scanEvents.emit(ScanEvent.Failed(CardReadError.TagLost))
         assertEquals(CardReadError.TagLost, seen.last().error)
 
-        vm.onDeleteData()
+        vm.onDeleteData(dump.uid)
 
         assertNull(seen.last().error)
     }
@@ -534,7 +562,7 @@ class CardViewModelTest {
         val vm = viewModel(StubProfile("ns", 100))
         val seen = states(vm)
 
-        vm.onDeleteData()
+        vm.onDeleteData(dump.uid)
 
         assertEquals(thirdDump, seen.last().dumpOnScreen())
         assertEquals(mapOf(friend.id to friendsDump, third.id to thirdDump), savedCards.copies.value)
@@ -547,7 +575,7 @@ class CardViewModelTest {
         val vm = viewModel(StubProfile("ns", 100))
         val seen = states(vm)
 
-        vm.onDeleteData()
+        vm.onDeleteData(dump.uid)
 
         assertEquals(friendsDump, seen.last().dumpOnScreen())
         assertTrue(seen.none { it.saveOffer != SaveOffer.None })
@@ -560,7 +588,7 @@ class CardViewModelTest {
         val vm = viewModel(StubProfile("ns", 100))
         val seen = states(vm)
 
-        vm.onDeleteData()
+        vm.onDeleteData(friendsDump.uid)
 
         assertEquals(dump, seen.last().dumpOnScreen())
         assertEquals(mapOf(own.id to dump), savedCards.copies.value)
@@ -573,7 +601,7 @@ class CardViewModelTest {
         val vm = viewModel(StubProfile("ns", 100))
         val seen = states(vm)
 
-        vm.onDeleteData()
+        vm.onDeleteData(dump.uid)
 
         assertEquals(CardContent.Empty, seen.last().content)
         assertEquals(emptyMap(), savedCards.copies.value)
@@ -587,7 +615,7 @@ class CardViewModelTest {
         val vm = viewModel(StubProfile("ns", 100))
         val seen = states(vm)
 
-        vm.onDeleteData()
+        vm.onDeleteData(dump.uid)
 
         assertEquals(friendsDump, seen.last().dumpOnScreen())
     }
@@ -641,11 +669,8 @@ class CardViewModelTest {
         assertEquals(dump, seen.last().dumpOnScreen())
 
         slow.hasAnswered.value = true
-        // The next card is asked about anew, and must not take over what was known of this one.
-        slow.hasAnswered.value = false
-        repository.dump.value = friendsDump
 
-        assertEquals(friendsDump, seen.last().dumpOnScreen())
+        assertEquals(dump, seen.last().dumpOnScreen())
         assertTrue(seen.all { it.saveOffer == SaveOffer.None && it.cardChoices == CardChoices() })
     }
 
@@ -663,5 +688,263 @@ class CardViewModelTest {
 
         assertEquals(readAgain, seen.last().dumpOnScreen())
         assertEquals(SaveOffer.Notice, seen.last().saveOffer)
+    }
+
+    @Test
+    fun `what is known of one card is not said of the next`() = runTest {
+        save(thirdDump)
+        repository.dump.value = dump
+        val slow = SlowSavedCards(savedCards).apply { hasAnswered.value = true }
+        val seen = states(viewModel(StubProfile("ns", 100), savedCards = slow))
+        assertEquals(SaveOffer.Notice, seen.last().saveOffer)
+        assertEquals(2, seen.last().cardChoices.options.size)
+
+        slow.hasAnswered.value = false
+        repository.dump.value = friendsDump
+
+        assertEquals(friendsDump, seen.last().dumpOnScreen())
+        assertEquals(SaveOffer.None, seen.last().saveOffer)
+        assertEquals(CardChoices(), seen.last().cardChoices)
+    }
+
+    @Test
+    fun `coming back to the app keeps the offer and the choices while the saved cards are asked again`() = runTest {
+        save(friendsDump)
+        repository.dump.value = dump
+        val slow = SlowSavedCards(savedCards).apply { hasAnswered.value = true }
+        val vm = viewModel(StubProfile("ns", 100), savedCards = slow)
+        val before = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        val choices = vm.uiState.value.cardChoices
+        assertEquals(2, choices.options.size)
+
+        before.cancel()
+        advanceTimeBy(1.minutes)
+        slow.hasAnswered.value = false
+        val seen = states(vm)
+        // Something that makes a new state, so that not only the last one from before is looked at.
+        settings.setHistoryOn(true)
+
+        assertTrue(seen.last().isHistoryOn)
+        assertTrue(seen.all { it.saveOffer == SaveOffer.Notice && it.cardChoices == choices })
+    }
+
+    @Test
+    fun `a card saved a moment ago is not another one to go to`() = runTest {
+        save(dump)
+        repository.dump.value = dump
+        // The list and the status are two questions, and here the list was answered first.
+        val halfway = object : SavedCardRepository by savedCards {
+            override fun statusOf(dump: CardDump): Flow<CardStatus> =
+                flowOf(CardStatus.NotSaved(own.key, own.details, isNoticeDismissed = false))
+        }
+        val seen = states(viewModel(StubProfile("ns", 100), savedCards = halfway))
+        assertEquals(CardChoices(), seen.last().cardChoices)
+
+        save(friendsDump)
+
+        assertEquals(listOf(StudentOption.UNSAVED, friend.id), seen.last().cardChoices.options.map { it.id })
+    }
+
+    @Test
+    fun `only the card that was asked about is deleted`() = runTest {
+        save(dump, friendsDump)
+        repository.dump.value = friendsDump
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+
+        vm.onDeleteData(dump.uid)
+
+        assertEquals(friendsDump, seen.last().dumpOnScreen())
+        assertEquals(mapOf(own.id to dump, friend.id to friendsDump), savedCards.copies.value)
+    }
+
+    @Test
+    fun `a delete that never ends still lets another saved card take the place`() = runTest {
+        save(dump, friendsDump, thirdDump)
+        repository.dump.value = thirdDump
+        // As after a write that hangs: it keeps every later one waiting, while reading goes on.
+        val stuck = object : SavedCardRepository by savedCards {
+            override suspend fun deleteCard(dump: CardDump) = withContext(NonCancellable) { awaitCancellation() }
+        }
+        val vm = viewModel(StubProfile("ns", 100), savedCards = stuck)
+        val seen = states(vm)
+
+        vm.onDeleteData(thirdDump.uid)
+        advanceUntilIdle()
+
+        assertEquals(friendsDump, seen.last().dumpOnScreen())
+    }
+
+    @Test
+    fun `a card is deleted from the screen when the saved cards never answer`() = runTest {
+        save(dump, friendsDump)
+        repository.dump.value = dump
+        val vm = viewModel(StubProfile("ns", 100), savedCards = SlowSavedCards(savedCards))
+        val seen = states(vm)
+
+        vm.onDeleteData(dump.uid)
+        advanceUntilIdle()
+
+        assertEquals(CardContent.Empty, seen.last().content)
+    }
+
+    @Test
+    fun `a copy is deleted also when the saved cards answer after the wait`() = runTest {
+        save(dump, friendsDump)
+        repository.dump.value = dump
+        val slow = SlowSavedCards(savedCards)
+        val vm = viewModel(StubProfile("ns", 100), savedCards = slow)
+        val seen = states(vm)
+        vm.onDeleteData(dump.uid)
+        advanceUntilIdle()
+
+        slow.hasAnswered.value = true
+        advanceUntilIdle()
+
+        assertEquals(mapOf(friend.id to friendsDump), savedCards.copies.value)
+        assertEquals(CardContent.Empty, seen.last().content)
+    }
+
+    @Test
+    fun `a card read while another is being deleted stays on screen`() = runTest {
+        save(dump, friendsDump)
+        repository.dump.value = dump
+        val slow = SlowSavedCards(savedCards)
+        val vm = viewModel(StubProfile("ns", 100), savedCards = slow)
+        val seen = states(vm)
+
+        vm.onDeleteData(dump.uid)
+        repository.dump.value = thirdDump
+        slow.hasAnswered.value = true
+        advanceUntilIdle()
+
+        assertEquals(thirdDump, seen.last().dumpOnScreen())
+        assertEquals(mapOf(friend.id to friendsDump), savedCards.copies.value)
+    }
+
+    @Test
+    fun `a card read while the delete is given up on stays on screen`() = runTest {
+        save(dump)
+        repository.dump.value = dump
+        val vm = viewModel(StubProfile("ns", 100), savedCards = SlowSavedCards(savedCards))
+        val seen = states(vm)
+
+        vm.onDeleteData(dump.uid)
+        repository.dump.value = thirdDump
+        advanceUntilIdle()
+
+        assertEquals(thirdDump, seen.last().dumpOnScreen())
+    }
+
+    @Test
+    fun `a card read while a saved one is being opened stays on screen`() = runTest {
+        save(dump)
+        repository.dump.value = friendsDump
+        val slow = SlowSavedCards(savedCards)
+        val vm = viewModel(StubProfile("ns", 100), savedCards = slow)
+        val seen = states(vm)
+
+        vm.onOpenSavedCard(own.id)
+        repository.dump.value = thirdDump
+        slow.hasAnswered.value = true
+        advanceUntilIdle()
+
+        assertEquals(thirdDump, seen.last().dumpOnScreen())
+    }
+
+    @Test
+    fun `a saved card that takes too long does not open later`() = runTest {
+        save(dump)
+        repository.dump.value = friendsDump
+        val slow = SlowSavedCards(savedCards)
+        val vm = viewModel(StubProfile("ns", 100), savedCards = slow)
+        val seen = states(vm)
+
+        vm.onOpenSavedCard(own.id)
+        advanceUntilIdle()
+        slow.hasAnswered.value = true
+        advanceUntilIdle()
+
+        assertEquals(friendsDump, seen.last().dumpOnScreen())
+    }
+
+    @Test
+    fun `the saved card picked last is the one that opens`() = runTest {
+        save(dump, thirdDump)
+        repository.dump.value = friendsDump
+        val slow = SlowSavedCards(savedCards)
+        val vm = viewModel(StubProfile("ns", 100), savedCards = slow)
+        val seen = states(vm)
+
+        vm.onOpenSavedCard(own.id)
+        vm.onOpenSavedCard(third.id)
+        slow.hasAnswered.value = true
+        advanceUntilIdle()
+
+        assertEquals(thirdDump, seen.last().dumpOnScreen())
+    }
+
+    @Test
+    fun `picking a saved card does not stop a delete`() = runTest {
+        save(friendsDump, thirdDump)
+        repository.dump.value = dump
+        val slow = SlowSavedCards(savedCards)
+        val vm = viewModel(StubProfile("ns", 100), savedCards = slow)
+        val seen = states(vm)
+
+        vm.onOpenSavedCard(friend.id)
+        vm.onDeleteData(dump.uid)
+        vm.onOpenSavedCard(friend.id)
+        slow.hasAnswered.value = true
+        advanceUntilIdle()
+
+        assertEquals(thirdDump, seen.last().dumpOnScreen())
+    }
+
+    @Test
+    fun `with full storage opening a saved card leaves the one on screen`() = runTest {
+        save(dump)
+        repository.dump.value = friendsDump
+        repository.isStorageFull = true
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+
+        vm.onOpenSavedCard(own.id)
+
+        assertEquals(friendsDump, seen.last().dumpOnScreen())
+    }
+
+    @Test
+    fun `with full storage a card that cannot be deleted can be saved again`() = runTest {
+        save(dump, friendsDump)
+        repository.dump.value = dump
+        repository.isStorageFull = true
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+
+        // First another saved card would take its place, then none is left to.
+        vm.onDeleteData(dump.uid)
+        assertEquals(dump, seen.last().dumpOnScreen())
+        assertEquals(SaveOffer.Notice, seen.last().saveOffer)
+
+        savedCards.deleteCard(friendsDump)
+        vm.onDeleteData(dump.uid)
+        assertEquals(dump, seen.last().dumpOnScreen())
+        assertEquals(SaveOffer.Notice, seen.last().saveOffer)
+    }
+
+    @Test
+    fun `a card whose copy cannot be deleted does not take its own place`() = runTest {
+        save(dump, friendsDump, thirdDump)
+        repository.dump.value = thirdDump
+        val stubborn = object : SavedCardRepository by savedCards {
+            override suspend fun deleteCard(dump: CardDump) = Unit
+        }
+        val vm = viewModel(StubProfile("ns", 100), savedCards = stubborn)
+        val seen = states(vm)
+
+        vm.onDeleteData(thirdDump.uid)
+
+        assertEquals(friendsDump, seen.last().dumpOnScreen())
     }
 }

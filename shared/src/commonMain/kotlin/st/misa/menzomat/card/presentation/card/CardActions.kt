@@ -11,7 +11,8 @@ interface CardActions {
     fun onCopyDump()
     fun onSaveDump()
     fun onKeepProfile()
-    fun onDeleteData()
+    /** Deletes the card the user was asked about, if it is still the one on screen. */
+    fun onDeleteData(cardUid: String)
     fun onDismissError()
     fun onReportUnknownFaculty()
     fun onSaveCard()
@@ -27,7 +28,7 @@ object NoCardActions : CardActions {
     override fun onCopyDump() = Unit
     override fun onSaveDump() = Unit
     override fun onKeepProfile() = Unit
-    override fun onDeleteData() = Unit
+    override fun onDeleteData(cardUid: String) = Unit
     override fun onDismissError() = Unit
     override fun onReportUnknownFaculty() = Unit
     override fun onSaveCard() = Unit

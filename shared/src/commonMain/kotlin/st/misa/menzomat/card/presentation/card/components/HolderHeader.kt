@@ -28,6 +28,7 @@ import st.misa.menzomat.card.presentation.card.CardChoices
 import st.misa.menzomat.card.presentation.card.displayName
 import st.misa.menzomat.history.presentation.StudentMenu
 import st.misa.menzomat.shared.resources.Res
+import st.misa.menzomat.shared.resources.card_choices_show
 import st.misa.menzomat.shared.resources.faculty_bg_arh
 import st.misa.menzomat.shared.resources.faculty_bg_bio
 import st.misa.menzomat.shared.resources.faculty_bg_ekof
@@ -111,7 +112,7 @@ internal fun HolderHeader(card: StudentCard, choices: CardChoices, onOpenCard: (
             Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .clickable(role = Role.DropdownList) { menuOpen = true }
+                .clickable(role = Role.DropdownList, onClickLabel = stringResource(Res.string.card_choices_show)) { menuOpen = true }
                 .then(inset),
         ) {
             HolderLines(card) { ExpandChevron(menuOpen) }

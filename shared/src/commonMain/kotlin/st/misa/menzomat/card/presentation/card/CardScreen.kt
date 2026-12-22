@@ -26,6 +26,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,7 +72,9 @@ fun CardScreen(
     isCovered: Boolean = false,
 ) {
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    // The uid of the card the delete question is about: another card can be read while it is open.
+    var askedToDelete by rememberSaveable { mutableStateOf<String?>(null) }
+    val shownUid = state.content.dump?.uid
     val isWide = currentWindowAdaptiveInfo().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
 
@@ -96,8 +99,8 @@ fun CardScreen(
                                 Icon(Icons.Rounded.BookmarkBorder, contentDescription = stringResource(Res.string.card_save))
                             }
                         }
-                        if (state.content != CardContent.Empty) {
-                            IconButton(onClick = { confirmDelete = true }) {
+                        if (shownUid != null) {
+                            IconButton(onClick = { askedToDelete = shownUid }) {
                                 Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.action_delete_data))
                             }
                         }
@@ -124,13 +127,17 @@ fun CardScreen(
         }
     }
 
-    if (confirmDelete) {
+    // Closed for good by another card, so it does not come back with the first one. Before loading there is no card yet.
+    LaunchedEffect(state.isLoaded, shownUid) {
+        if (state.isLoaded && askedToDelete != shownUid) askedToDelete = null
+    }
+    askedToDelete?.takeIf { it == shownUid }?.let { uid ->
         DeleteDataDialog(
             onConfirm = {
-                confirmDelete = false
-                actions.onDeleteData()
+                askedToDelete = null
+                actions.onDeleteData(uid)
             },
-            onDismiss = { confirmDelete = false },
+            onDismiss = { askedToDelete = null },
         )
     }
 

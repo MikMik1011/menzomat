@@ -13,6 +13,7 @@
     <string name="card_save_question">Save card?</string>
     <string name="card_save_question_meals">Save card and meals?</string>
     <string name="card_save_confirm">Save</string>
+    <string name="card_choices_show">Show saved cards</string>
 
     <string name="prompt_title">Tap your card</string>
     <string name="reading_title">Reading card…</string>

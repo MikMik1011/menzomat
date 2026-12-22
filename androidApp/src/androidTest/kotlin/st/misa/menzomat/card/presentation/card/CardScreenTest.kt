@@ -2,6 +2,9 @@ package st.misa.menzomat.card.presentation.card
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -131,7 +134,7 @@ class CardScreenTest {
         var openedNfcSettings = 0
         var saved = 0
         var kept = 0
-        var deleted = 0
+        val deleted = mutableListOf<String>()
         var reportedFaculty = 0
         var savedCard = 0
         var dismissedSaveNotice = 0
@@ -142,7 +145,7 @@ class CardScreenTest {
         override fun onCopyDump() = Unit
         override fun onSaveDump() { saved++ }
         override fun onKeepProfile() { kept++ }
-        override fun onDeleteData() { deleted++ }
+        override fun onDeleteData(cardUid: String) { deleted += cardUid }
         override fun onDismissError() { dismissed++ }
         override fun onReportUnknownFaculty() { reportedFaculty++ }
         override fun onSaveCard() { savedCard++ }
@@ -271,10 +274,10 @@ class CardScreenTest {
 
         rule.onNodeWithContentDescription(string(Res.string.action_delete_data)).performClick()
         rule.onNodeWithText(string(Res.string.delete_data_title)).assertIsDisplayed()
-        assertEquals(0, actions.deleted)
+        assertEquals(emptyList<String>(), actions.deleted)
 
         rule.onNodeWithText(string(Res.string.delete_data_confirm)).performClick()
-        assertEquals(1, actions.deleted)
+        assertEquals(listOf(dump.uid), actions.deleted)
     }
 
     @Test
@@ -285,8 +288,34 @@ class CardScreenTest {
         rule.onNodeWithContentDescription(string(Res.string.action_delete_data)).performClick()
         rule.onNodeWithText(string(Res.string.delete_data_cancel)).performClick()
 
-        assertEquals(0, actions.deleted)
+        assertEquals(emptyList<String>(), actions.deleted)
         rule.onNodeWithText(string(Res.string.delete_data_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun anotherCardClosesTheDeleteQuestionForGood() {
+        val actions = RecordingActions()
+        val first = CardUiState(isLoaded = true, content = decoded())
+        var state by mutableStateOf(first)
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides platform) {
+                MenzomatTheme {
+                    CardScreen(state, actions, onOpenSettings = {}, snackbarHostState = SnackbarHostState())
+                }
+            }
+        }
+        rule.onNodeWithContentDescription(string(Res.string.action_delete_data)).performClick()
+
+        // The same card read again keeps the question.
+        state = first.copy(content = decoded().copy(dump = dump.copy(readAtEpochMillis = 1)))
+        rule.onNodeWithText(string(Res.string.delete_data_title)).assertIsDisplayed()
+
+        state = first.copy(content = decoded().copy(dump = dump.copy(uid = "04BB")))
+        rule.onNodeWithText(string(Res.string.delete_data_title)).assertDoesNotExist()
+
+        state = first
+        rule.onNodeWithText(string(Res.string.delete_data_title)).assertDoesNotExist()
+        assertEquals(emptyList<String>(), actions.deleted)
     }
 
     @Test

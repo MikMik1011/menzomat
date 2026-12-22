@@ -14,11 +14,16 @@ data class ProfileInfo(val id: String, val name: String, val shortName: String)
 data class ProfileCandidate(val profile: ProfileInfo, val score: Int)
 
 sealed interface CardContent {
-    data object Empty : CardContent
+    /** The card on screen as read; null when there is none. */
+    val dump: CardDump?
+
+    data object Empty : CardContent {
+        override val dump: CardDump? = null
+    }
 
     data class Decoded(
         val card: StudentCard,
-        val dump: CardDump,
+        override val dump: CardDump,
         val profile: ProfileInfo,
         val isAuto: Boolean,
         /** The user forced a profile this card does not look like. */
@@ -38,7 +43,7 @@ sealed interface CardContent {
     }
 
     data class Unrecognized(
-        val dump: CardDump,
+        override val dump: CardDump,
         val candidates: List<ProfileCandidate>,
     ) : CardContent
 }
