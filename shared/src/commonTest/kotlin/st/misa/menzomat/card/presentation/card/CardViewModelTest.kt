@@ -433,6 +433,22 @@ class CardViewModelTest {
     }
 
     @Test
+    fun `a scan needs the card screen when the saved cards never answer`() = runTest {
+        save(dump)
+        settings.setHistoryOn(true)
+        val vm = viewModel(StubProfile("ns", 100), savedCards = SlowSavedCards(savedCards))
+        var requests = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.needsCardScreen.collect { requests++ } }
+        repository.scanEvents.subscriptionCount.first { it > 0 }
+
+        repository.scanEvents.emit(ScanEvent.Started)
+        repository.scanEvents.emit(ScanEvent.Completed(dump))
+        advanceUntilIdle()
+
+        assertEquals(1, requests)
+    }
+
+    @Test
     fun `sharing exports the raw dump as json`() = runTest {
         repository.dump.value = dump
         val vm = viewModel(StubProfile("ns", 100))

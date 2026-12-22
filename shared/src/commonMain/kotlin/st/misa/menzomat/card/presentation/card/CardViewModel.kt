@@ -216,7 +216,12 @@ class CardViewModel(
      */
     private suspend fun <T> answerOrNull(question: suspend () -> T?): T? {
         val answer = viewModelScope.async { question() }
-        return withTimeoutOrNull(SAVED_CARDS_TIMEOUT) { answer.await() }.also { answer.cancel() }
+        return try {
+            withTimeoutOrNull(SAVED_CARDS_TIMEOUT) { answer.await() }
+        } finally {
+            // Also when whoever asked is cancelled, as the check after a scan is by the next card.
+            answer.cancel()
+        }
     }
 
     override fun onSaveCard() {
@@ -249,8 +254,9 @@ class CardViewModel(
         _effects.trySend(CardEffect.ReportUnknownFaculty(decoded.profile.name, faculty.id, decoded.dump.toAttachment()))
     }
 
+    /** False also when the saved cards take too long: History would then have nothing new to show. */
     private suspend fun isShownInHistory(dump: CardDump): Boolean =
-        settings.settings.first().isHistoryOn && savedCards.statusOf(dump).first() is CardStatus.Saved
+        settings.settings.first().isHistoryOn && answerOrNull { savedCards.statusOf(dump).first() } is CardStatus.Saved
 
     private fun currentDump(): CardDump? = uiState.value.content.dump
 
@@ -308,7 +314,7 @@ class CardViewModel(
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
 
-        /** How long a delete, or opening a saved card, waits for each answer; it normally takes milliseconds. */
+        /** How long a delete, opening a saved card or the check after a scan waits for each answer; it normally takes milliseconds. */
         val SAVED_CARDS_TIMEOUT = 2.seconds
     }
 }
