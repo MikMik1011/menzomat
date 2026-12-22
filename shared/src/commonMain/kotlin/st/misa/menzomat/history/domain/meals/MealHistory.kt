@@ -24,7 +24,7 @@ data class MealHistory(
 )
 
 /** The history of one student, from their [scans] in the order they were saved. Null without scans. */
-fun mealHistory(scans: List<SavedScan>, carriesOver: Boolean, zone: TimeZone = CARD_TIME_ZONE): MealHistory? {
+internal fun mealHistory(scans: List<SavedScan>, carriesOver: Boolean, zone: TimeZone = CARD_TIME_ZONE): MealHistory? {
     if (scans.isEmpty()) return null
 
     /** The day of [instant], or of the last transaction if the phone's clock was behind it. */

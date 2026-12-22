@@ -26,7 +26,7 @@ private const val COUNTER_PER_MEAL = 3
 private val ONLY_TOP_UPS = setOf(0, 2, 4)
 
 /** What was eaten between two scans. */
-data class NewMeals(
+internal data class NewMeals(
     /** Shown by the later scan's last transaction, so eaten on its date. */
     val shown: MealBalance,
     /** No longer shown there, because a new day or a top-up started it over. */
@@ -45,7 +45,7 @@ data class MealRecord(val days: LocalDateRange, val meals: MealBalance) {
 /** A meal that may have been eaten on any of [days] without being known for that day. */
 data class PossibleMeal(val meal: Meal, val days: LocalDateRange)
 
-data class DatedMeals(
+internal data class DatedMeals(
     /** Undated meals share one record. */
     val records: List<MealRecord>,
     /** Each undated meal over the days it could be from, and every meal when some could not be told. */
@@ -56,7 +56,7 @@ data class DatedMeals(
  * Null when a last transaction or its date is missing: such a scan is left out. [carriesOver] is the city's
  * `CardProfile.carriesMealsOver`: there the balance goes on in a new month, so it still tells what was eaten.
  */
-fun newMeals(before: ScanNumbers, after: ScanNumbers, carriesOver: Boolean): NewMeals? {
+internal fun newMeals(before: ScanNumbers, after: ScanNumbers, carriesOver: Boolean): NewMeals? {
     val dateBefore = before.lastTransactionDate ?: return null
     val mealsBefore = before.lastTransactionMeals ?: return null
     val date = after.lastTransactionDate ?: return null
@@ -110,7 +110,7 @@ private fun eatenByBalances(before: ScanNumbers, after: ScanNumbers, carriesOver
  * [countedOn] is what the history already has for a day. Asked for the day from which [before] was last seen, it can
  * have more than [before] shows, from scans before that, or less, when [before] shows meals that were not counted.
  */
-fun dateMeals(
+internal fun dateMeals(
     meals: NewMeals,
     before: SavedScan,
     after: SavedScan,
@@ -169,7 +169,7 @@ fun dateMeals(
  * The meals a card shows at its first scan, on their date. [previousCardLastSeen] is set for a replacement card,
  * whose meals count only when they are dated after that day.
  */
-fun mealsAtFirstScan(first: SavedScan, previousCardLastSeen: LocalDate? = null): MealRecord? {
+internal fun mealsAtFirstScan(first: SavedScan, previousCardLastSeen: LocalDate? = null): MealRecord? {
     val date = first.numbers.lastTransactionDate ?: return null
     val meals = first.numbers.lastTransactionMeals ?: return null
     val isRepeated = previousCardLastSeen != null && date <= previousCardLastSeen
