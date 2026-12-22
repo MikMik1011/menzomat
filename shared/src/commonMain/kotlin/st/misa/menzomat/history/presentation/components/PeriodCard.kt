@@ -27,6 +27,7 @@ import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.get
+import st.misa.menzomat.card.presentation.mealName
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.PeriodSummary
 import st.misa.menzomat.history.domain.meals.YearSummary

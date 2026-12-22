@@ -30,6 +30,7 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.get
+import st.misa.menzomat.card.presentation.mealsText
 import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.MealRecord
 import st.misa.menzomat.history.domain.meals.MonthSummary
@@ -67,7 +68,7 @@ internal fun MonthCalendar(month: MonthSummary, today: LocalDate, modifier: Modi
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).clearAndSetSemantics {},
                 )
             }
         }
@@ -109,7 +110,8 @@ private fun Day(day: CalendarDay, ranges: List<MealRecord>, today: LocalDate, mo
     }
     Column(
         modifier = modifier
-            .then(if (words == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = words })
+            // A day with nothing to say is not read out as a bare number.
+            .clearAndSetSemantics { if (words != null) contentDescription = words }
             .then(band)
             .padding(bottom = MaterialTheme.spacing.extraSmall),
         horizontalAlignment = Alignment.CenterHorizontally,

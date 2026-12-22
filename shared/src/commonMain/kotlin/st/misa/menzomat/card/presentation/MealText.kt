@@ -1,4 +1,4 @@
-package st.misa.menzomat.history.presentation.components
+package st.misa.menzomat.card.presentation
 
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource

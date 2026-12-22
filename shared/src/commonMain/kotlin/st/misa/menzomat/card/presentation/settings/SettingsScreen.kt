@@ -3,12 +3,10 @@ package st.misa.menzomat.card.presentation.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -22,9 +20,7 @@ import androidx.compose.material.icons.rounded.LunchDining
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Widgets
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +28,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -47,11 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -87,7 +79,7 @@ import st.misa.menzomat.shared.resources.settings_theme_system
 import st.misa.menzomat.shared.resources.settings_title
 import st.misa.menzomat.shared.resources.settings_widget_add
 import st.misa.menzomat.shared.resources.settings_widget_failed
-import st.misa.menzomat.ui.components.ButtonLabel
+import st.misa.menzomat.ui.components.ChoiceGroup
 import st.misa.menzomat.ui.components.ChoiceRow
 import st.misa.menzomat.ui.components.InfoCard
 import st.misa.menzomat.ui.components.InfoRow
@@ -237,7 +229,6 @@ private fun QuickAccessSection(snackbarHostState: SnackbarHostState) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ThemeSection(state: SettingsUiState, actions: SettingsActions) {
     SectionTitle(stringResource(Res.string.settings_theme_section))
@@ -247,37 +238,12 @@ private fun ThemeSection(state: SettingsUiState, actions: SettingsActions) {
         ThemeMode.Dark to Res.string.settings_theme_dark,
     )
     InfoCard(rowGap = MaterialTheme.spacing.small) {
-        // A connected button group, which replaces segmented buttons in Material 3 Expressive.
-        Row(
-            Modifier.fillMaxWidth()
-                .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small)
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        ) {
-            modes.forEachIndexed { index, (mode, label) ->
-                val text = stringResource(label)
-                val isSelected = state.settings.themeMode == mode
-                ToggleButton(
-                    checked = isSelected,
-                    onCheckedChange = { actions.onSelectTheme(mode) },
-                    // One choice of three, read as selected rather than as a checked toggle.
-                    modifier = Modifier.weight(1f).clearAndSetSemantics {
-                        role = Role.RadioButton
-                        selected = isSelected
-                        contentDescription = text
-                        onClick {
-                            actions.onSelectTheme(mode)
-                            true
-                        }
-                    },
-                    shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                ) { ButtonLabel(text) }
-            }
-        }
+        ChoiceGroup(
+            choices = modes.map { (mode, label) -> mode to stringResource(label) },
+            selected = state.settings.themeMode,
+            onSelect = actions::onSelectTheme,
+            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
+        )
         if (LocalPlatformServices.current.theme.supportsDynamicColor) {
             SwitchRow(
                 label = stringResource(Res.string.settings_dynamic_color),

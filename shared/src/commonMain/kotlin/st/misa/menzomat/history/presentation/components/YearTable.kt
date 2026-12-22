@@ -6,22 +6,25 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -31,6 +34,8 @@ import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.get
+import st.misa.menzomat.card.presentation.mealName
+import st.misa.menzomat.card.presentation.mealsText
 import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.history_description
@@ -46,6 +51,10 @@ private val MEAL_ROW = 36.dp
 private val TOTAL_ROW = 26.dp
 private val COLUMN_GAP = 2.dp
 private val ROW_GAP = 8.dp
+private val LINE = 1.dp
+
+/** The labels widen with the font size only this far, so the months keep their room. */
+private const val WIDEST_LABEL_SCALE = 1.5f
 
 /**
  * A year as a row for each meal and one for all of them, a column for each month. A cell is darker the closer it is
@@ -61,8 +70,16 @@ internal fun YearTable(summary: YearSummary, onOpenMonth: (YearMonth) -> Unit, m
     val totalRow = TOTAL_ROW * scale
     val highest = summary.months.maxOf { month -> Meal.entries.maxOf { month[it] } }
     val initials = stringResource(Res.string.history_months).split(" ")
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
-        Labels(summary.total, mealRow, totalRow, Modifier.width(LABEL_WIDTH))
+    val lineColor = MaterialTheme.colorScheme.outlineVariant
+    Row(
+        // One line above the totals, across the gaps between the columns, where each column leaves room for it.
+        modifier.fillMaxWidth().drawBehind {
+            val y = ((mealRow + ROW_GAP) * Meal.entries.size + LINE / 2).toPx()
+            drawLine(lineColor, Offset(0f, y), Offset(size.width, y), LINE.toPx())
+        },
+        horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
+    ) {
+        Labels(summary.total, mealRow, totalRow, Modifier.width(LABEL_WIDTH * scale.coerceAtMost(WIDEST_LABEL_SCALE)))
         summary.months.forEachIndexed { index, meals ->
             val month = YearMonth(summary.year, Month.entries[index])
             MonthColumn(month, meals, highest, initials[index], mealRow, totalRow, onOpenMonth, Modifier.weight(1f))
@@ -74,12 +91,15 @@ internal fun YearTable(summary: YearSummary, onOpenMonth: (YearMonth) -> Unit, m
 private fun Labels(total: MealBalance, mealRow: Dp, totalRow: Dp, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
         Meal.entries.forEach { meal ->
-            Column(Modifier.height(mealRow), verticalArrangement = Arrangement.Center) {
+            Column(
+                Modifier.height(mealRow).semantics(mergeDescendants = true) {},
+                verticalArrangement = Arrangement.Center,
+            ) {
                 ProvideTextStyle(MaterialTheme.typography.labelMedium) { ButtonLabel(mealName(meal)) }
                 Text(total[meal].toString(), style = MaterialTheme.typography.titleSmall, maxLines = 1)
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(LINE))
         Box(Modifier.height(totalRow), contentAlignment = Alignment.CenterStart) {
             ProvideTextStyle(MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)) {
                 ButtonLabel(stringResource(Res.string.history_total))
@@ -116,7 +136,8 @@ private fun MonthColumn(
                 }
             }
     } else {
-        Modifier
+        // Nothing to say or open, so the month's initial is not read out on its own.
+        Modifier.clearAndSetSemantics {}
     }
     val shades = yearShades(MaterialTheme.colorScheme)
     Column(
@@ -136,8 +157,7 @@ private fun MonthColumn(
                 }
             }
         }
-        // The same line as under the labels, broken only by the gaps between the columns.
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(LINE))
         Box(Modifier.height(totalRow), contentAlignment = Alignment.Center) {
             if (meals.total > 0) {
                 ProvideTextStyle(MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)) {

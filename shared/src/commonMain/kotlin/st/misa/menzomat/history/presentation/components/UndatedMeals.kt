@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import st.misa.menzomat.card.presentation.mealsText
 import st.misa.menzomat.history.domain.meals.MealRecord
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.history_undated
@@ -25,7 +26,8 @@ import st.misa.menzomat.ui.theme.spacing
 
 /**
  * The meals of a month that have no day, under its calendar: a line, then each range of [ranges] beside a piece of
- * its band. The card around it leaves the gap above the line.
+ * its band. The card around it leaves the gap above the line. Call it only with ranges: an empty list still
+ * draws the line.
  */
 @Composable
 internal fun UndatedMeals(ranges: List<MealRecord>, modifier: Modifier = Modifier) {

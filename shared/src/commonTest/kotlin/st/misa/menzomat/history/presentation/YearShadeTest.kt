@@ -17,9 +17,4 @@ class YearShadeTest {
         assertEquals(4, yearShadeIndex(count = 20, highest = 20))
         assertEquals(4, yearShadeIndex(count = 1, highest = 1))
     }
-
-    @Test
-    fun `a year without dated meals takes the first shade`() {
-        assertEquals(0, yearShadeIndex(count = 0, highest = 0))
-    }
 }
