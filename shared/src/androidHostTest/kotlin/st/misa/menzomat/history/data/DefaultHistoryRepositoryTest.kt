@@ -1,6 +1,9 @@
 package st.misa.menzomat.history.data
 
 import androidx.room3.Room
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.SQLiteException
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -398,8 +401,20 @@ class DefaultHistoryRepositoryTest {
     }
 
     @Test
-    fun `storage that fails reads as nothing saved`() = runTest {
-        val failing = repository(failingDao())
+    fun `storage that fails reads as nothing saved`() = runTest { assertReadsAsNothingSaved(failingDao()) }
+
+    @Test
+    fun `a database that cannot be opened reads as nothing saved`() = runTest {
+        val driver = object : SQLiteDriver {
+            override fun open(fileName: String): SQLiteConnection = throw SQLiteException("The disk is full")
+        }
+        val broken = Room.inMemoryDatabaseBuilder<HistoryDatabase>().setDriver(driver).build()
+        assertReadsAsNothingSaved(broken.historyDao())
+        broken.close()
+    }
+
+    private suspend fun assertReadsAsNothingSaved(dao: HistoryDao) {
+        val failing = repository(dao)
 
         failing.save(card())
         failing.onCardRead(card())
