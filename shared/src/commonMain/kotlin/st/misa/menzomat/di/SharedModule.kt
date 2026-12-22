@@ -11,6 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import okio.Path.Companion.toPath
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
+import org.koin.dsl.binds
 import org.koin.dsl.module
 import st.misa.menzomat.card.data.DefaultCardRepository
 import st.misa.menzomat.card.data.local.LastDumpStore
@@ -21,11 +22,16 @@ import st.misa.menzomat.card.domain.profile.CardProfile
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.profile.ProfileResolver
 import st.misa.menzomat.card.domain.profile.StoredCardDecoder
+import st.misa.menzomat.card.domain.repository.CardReadListener
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.card.CardViewModel
 import st.misa.menzomat.card.presentation.settings.SettingsViewModel
+import st.misa.menzomat.history.data.DefaultHistoryRepository
 import st.misa.menzomat.history.data.local.HistoryDatabase
+import st.misa.menzomat.history.domain.CardSnapshotReader
+import st.misa.menzomat.history.domain.repository.HistoryRepository
+import st.misa.menzomat.history.domain.repository.SavedCardRepository
 
 /** Where the preferences file lives; each platform module provides it. */
 class PreferencesPath(val value: String)
@@ -52,13 +58,17 @@ val sharedModule = module {
     single { LastDumpStore(get()) }
     single { get<HistoryDatabase>().historyDao() }
     single<SettingsRepository> { DataStoreSettingsRepository(get()) }
-    single<CardRepository> { DefaultCardRepository(get(), get(), get(), get(IO)) }
+    single<CardRepository> { DefaultCardRepository(get(), get(), get(), get(IO), get()) }
+
+    single { DefaultHistoryRepository(get(), get(), get()) } binds
+        arrayOf(SavedCardRepository::class, HistoryRepository::class, CardReadListener::class)
 
     // Every supported university is one line here; detection and the profile picker pick it up from the list.
     single<List<CardProfile>> { StudentCenters.all.map(::StudentCenterProfile) }
     single { ProfileRegistry(get<List<CardProfile>>()) }
     single { ProfileResolver(get()) }
     single { StoredCardDecoder(get(), get(), get()) }
+    single { CardSnapshotReader(get()) }
 
     viewModel { CardViewModel(get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }

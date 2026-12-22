@@ -24,7 +24,9 @@ import st.misa.menzomat.core.domain.desfire.RawFile
 import st.misa.menzomat.fake.tempFilePath
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class StoresTest {
     private val dump = CardDump(
@@ -115,6 +117,34 @@ class StoresTest {
 
         repo.setSelection(ProfileSelection.Auto)
         assertEquals(ProfileSelection.Auto, repo.settings.first().selection)
+    }
+
+    @Test
+    fun `history and its reminder are off by default`() = runTest {
+        val settings = DataStoreSettingsRepository(preferences()).settings.first()
+        assertFalse(settings.isHistoryOn)
+        assertFalse(settings.isHistoryReminderDue)
+    }
+
+    @Test
+    fun `turning history on makes its reminder due and turning it off ends both`() = runTest {
+        val repo = DataStoreSettingsRepository(preferences())
+        repo.setHistoryOn(true)
+        assertEquals(AppSettings(isHistoryOn = true, isHistoryReminderDue = true), repo.settings.first())
+
+        repo.setHistoryOn(false)
+        assertEquals(AppSettings(), repo.settings.first())
+    }
+
+    @Test
+    fun `dismissing the history reminder leaves history on`() = runTest {
+        val repo = DataStoreSettingsRepository(preferences())
+        repo.setHistoryOn(true)
+        repo.dismissHistoryReminder()
+        assertEquals(AppSettings(isHistoryOn = true), repo.settings.first())
+
+        repo.setHistoryOn(true)
+        assertTrue(repo.settings.first().isHistoryReminderDue)
     }
 
     @Test

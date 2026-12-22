@@ -1,0 +1,130 @@
+package st.misa.menzomat.history.data
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import st.misa.menzomat.card.domain.repository.CardReadListener
+import st.misa.menzomat.card.domain.repository.SettingsRepository
+import st.misa.menzomat.core.domain.desfire.CardDump
+import st.misa.menzomat.history.data.local.DismissedCardEntity
+import st.misa.menzomat.history.data.local.HistoryDao
+import st.misa.menzomat.history.data.local.SavedCardEntity
+import st.misa.menzomat.history.data.local.StudentEntity
+import st.misa.menzomat.history.data.local.toCardDump
+import st.misa.menzomat.history.data.local.toSavedCardEntity
+import st.misa.menzomat.history.data.local.toSavedScan
+import st.misa.menzomat.history.data.local.toSavedStudent
+import st.misa.menzomat.history.data.local.toScanEntity
+import st.misa.menzomat.history.data.local.toStudentEntity
+import st.misa.menzomat.history.domain.CardSnapshotReader
+import st.misa.menzomat.history.domain.model.CardSnapshot
+import st.misa.menzomat.history.domain.model.SavedScan
+import st.misa.menzomat.history.domain.model.SavedStudent
+import st.misa.menzomat.history.domain.repository.CardStatus
+import st.misa.menzomat.history.domain.repository.HistoryRepository
+import st.misa.menzomat.history.domain.repository.SavedCardRepository
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * Saved cards and their scans in one class, because one read writes both in one transaction. The error boundary of
+ * that storage: when it cannot be read or written, the app goes on as if nothing was saved.
+ */
+internal class DefaultHistoryRepository(
+    private val dao: HistoryDao,
+    private val snapshots: CardSnapshotReader,
+    private val settings: SettingsRepository,
+) : SavedCardRepository, HistoryRepository, CardReadListener {
+
+    /** One write at a time, so a card read while history is being turned on is not overwritten by its older copy. */
+    private val writes = Mutex()
+
+    override val cards: Flow<List<SavedStudent>> = dao.studentsWithCard().toSavedStudents()
+
+    override val students: Flow<List<SavedStudent>> = dao.studentsWithScans().toSavedStudents()
+
+    override fun scans(studentId: Long): Flow<List<SavedScan>> = dao.scans(studentId)
+        .map { scans -> scans.map { it.toSavedScan() } }
+        .catch { emit(emptyList()) }
+
+    override fun statusOf(dump: CardDump): Flow<CardStatus> {
+        val snapshot = snapshots.snapshotOf(dump) ?: return flowOf(CardStatus.NotEligible)
+        return combine(cards, dao.dismissedCards().catch { emit(emptyList()) }) { cards, dismissed ->
+            val saved = cards.firstOrNull { it.key == snapshot.key }
+            if (saved != null) {
+                CardStatus.Saved(saved.id)
+            } else {
+                CardStatus.NotSaved(snapshot.details, isNoticeDismissed = dump.uid in dismissed)
+            }
+        }
+    }
+
+    override suspend fun onCardRead(dump: CardDump) = write {
+        val snapshot = snapshots.snapshotOf(dump) ?: return@write
+        record(snapshot, addCard = false)
+    }
+
+    override suspend fun save(dump: CardDump) = write {
+        val snapshot = snapshots.snapshotOf(dump) ?: return@write
+        record(snapshot, addCard = true)
+        // Otherwise the notice would stay away once the card is deleted.
+        dao.undismiss(dump.uid)
+    }
+
+    override suspend fun dismissNotice(cardUid: String) = write { dao.dismiss(DismissedCardEntity(cardUid)) }
+
+    override suspend fun cardOf(studentId: Long): CardDump? = orNull { dao.savedCard(studentId)?.toCardDump() }
+
+    override suspend fun deleteCard(dump: CardDump) = write {
+        val key = snapshots.snapshotOf(dump)?.key ?: return@write
+        val saved = cards.first().firstOrNull { it.key == key } ?: return@write
+        dao.deleteCard(saved.id)
+    }
+
+    // The setting comes last: if the app is closed halfway, history is still off and can be turned on again.
+    override suspend fun setOn(isOn: Boolean) = write {
+        if (isOn) {
+            for (card in orNull { dao.savedCards() }.orEmpty()) orNull { startHistory(card) }
+        }
+        settings.setHistoryOn(isOn)
+    }
+
+    override suspend fun deleteHistory(studentId: Long) = write {
+        dao.deleteScans(studentId)
+        if (isHistoryOn()) dao.savedCard(studentId)?.let { startHistory(it, startsEmpty = true) }
+    }
+
+    /** Adds the scan that [card] was copied from. */
+    private suspend fun startHistory(card: SavedCardEntity, startsEmpty: Boolean = false) {
+        val snapshot = snapshots.snapshotOf(card.toCardDump()) ?: return
+        val scan = snapshot.toScanEntity(startsEmpty)
+        dao.record(snapshot.toStudentEntity(), snapshot.toSavedCardEntity(), scan, addCard = false)
+    }
+
+    private suspend fun record(snapshot: CardSnapshot, addCard: Boolean) {
+        val scan = if (isHistoryOn()) snapshot.toScanEntity() else null
+        dao.record(snapshot.toStudentEntity(), snapshot.toSavedCardEntity(), scan, addCard)
+    }
+
+    private suspend fun isHistoryOn(): Boolean = settings.settings.first().isHistoryOn
+
+    private suspend fun write(block: suspend () -> Unit) {
+        writes.withLock { orNull(block) }
+    }
+
+    /** What [block] returns, or null when it fails. */
+    private suspend fun <T> orNull(block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun Flow<List<StudentEntity>>.toSavedStudents(): Flow<List<SavedStudent>> =
+        map { students -> students.map { it.toSavedStudent() } }.catch { emit(emptyList()) }
+}

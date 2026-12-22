@@ -4,7 +4,9 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -19,6 +21,7 @@ import st.misa.menzomat.card.domain.nfc.TagLostException
 import st.misa.menzomat.card.domain.nfc.UnsupportedTagException
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.core.domain.desfire.Aid
+import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.core.domain.desfire.DesfireError
 import st.misa.menzomat.fake.FakeDesfireCard
 import st.misa.menzomat.fake.FakeNfcReader
@@ -49,11 +52,16 @@ class DefaultCardRepositoryTest {
                 produceFile = { tempFilePath("last.preferences_pb") },
             ),
         )
+
+        /** Every card passed on, with the one stored at that moment. */
+        val passedOn = mutableListOf<Pair<CardDump, CardDump?>>()
+        var onCardRead: suspend (CardDump) -> Unit = { passedOn += it to store.dump.first() }
         val repository = DefaultCardRepository(
             reader,
             store,
             ProfileRegistry(listOf(StubProfile("ns", score = 100))),
             UnconfinedTestDispatcher(scope.testScheduler),
+            { onCardRead(it) },
         )
         val events = mutableListOf<ScanEvent>()
 
@@ -96,6 +104,57 @@ class DefaultCardRepositoryTest {
         assertEquals("04AABBCC", completed.dump.uid)
         assertEquals(1, completed.dump.app(canteenAid)?.files?.size)
         assertEquals(completed.dump, h.repository.lastDump.first())
+    }
+
+    @Test
+    fun `a completed read is passed on after it is stored`() = runTest {
+        val h = Harness(this)
+        h.tap(FakeTag.withCard(canteenCard()))
+
+        val dump = assertIs<ScanEvent.Completed>(h.events[1]).dump
+        assertEquals(listOf<Pair<CardDump, CardDump?>>(dump to dump), h.passedOn)
+    }
+
+    @Test
+    fun `a completed read of a tapped card is passed on after it is stored`() = runTest {
+        val h = Harness(this)
+        h.repository.readTapped(FakeTag.withCard(canteenCard())) {}
+
+        val dump = assertNotNull(h.repository.lastDump.first())
+        assertEquals(listOf<Pair<CardDump, CardDump?>>(dump to dump), h.passedOn)
+    }
+
+    @Test
+    fun `a failed read is not passed on`() = runTest {
+        val h = Harness(this)
+        h.tap(FakeTag.failing(TagLostException("gone")))
+        h.tap(FakeTag.withCard(FakeDesfireCard(mapOf(Aid.PICC to emptyMap()))))
+
+        assertTrue(h.passedOn.isEmpty())
+    }
+
+    @Test
+    fun `a card is there to show while passing it on takes long`() = runTest {
+        val h = Harness(this)
+        h.onCardRead = { awaitCancellation() }
+        h.reader.tagFlow.emit(FakeTag.withCard(canteenCard()))
+
+        val shown = withContext(Dispatchers.Default) {
+            withTimeout(5.seconds) { h.repository.lastDump.filterNotNull().first() }
+        }
+        assertEquals("04AABBCC", shown.uid)
+    }
+
+    @Test
+    fun `showing a card stores it without an event or passing it on`() = runTest {
+        val h = Harness(this)
+        val dump = CardDump("04DDEEFF", readAtEpochMillis = 1_000, apps = emptyList())
+        h.repository.show(dump)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(dump, h.repository.lastDump.first())
+        assertTrue(h.events.isEmpty())
+        assertTrue(h.passedOn.isEmpty())
     }
 
     @Test

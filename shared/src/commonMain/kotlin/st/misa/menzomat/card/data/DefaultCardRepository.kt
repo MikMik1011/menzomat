@@ -21,6 +21,7 @@ import st.misa.menzomat.card.domain.nfc.NfcTag
 import st.misa.menzomat.card.domain.nfc.TagLostException
 import st.misa.menzomat.card.domain.nfc.UnsupportedTagException
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
+import st.misa.menzomat.card.domain.repository.CardReadListener
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.core.data.desfire.CardDumper
 import st.misa.menzomat.core.data.desfire.IsoDesfireClient
@@ -35,6 +36,7 @@ internal class DefaultCardRepository(
     private val lastDumpStore: LastDumpStore,
     profiles: ProfileRegistry,
     private val io: CoroutineDispatcher,
+    private val readListener: CardReadListener,
 ) : CardRepository {
 
     private val knownApplications: Set<Aid> = profiles.all().flatMap { it.applicationIds }.toSet()
@@ -106,6 +108,7 @@ internal class DefaultCardRepository(
             card.apps.isEmpty() -> ScanEvent.Failed(CardReadError.NoApplications)
             else -> {
                 lastDumpStore.save(card)
+                readListener.onCardRead(card)
                 ScanEvent.Completed(card)
             }
         }

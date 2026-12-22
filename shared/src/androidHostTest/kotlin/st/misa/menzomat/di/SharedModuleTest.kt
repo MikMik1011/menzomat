@@ -15,6 +15,7 @@ import st.misa.menzomat.card.domain.profile.CardProfile
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.profile.ProfileResolver
 import st.misa.menzomat.card.domain.profile.StoredCardDecoder
+import st.misa.menzomat.card.domain.repository.CardReadListener
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.card.CardViewModel
@@ -23,6 +24,8 @@ import st.misa.menzomat.fake.FakeNfcReader
 import st.misa.menzomat.fake.tempFilePath
 import st.misa.menzomat.history.data.local.HistoryDao
 import st.misa.menzomat.history.data.local.HistoryDatabase
+import st.misa.menzomat.history.domain.repository.HistoryRepository
+import st.misa.menzomat.history.domain.repository.SavedCardRepository
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -54,6 +57,9 @@ class SharedModuleTest {
         koin.get<ProfileResolver>()
         koin.get<StoredCardDecoder>()
         koin.get<HistoryDao>()
+        koin.get<CardReadListener>()
+        koin.get<SavedCardRepository>()
+        koin.get<HistoryRepository>()
         koin.get<CardViewModel>()
         koin.get<SettingsViewModel>()
     }
