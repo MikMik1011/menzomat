@@ -61,9 +61,9 @@ class FakeCardRepository(dump: CardDump? = null) : CardRepository {
     /** Like the real store on any write to it, settings included: the same dump is sent again. */
     override val lastDump: Flow<CardDump?> = combine(this.dump, writes) { dump, _ -> dump }
     override suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit) = Unit
-    override suspend fun show(dump: CardDump) { this.dump.value = dump }
-    override suspend fun clearLastDump() { dump.value = null }
+    override suspend fun replaceLastDump(shown: CardDump?, by: CardDump?): Boolean = dump.compareAndSet(shown, by)
 
+    fun show(dump: CardDump) { this.dump.value = dump }
     fun storeAgain() = writes.update { it + 1 }
 }
 

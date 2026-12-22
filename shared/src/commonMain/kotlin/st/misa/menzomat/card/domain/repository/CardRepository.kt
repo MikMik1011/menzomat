@@ -30,9 +30,10 @@ interface CardRepository {
      */
     suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit)
 
-    /** Makes [dump] the last card read, without a scan: no event, nothing for a [CardReadListener]. */
-    suspend fun show(dump: CardDump)
-
-    /** Forgets the stored card; the settings stay. */
-    suspend fun clearLastDump()
+    /**
+     * Puts [by], or nothing, in the place of [shown] as the last card read, without a scan: no event, nothing for a
+     * [CardReadListener]. False when [shown] is not that card any more, not even an earlier read of it: a card read
+     * meanwhile stays.
+     */
+    suspend fun replaceLastDump(shown: CardDump?, by: CardDump?): Boolean
 }

@@ -222,7 +222,7 @@ class DefaultCardRepositoryTest {
     fun `showing a card stores it without an event or passing it on`() = runTest {
         val h = Harness(this)
         val dump = CardDump("04DDEEFF", readAtEpochMillis = 1_000, apps = emptyList())
-        h.repository.show(dump)
+        assertTrue(h.repository.replaceLastDump(shown = null, by = dump))
         testScheduler.advanceUntilIdle()
 
         assertEquals(dump, h.repository.lastDump.first())
@@ -231,12 +231,12 @@ class DefaultCardRepositoryTest {
     }
 
     @Test
-    fun `clearing the last dump leaves no card to show`() = runTest {
+    fun `replacing the last dump by nothing leaves no card to show`() = runTest {
         val h = Harness(this)
         h.tap(FakeTag.withCard(canteenCard()))
-        assertNotNull(h.repository.lastDump.first())
+        val dump = assertNotNull(h.repository.lastDump.first())
 
-        h.repository.clearLastDump()
+        assertTrue(h.repository.replaceLastDump(shown = dump, by = null))
 
         assertNull(h.repository.lastDump.first())
     }

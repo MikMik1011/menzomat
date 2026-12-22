@@ -59,6 +59,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CardViewModelTest {
@@ -71,12 +72,9 @@ class CardViewModelTest {
         override val lastDump: Flow<CardDump?> = dump
         override suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit) = Unit
         var isStorageFull = false
-        override suspend fun show(dump: CardDump) = write(dump)
-        override suspend fun clearLastDump() = write(null)
-
-        private fun write(dump: CardDump?) {
+        override suspend fun replaceLastDump(shown: CardDump?, by: CardDump?): Boolean {
             if (isStorageFull) throw IOException("No space left on device")
-            this.dump.value = dump
+            return dump.compareAndSet(shown, by)
         }
     }
 
@@ -899,6 +897,47 @@ class CardViewModelTest {
 
         assertEquals(thirdDump, seen.last().dumpOnScreen())
         assertEquals(mapOf(friend.id to friendsDump), savedCards.copies.value)
+    }
+
+    @Test
+    fun `the same card read again while it is being deleted stays on screen`() = runTest {
+        save(dump, friendsDump)
+        repository.dump.value = dump
+        val slow = SlowSavedCards(savedCards)
+        val vm = viewModel(StubProfile("ns", 100), savedCards = slow)
+        val seen = states(vm)
+
+        vm.onDeleteData(dump.uid)
+        val readAgain = dump.copy(readAtEpochMillis = 9)
+        repository.dump.value = readAgain
+        slow.hasAnswered.value = true
+        advanceUntilIdle()
+
+        assertEquals(readAgain, seen.last().dumpOnScreen())
+    }
+
+    @Test
+    fun `an older delete does not make the card of a newer one ask to be saved`() = runTest {
+        save(friendsDump)
+        repository.dump.value = dump
+        val stuck = object : SavedCardRepository by savedCards {
+            override suspend fun deleteCard(dump: CardDump) = withContext(NonCancellable) { awaitCancellation() }
+        }
+        val vm = viewModel(StubProfile("ns", 100), savedCards = stuck)
+        val seen = states(vm)
+        vm.onDeleteData(dump.uid)
+        advanceTimeBy(1.seconds)
+        repository.dump.value = thirdDump
+        assertEquals(SaveOffer.Notice, seen.last().saveOffer)
+        vm.onDeleteData(thirdDump.uid)
+
+        // The first one gives up now, the second one a second later.
+        advanceTimeBy(1.5.seconds)
+
+        assertEquals(thirdDump, seen.last().dumpOnScreen())
+        assertEquals(SaveOffer.None, seen.last().saveOffer)
+        advanceUntilIdle()
+        assertEquals(friendsDump, seen.last().dumpOnScreen())
     }
 
     @Test

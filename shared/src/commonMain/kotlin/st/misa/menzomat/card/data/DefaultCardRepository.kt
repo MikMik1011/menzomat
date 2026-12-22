@@ -100,9 +100,7 @@ internal class DefaultCardRepository(
         return stored.uid == uid && stored.apps.any { it.aid in knownApplications }
     }
 
-    override suspend fun show(dump: CardDump) = lastDumpStore.save(dump)
-
-    override suspend fun clearLastDump() = lastDumpStore.clear()
+    override suspend fun replaceLastDump(shown: CardDump?, by: CardDump?): Boolean = lastDumpStore.replace(shown, by)
 
     /**
      * Apart from the read: a slow or stuck listener must not keep the next card from being read, and the next card must

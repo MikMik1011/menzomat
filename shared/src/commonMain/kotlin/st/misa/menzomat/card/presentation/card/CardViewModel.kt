@@ -186,8 +186,9 @@ class CardViewModel(
             // On its own, so that it still goes through when it takes longer than the screen waits for it.
             val deletion = viewModelScope.launch { savedCards.deleteCard(dump) }
             withTimeoutOrNull(SAVED_CARDS_TIMEOUT) { deletion.join() }
-            val isDone = replaceStoredCard(cardUid, by = answerOrNull { nextCardAfter(dump) })
-            if (!isDone) deletedDump.value = null
+            val isDone = replaceStoredCard(dump, by = answerOrNull { nextCardAfter(dump) })
+            // Unless another card is being deleted by now.
+            if (!isDone) deletedDump.compareAndSet(dump, null)
         }
         keptProfiles.value = emptySet()
         error.value = null
@@ -202,16 +203,9 @@ class CardViewModel(
             .firstNotNullOfOrNull { savedCards.cardOf(it.id) }
     }
 
-    /**
-     * Puts [by], or nothing, in the place of the stored card with this [uid]. False when that is not the stored card
-     * any more, since a card read meanwhile must stay, or when it cannot be stored; the stored card is then left as it is.
-     */
-    private suspend fun replaceStoredCard(uid: String?, by: CardDump?): Boolean = try {
-        val isStillStored = repository.lastDump.first()?.uid == uid
-        if (isStillStored) {
-            if (by != null) repository.show(by) else repository.clearLastDump()
-        }
-        isStillStored
+    /** [CardRepository.replaceLastDump], and false also when [by] cannot be stored; the stored card is then left as it is. */
+    private suspend fun replaceStoredCard(shown: CardDump?, by: CardDump?): Boolean = try {
+        repository.replaceLastDump(shown, by)
     } catch (_: IOException) {
         false
     }
@@ -237,11 +231,11 @@ class CardViewModel(
 
     override fun onOpenSavedCard(studentId: Long) {
         if (studentId == uiState.value.cardChoices.shownId || deleting?.isActive == true) return
-        val shownUid = currentDump()?.uid
+        val shown = currentDump()
         opening?.cancel()
         opening = viewModelScope.launch {
             val card = answerOrNull { savedCards.cardOf(studentId) } ?: return@launch
-            if (replaceStoredCard(shownUid, by = card)) error.value = null
+            if (replaceStoredCard(shown, by = card)) error.value = null
         }
     }
 

@@ -44,8 +44,7 @@ class SettingsViewModelTest {
         val dump = MutableStateFlow<CardDump?>(null)
         override val lastDump: Flow<CardDump?> = dump
         override suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit) = Unit
-        override suspend fun show(dump: CardDump) { this.dump.value = dump }
-        override suspend fun clearLastDump() { dump.value = null }
+        override suspend fun replaceLastDump(shown: CardDump?, by: CardDump?): Boolean = dump.compareAndSet(shown, by)
     }
 
     private class FakeSettings : SettingsRepository {

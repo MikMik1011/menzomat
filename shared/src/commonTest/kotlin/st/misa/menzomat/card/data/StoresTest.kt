@@ -46,6 +46,8 @@ class StoresTest {
         ),
     )
 
+    private val friendsDump = dump.copy(uid = "04CCDD")
+
     private fun TestScope.preferences(path: okio.Path = tempFilePath("prefs.preferences_pb")) =
         PreferenceDataStoreFactory.createWithPath(
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
@@ -74,7 +76,7 @@ class StoresTest {
         store.save(dump)
         settings.setThemeMode(ThemeMode.Dark)
 
-        store.clear()
+        assertTrue(store.replace(dump, by = null))
 
         assertNull(store.dump.first())
         assertEquals(ThemeMode.Dark, settings.settings.first().themeMode)
@@ -83,8 +85,46 @@ class StoresTest {
     @Test
     fun `clearing with nothing stored is harmless`() = runTest {
         val store = LastDumpStore(preferences())
-        store.clear()
+        assertTrue(store.replace(null, by = null))
         assertNull(store.dump.first())
+    }
+
+    @Test
+    fun `a stored dump is replaced by another one`() = runTest {
+        val store = LastDumpStore(preferences())
+        store.save(dump)
+
+        assertTrue(store.replace(dump, by = friendsDump))
+
+        assertEquals(friendsDump, store.dump.first())
+    }
+
+    @Test
+    fun `a dump of the same card read again is not replaced`() = runTest {
+        val store = LastDumpStore(preferences())
+        val readAgain = dump.copy(readAtEpochMillis = dump.readAtEpochMillis + 1_000)
+        store.save(readAgain)
+
+        assertFalse(store.replace(dump, by = friendsDump))
+        assertFalse(store.replace(dump, by = null))
+
+        assertEquals(readAgain, store.dump.first())
+    }
+
+    @Test
+    fun `a dump stored at the moment of replacing the one before stays`() = runTest {
+        val prefs = preferences()
+        LastDumpStore(prefs).save(dump)
+        val readMeanwhile = object : DataStore<Preferences> by prefs {
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+                LastDumpStore(prefs).save(friendsDump)
+                return prefs.updateData(transform)
+            }
+        }
+
+        assertFalse(LastDumpStore(readMeanwhile).replace(dump, by = null))
+
+        assertEquals(friendsDump, LastDumpStore(prefs).dump.first())
     }
 
     @Test
