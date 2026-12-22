@@ -193,6 +193,19 @@ class HistoryDaoTest {
     }
 
     @Test
+    fun `scans started anew replace only those of that student`() = runTest {
+        val id = dao.record(student(index = "1/24"), card(), scan(), addCard = true)!!
+        dao.record(student(index = "1/24"), card(), scan(counter = 103), addCard = false)
+        val other = dao.record(student(index = "2/24"), card(), scan(), addCard = true)!!
+        val first = scan(counter = 103).copy(startsEmpty = true)
+        dao.startScansAnew(id, first)
+
+        assertEquals(listOf(first.copy(studentId = id)), dao.scans(id).first().map { it.copy(id = 0) })
+        assertEquals(1, dao.scans(other).first().size)
+        assertNotNull(dao.savedCard(id))
+    }
+
+    @Test
     fun `a student left with nothing is removed`() = runTest {
         val other = dao.record(student(index = "2/24"), card("other"), scan(), addCard = true)!!
         val deletes = listOf<suspend (Long) -> Unit>({ dao.deleteCard(it) }, { dao.deleteScans(it) })

@@ -1,12 +1,15 @@
 package st.misa.menzomat.history.data
 
 import androidx.room3.Room
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteException
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -383,6 +386,50 @@ class DefaultHistoryRepositoryTest {
         assertEquals(994, scan.numbers.counter)
         assertEquals(Instant.fromEpochMilliseconds(2_000), scan.firstSeen)
         assertTrue(scan.startsEmpty)
+    }
+
+    @Test
+    fun `a student whose history starts anew is never missing in between`() = runTest {
+        repository.setOn(true)
+        val id = saveNew(card())
+        val seen = mutableListOf<List<Long>>()
+        val isWatching = CompletableDeferred<Unit>()
+        val watching = launch(Dispatchers.Default) {
+            repository.students.collect { students ->
+                seen += students.map { it.id }
+                isWatching.complete(Unit)
+            }
+        }
+        isWatching.await()
+
+        repeat(100) { repository.deleteHistory(id) }
+        watching.cancelAndJoin()
+
+        assertEquals(setOf(listOf(id)), seen.toSet())
+    }
+
+    @Test
+    fun `a history that cannot start anew keeps the scans it had`() = runTest {
+        repository.setOn(true)
+        val id = saveNew(card())
+        repository.onCardRead(card(counter = 994, readAt = 2_000))
+        database.useWriterConnection {
+            it.executeSQL("CREATE TRIGGER full_disk BEFORE INSERT ON scans BEGIN SELECT RAISE(ABORT, 'The disk is full'); END")
+        }
+        repository.deleteHistory(id)
+
+        assertEquals(listOf(991, 994), countersOf(id))
+    }
+
+    @Test
+    fun `a history is deleted even when the copy is damaged`() = runTest {
+        repository.setOn(true)
+        val id = saveNew(card())
+        dao.putCard(SavedCardEntity(id, readAt = 1_000, dump = "{ this is not json"))
+        repository.deleteHistory(id)
+
+        assertEquals(emptyList(), scansOf(id))
+        assertEquals(listOf(id), savedIds())
     }
 
     @Test

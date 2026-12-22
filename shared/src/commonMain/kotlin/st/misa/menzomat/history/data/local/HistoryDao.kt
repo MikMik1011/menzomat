@@ -70,6 +70,13 @@ internal interface HistoryDao {
         deleteStudentLeftWithNothing(studentId)
     }
 
+    /** Replaces the student's scans with [first], in one step so that the student is never without any. */
+    @Transaction
+    suspend fun startScansAnew(studentId: Long, first: ScanEntity) {
+        deleteScanRows(studentId)
+        insertScan(first.copy(studentId = studentId))
+    }
+
     @Query("SELECT card_uid FROM dismissed_cards")
     fun dismissedCards(): Flow<List<String>>
 

@@ -94,15 +94,20 @@ internal class DefaultHistoryRepository(
     }
 
     override suspend fun deleteHistory(studentId: Long) = write {
-        dao.deleteScans(studentId)
-        if (isHistoryOn()) dao.savedCard(studentId)?.let { startHistory(it, startsEmpty = true) }
+        val copy = if (isHistoryOn()) dao.savedCard(studentId) else null
+        // A damaged copy cannot start a new history, but the old one goes all the same.
+        val snapshot = copy?.let { orNull { snapshots.snapshotOf(it.toCardDump()) } }
+        if (snapshot != null) {
+            dao.startScansAnew(studentId, snapshot.toScanEntity(startsEmpty = true))
+        } else {
+            dao.deleteScans(studentId)
+        }
     }
 
     /** Adds the scan that [card] was copied from. */
-    private suspend fun startHistory(card: SavedCardEntity, startsEmpty: Boolean = false) {
+    private suspend fun startHistory(card: SavedCardEntity) {
         val snapshot = snapshots.snapshotOf(card.toCardDump()) ?: return
-        val scan = snapshot.toScanEntity(startsEmpty)
-        dao.record(snapshot.toStudentEntity(), snapshot.toSavedCardEntity(), scan, addCard = false)
+        dao.record(snapshot.toStudentEntity(), snapshot.toSavedCardEntity(), snapshot.toScanEntity(), addCard = false)
     }
 
     private suspend fun record(snapshot: CardSnapshot, addCard: Boolean) {
