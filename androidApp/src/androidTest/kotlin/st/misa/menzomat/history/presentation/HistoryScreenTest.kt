@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
@@ -16,6 +17,8 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -45,6 +48,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.junit.Rule
 import org.junit.Test
+import st.misa.menzomat.assertNoWordIsBroken
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.MealRecord
@@ -367,6 +371,24 @@ class HistoryScreenTest {
         shown.value = HistoryUiState(isLoaded = true, isOn = true)
 
         assertEquals(plain, barColor())
+    }
+
+    @Test
+    fun aLongNameIsNotBrokenInsideAWord() {
+        val long = StudentOption(3, "Aleksandra Stojadinović-Petrović", "1234/2022", "Novi Sad")
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                    MenzomatTheme {
+                        Box(Modifier.requiredWidth(360.dp)) {
+                            HistoryScreen(state(students = listOf(long, ana)), actions, today, isReading = false, onOpenSettings = {})
+                        }
+                    }
+                }
+            }
+        }
+
+        rule.assertNoWordIsBroken()
     }
 
     @Test
