@@ -26,6 +26,7 @@ import st.misa.menzomat.history.data.local.HistoryDao
 import st.misa.menzomat.history.data.local.HistoryDatabase
 import st.misa.menzomat.history.domain.repository.HistoryRepository
 import st.misa.menzomat.history.domain.repository.SavedCardRepository
+import st.misa.menzomat.history.presentation.HistoryViewModel
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -62,6 +63,7 @@ class SharedModuleTest {
         koin.get<HistoryRepository>()
         koin.get<CardViewModel>()
         koin.get<SettingsViewModel>()
+        koin.get<HistoryViewModel>()
     }
 
     @Test

@@ -32,6 +32,7 @@ import st.misa.menzomat.history.data.local.HistoryDatabase
 import st.misa.menzomat.history.domain.CardSnapshotReader
 import st.misa.menzomat.history.domain.repository.HistoryRepository
 import st.misa.menzomat.history.domain.repository.SavedCardRepository
+import st.misa.menzomat.history.presentation.HistoryViewModel
 
 /** Where the preferences file lives; each platform module provides it. */
 class PreferencesPath(val value: String)
@@ -72,4 +73,5 @@ val sharedModule = module {
 
     viewModel { CardViewModel(get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
+    viewModel { HistoryViewModel(get(), get(), get(), get(), get()) }
 }
