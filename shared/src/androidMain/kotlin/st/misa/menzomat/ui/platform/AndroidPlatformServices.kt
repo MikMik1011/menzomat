@@ -234,8 +234,14 @@ private fun dayRangeText(first: java.time.LocalDate, last: java.time.LocalDate, 
     val format = DateIntervalFormat.getInstance("dMMM", locale)
     format.timeZone = android.icu.util.TimeZone.getTimeZone("UTC")
     fun java.time.LocalDate.utcMillis() = toEpochDay() * MILLIS_PER_DAY
-    return format.format(DateInterval(first.utcMillis(), last.utcMillis()))
+    return withoutLeadingZeros(format.format(DateInterval(first.utcMillis(), last.utcMillis())), locale)
 }
+
+/** Serbian ranges come out as "06.–26. nov", while the app writes every other Serbian date without the zeros. */
+internal fun withoutLeadingZeros(days: String, locale: Locale): String =
+    if (locale.language == "sr") days.replace(LEADING_ZERO, "") else days
+
+private val LEADING_ZERO = Regex("""\b0(?=\d)""")
 
 private const val MILLIS_PER_DAY = 86_400_000L
 
