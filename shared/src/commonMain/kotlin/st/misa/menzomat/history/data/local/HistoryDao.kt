@@ -56,6 +56,13 @@ internal interface HistoryDao {
         return studentId
     }
 
+    /** Records a card the user saves, and forgets that its notice was closed, so it comes back once the card is deleted. */
+    @Transaction
+    suspend fun save(student: StudentEntity, card: SavedCardEntity, scan: ScanEntity?, cardUid: String) {
+        record(student, card, scan, addCard = true)
+        undismiss(cardUid)
+    }
+
     /** Keeps the student's scans; a student without any is removed. */
     @Transaction
     suspend fun deleteCard(studentId: Long) {

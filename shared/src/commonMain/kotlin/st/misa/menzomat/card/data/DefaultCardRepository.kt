@@ -1,6 +1,8 @@
 package st.misa.menzomat.card.data
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -11,6 +13,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import st.misa.menzomat.card.data.local.LastDumpStore
 import st.misa.menzomat.card.domain.model.CardReadError
@@ -36,6 +39,7 @@ internal class DefaultCardRepository(
     private val lastDumpStore: LastDumpStore,
     profiles: ProfileRegistry,
     private val io: CoroutineDispatcher,
+    private val storageScope: CoroutineScope,
     private val readListener: CardReadListener,
 ) : CardRepository {
 
@@ -100,6 +104,22 @@ internal class DefaultCardRepository(
 
     override suspend fun clearLastDump() = lastDumpStore.clear()
 
+    /**
+     * Apart from the read: a slow or stuck listener must not keep the next card from being read, and the next card must
+     * not cancel this. Undispatched, so that listeners start in the order the cards were read.
+     */
+    private fun passOn(card: CardDump) {
+        storageScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                readListener.onCardRead(card)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The card was read and stored, which is all this class promises.
+            }
+        }
+    }
+
     /** Stores what [dump] read and says how it went; null when it left the card alone. */
     private suspend fun read(dump: suspend () -> CardDump?): ScanEvent? = try {
         val card = dump()
@@ -108,7 +128,7 @@ internal class DefaultCardRepository(
             card.apps.isEmpty() -> ScanEvent.Failed(CardReadError.NoApplications)
             else -> {
                 lastDumpStore.save(card)
-                readListener.onCardRead(card)
+                passOn(card)
                 ScanEvent.Completed(card)
             }
         }

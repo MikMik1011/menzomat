@@ -14,6 +14,7 @@ import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.history.data.local.DismissedCardEntity
 import st.misa.menzomat.history.data.local.HistoryDao
 import st.misa.menzomat.history.data.local.SavedCardEntity
+import st.misa.menzomat.history.data.local.ScanEntity
 import st.misa.menzomat.history.data.local.StudentEntity
 import st.misa.menzomat.history.data.local.toCardDump
 import st.misa.menzomat.history.data.local.toSavedCardEntity
@@ -65,14 +66,12 @@ internal class DefaultHistoryRepository(
 
     override suspend fun onCardRead(dump: CardDump) = write {
         val snapshot = snapshots.snapshotOf(dump) ?: return@write
-        record(snapshot, addCard = false)
+        dao.record(snapshot.toStudentEntity(), snapshot.toSavedCardEntity(), scanToAdd(snapshot), addCard = false)
     }
 
     override suspend fun save(dump: CardDump) = write {
         val snapshot = snapshots.snapshotOf(dump) ?: return@write
-        record(snapshot, addCard = true)
-        // Otherwise the notice would stay away once the card is deleted.
-        dao.undismiss(dump.uid)
+        dao.save(snapshot.toStudentEntity(), snapshot.toSavedCardEntity(), scanToAdd(snapshot), dump.uid)
     }
 
     override suspend fun dismissNotice(cardUid: String) = write { dao.dismiss(DismissedCardEntity(cardUid)) }
@@ -110,10 +109,8 @@ internal class DefaultHistoryRepository(
         dao.record(snapshot.toStudentEntity(), snapshot.toSavedCardEntity(), snapshot.toScanEntity(), addCard = false)
     }
 
-    private suspend fun record(snapshot: CardSnapshot, addCard: Boolean) {
-        val scan = if (isHistoryOn()) snapshot.toScanEntity() else null
-        dao.record(snapshot.toStudentEntity(), snapshot.toSavedCardEntity(), scan, addCard)
-    }
+    private suspend fun scanToAdd(snapshot: CardSnapshot): ScanEntity? =
+        if (isHistoryOn()) snapshot.toScanEntity() else null
 
     private suspend fun isHistoryOn(): Boolean = settings.settings.first().isHistoryOn
 

@@ -32,6 +32,7 @@ import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.profile.ProfileResolver
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.fake.FakeSettingsRepository
+import st.misa.menzomat.history.data.local.DismissedCardEntity
 import st.misa.menzomat.history.data.local.HistoryDao
 import st.misa.menzomat.history.data.local.HistoryDatabase
 import st.misa.menzomat.history.data.local.SavedCardEntity
@@ -41,9 +42,11 @@ import st.misa.menzomat.history.domain.model.StudentDetails
 import st.misa.menzomat.history.domain.model.StudentKey
 import st.misa.menzomat.history.domain.repository.CardStatus
 import java.lang.reflect.Proxy
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -202,6 +205,17 @@ class DefaultHistoryRepositoryTest {
         repository.deleteCard(card())
 
         assertEquals(CardStatus.NotSaved(anasKey, ana, false), repository.statusOf(card()).first())
+    }
+
+    @Test
+    fun `a card is not saved when its closed notice cannot be forgotten`() = runTest {
+        repository.dismissNotice("04AA")
+        database.useWriterConnection {
+            it.executeSQL("CREATE TRIGGER full_disk BEFORE DELETE ON dismissed_cards BEGIN SELECT RAISE(ABORT, 'The disk is full'); END")
+        }
+        repository.save(card())
+
+        assertEquals(CardStatus.NotSaved(anasKey, ana, true), repository.statusOf(card()).first())
     }
 
     @Test
@@ -480,6 +494,19 @@ class DefaultHistoryRepositoryTest {
         assertEquals(emptyList(), failing.students.first())
         assertEquals(emptyList(), failing.scans(1).first())
         assertEquals(CardStatus.NotSaved(anasKey, ana, false), failing.statusOf(card()).first())
+    }
+
+    @Test
+    fun `a cancelled write is not taken for a failed one`() = runTest {
+        val cancelled = repository(
+            object : HistoryDao by dao {
+                override suspend fun savedCard(studentId: Long): SavedCardEntity? = throw CancellationException("The app moved on")
+                override suspend fun dismiss(card: DismissedCardEntity) = throw CancellationException("The app moved on")
+            },
+        )
+
+        assertFailsWith<CancellationException> { cancelled.dismissNotice("04AA") }
+        assertFailsWith<CancellationException> { cancelled.cardOf(1) }
     }
 
     /** Fails in every function, those added later too. Like Room, a flow fails once it is collected. */

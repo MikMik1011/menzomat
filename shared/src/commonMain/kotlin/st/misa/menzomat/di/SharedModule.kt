@@ -58,7 +58,7 @@ val sharedModule = module {
     single { LastDumpStore(get()) }
     single { get<HistoryDatabase>().historyDao() }
     single<SettingsRepository> { DataStoreSettingsRepository(get()) }
-    single<CardRepository> { DefaultCardRepository(get(), get(), get(), get(IO), get()) }
+    single<CardRepository> { DefaultCardRepository(get(), get(), get(), get(IO), get(STORAGE_SCOPE), get()) }
 
     single { DefaultHistoryRepository(get(), get(), get()) } binds
         arrayOf(SavedCardRepository::class, HistoryRepository::class, CardReadListener::class)

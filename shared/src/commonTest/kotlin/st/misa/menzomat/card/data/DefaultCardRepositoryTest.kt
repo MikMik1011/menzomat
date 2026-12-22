@@ -2,13 +2,20 @@ package st.misa.menzomat.card.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -38,13 +45,19 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultCardRepositoryTest {
 
-    private class Harness(private val scope: TestScope, isListening: Boolean = true) {
+    private class Harness(
+        private val scope: TestScope,
+        isListening: Boolean = true,
+        storageDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(scope.testScheduler),
+    ) {
+        private val background = scope.backgroundScope.coroutineContext
         val reader = FakeNfcReader()
         val store = LastDumpStore(
             PreferenceDataStoreFactory.createWithPath(
@@ -61,6 +74,7 @@ class DefaultCardRepositoryTest {
             store,
             ProfileRegistry(listOf(StubProfile("ns", score = 100))),
             UnconfinedTestDispatcher(scope.testScheduler),
+            CoroutineScope(background + SupervisorJob(background.job) + storageDispatcher),
             { onCardRead(it) },
         )
         val events = mutableListOf<ScanEvent>()
@@ -82,10 +96,12 @@ class DefaultCardRepositoryTest {
             awaitEvents(expected)
         }
 
-        suspend fun awaitEvents(expected: Int) {
+        suspend fun awaitEvents(expected: Int) = awaitUntil { events.size >= expected }
+
+        suspend fun awaitUntil(condition: () -> Boolean) {
             withContext(Dispatchers.Default) {
                 withTimeout(5.seconds) {
-                    while (events.size < expected) {
+                    while (!condition()) {
                         scope.testScheduler.advanceUntilIdle()
                         delay(10)
                     }
@@ -111,6 +127,7 @@ class DefaultCardRepositoryTest {
         val h = Harness(this)
         h.tap(FakeTag.withCard(canteenCard()))
 
+        h.awaitUntil { h.passedOn.isNotEmpty() }
         val dump = assertIs<ScanEvent.Completed>(h.events[1]).dump
         assertEquals(listOf<Pair<CardDump, CardDump?>>(dump to dump), h.passedOn)
     }
@@ -120,6 +137,7 @@ class DefaultCardRepositoryTest {
         val h = Harness(this)
         h.repository.readTapped(FakeTag.withCard(canteenCard())) {}
 
+        h.awaitUntil { h.passedOn.isNotEmpty() }
         val dump = assertNotNull(h.repository.lastDump.first())
         assertEquals(listOf<Pair<CardDump, CardDump?>>(dump to dump), h.passedOn)
     }
@@ -134,15 +152,70 @@ class DefaultCardRepositoryTest {
     }
 
     @Test
-    fun `a card is there to show while passing it on takes long`() = runTest {
+    fun `a listener that never returns holds up neither this read nor the next`() = runTest {
         val h = Harness(this)
-        h.onCardRead = { awaitCancellation() }
-        h.reader.tagFlow.emit(FakeTag.withCard(canteenCard()))
+        // Like a call into a blocked database, which cannot be cancelled either.
+        h.onCardRead = { withContext(NonCancellable) { awaitCancellation() } }
 
-        val shown = withContext(Dispatchers.Default) {
-            withTimeout(5.seconds) { h.repository.lastDump.filterNotNull().first() }
+        h.tap(canteenTag("04AA"))
+        assertIs<ScanEvent.Completed>(h.events.last())
+        h.tap(canteenTag("04BB"))
+        assertIs<ScanEvent.Completed>(h.events.last())
+        assertEquals("04BB", h.repository.lastDump.first()?.uid)
+    }
+
+    @Test
+    fun `a newer card does not cancel passing on the one before`() = runTest {
+        val h = Harness(this)
+        val isSlow = CompletableDeferred<Unit>()
+        val started = mutableListOf<String>()
+        val finished = mutableListOf<String>()
+        h.onCardRead = {
+            started += it.uid
+            isSlow.await()
+            finished += it.uid
         }
-        assertEquals("04AABBCC", shown.uid)
+
+        h.reader.tagFlow.emit(canteenTag("04AA"))
+        h.awaitUntil { "04AA" in started }
+        h.reader.tagFlow.emit(canteenTag("04BB"))
+        h.awaitUntil { "04BB" in started }
+        isSlow.complete(Unit)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(setOf("04AA", "04BB"), finished.toSet())
+    }
+
+    @Test
+    fun `cards are passed on in the order they were read`() = runTest {
+        val storage = NewestFirstDispatcher()
+        val h = Harness(this, storageDispatcher = storage)
+        val writes = Mutex(locked = true)
+        val written = mutableListOf<String>()
+        h.onCardRead = { card -> writes.withLock { written += card.uid } }
+
+        h.tap(canteenTag("04AA"))
+        h.tap(canteenTag("04BB"))
+        writes.unlock()
+        storage.runAll()
+
+        assertEquals(listOf("04AA", "04BB"), written)
+    }
+
+    @Test
+    fun `a listener that throws harms neither this read nor the next`() = runTest {
+        val h = Harness(this)
+        val told = mutableListOf<String>()
+        h.onCardRead = {
+            told += it.uid
+            error("The disk is full")
+        }
+
+        for (uid in listOf("04AA", "04BB")) {
+            h.tap(canteenTag(uid))
+            assertIs<ScanEvent.Completed>(h.events.last())
+        }
+        assertEquals(listOf("04AA", "04BB"), told)
     }
 
     @Test
@@ -352,5 +425,21 @@ class DefaultCardRepositoryTest {
         assertEquals(3, h.events.size)
         assertEquals(listOf<ScanEvent>(ScanEvent.Started, ScanEvent.Started), h.events.take(2))
         assertIs<ScanEvent.Completed>(h.events.last())
+    }
+
+    private fun canteenTag(uid: String): FakeTag {
+        val card = canteenCard()
+        return FakeTag(uid) { run -> run(card) }
+    }
+
+    /** Runs what was dispatched in the worst order, which a pool of threads may do too. */
+    private class NewestFirstDispatcher : CoroutineDispatcher() {
+        private val waiting = ArrayDeque<Runnable>()
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) = waiting.addLast(block)
+
+        fun runAll() {
+            while (waiting.isNotEmpty()) waiting.removeLast().run()
+        }
     }
 }
