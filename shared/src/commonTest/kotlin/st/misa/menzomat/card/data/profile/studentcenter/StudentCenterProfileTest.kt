@@ -56,7 +56,7 @@ class StudentCenterProfileTest {
         assertEquals(MealBalance(0, 0, 2), card.lastTransaction?.mealsEaten)
 
         assertEquals(ExtraValue.Date(LocalDate(2025, 12, 22)), card.extras.single { it.key == "medical-check" }.value)
-        assertEquals(ExtraValue.Text("991"), card.extras.single { it.key == "transaction-counter" }.value)
+        assertEquals(991, card.transactionCounter)
         assertEquals(emptyList(), card.warnings)
     }
 
@@ -240,7 +240,7 @@ class StudentCenterProfileTest {
     @Test
     fun `an unreadable transaction counter is left out without a warning`() {
         val card = decode(cardWithUnreadableCounter)
-        assertTrue(card.extras.none { it.key == "transaction-counter" })
+        assertNull(card.transactionCounter)
         assertEquals(emptyList(), card.warnings)
     }
 

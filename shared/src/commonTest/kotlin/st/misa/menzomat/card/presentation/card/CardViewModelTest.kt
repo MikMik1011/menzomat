@@ -74,6 +74,7 @@ class CardViewModelTest {
             cardNumber = "decoded-by-$id",
             institution = Institution(displayName, faculty),
         )
+        override fun withoutNationalId(dump: CardDump) = dump
     }
 
     private val repository = FakeRepository()

@@ -2,12 +2,14 @@ package st.misa.menzomat.card.presentation.card.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.card.domain.model.Transaction
 import st.misa.menzomat.shared.resources.Res
+import st.misa.menzomat.shared.resources.extra_transaction_counter
 import st.misa.menzomat.shared.resources.last_transaction_label
 import st.misa.menzomat.shared.resources.meal_times
 import st.misa.menzomat.shared.resources.meals_breakfast
@@ -20,11 +22,13 @@ import st.misa.menzomat.ui.platform.LocalPlatformServices
 
 @Composable
 internal fun AccountSection(card: StudentCard) {
-    val menzaXp = card.extras.firstOrNull { it.key == MENZA_XP_KEY }
+    val counter = card.transactionCounter
     val lastTransaction = card.lastTransaction
-    if (menzaXp == null && lastTransaction == null) return
+    if (counter == null && lastTransaction == null) return
     InfoCard {
-        if (menzaXp != null) ExtraRow(menzaXp)
+        if (counter != null) {
+            InfoRow(stringResource(Res.string.extra_transaction_counter), counter.toString(), icon = Icons.Rounded.EmojiEvents)
+        }
         if (lastTransaction != null) LastTransactionRow(lastTransaction)
     }
 }

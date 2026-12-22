@@ -29,4 +29,7 @@ interface CardProfile {
 
     /** Tolerant: never throws on unexpected bytes. A bad field becomes null plus a warning. */
     fun decode(dump: CardDump): StudentCard
+
+    /** [dump] with the holder's national id blanked; everything [decode] reads stays as it was. */
+    fun withoutNationalId(dump: CardDump): CardDump
 }

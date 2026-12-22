@@ -92,4 +92,5 @@ class StubProfile(
     override val applicationIds = setOf(canteenAid)
     override fun score(dump: CardDump) = score
     override fun decode(dump: CardDump) = card
+    override fun withoutNationalId(dump: CardDump) = dump
 }
