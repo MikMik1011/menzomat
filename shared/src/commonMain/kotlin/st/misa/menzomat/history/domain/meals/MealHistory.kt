@@ -54,8 +54,7 @@ fun mealHistory(scans: List<SavedScan>, carriesOver: Boolean, zone: TimeZone = C
     // A scan whose last transaction cannot be read is left out, so the ones around it are compared with each other.
     val readable = scans.filter { it.numbers.lastTransactionDate != null && it.numbers.lastTransactionMeals != null }
     val latestOfCard = mutableMapOf<String, SavedScan>()
-    var lastSeen: LocalDate? = null
-    for (scan in readable) {
+    for ((index, scan) in readable.withIndex()) {
         val before = latestOfCard.put(scan.numbers.cardUid, scan)
         if (before != null) {
             val meals = newMeals(before.numbers, scan.numbers, carriesOver) ?: continue
@@ -63,11 +62,14 @@ fun mealHistory(scans: List<SavedScan>, carriesOver: Boolean, zone: TimeZone = C
             dated.records.forEach(::count)
             possible += dated.possible
         } else {
-            if (lastSeen != null) leaveOpen(lastSeen, scan.dayOf(scan.firstSeen))
-            val record = mealsAtFirstScan(scan, previousCardLastSeen = lastSeen)
+            // An old card seen again since then had not changed, so its first scan with these numbers has all its meals.
+            val previousCardLastSeen = readable.take(index).maxOfOrNull {
+                it.dayOf(if (it.lastSeen > scan.firstSeen) it.firstSeen else it.lastSeen)
+            }
+            if (previousCardLastSeen != null) leaveOpen(previousCardLastSeen, scan.dayOf(scan.firstSeen))
+            val record = mealsAtFirstScan(scan, previousCardLastSeen)
             if (record != null) count(record) else possible += scan.mealsNotCounted()
         }
-        lastSeen = maxOf(scan.dayOf(scan.lastSeen), lastSeen ?: scan.dayOf(scan.lastSeen))
     }
 
     val lastDay = scans.maxOf { it.dayOf(it.lastSeen) }
@@ -77,7 +79,7 @@ fun mealHistory(scans: List<SavedScan>, carriesOver: Boolean, zone: TimeZone = C
         records = counted.map { (days, meals) -> MealRecord(days, meals) }.sortedBy { it.days.endInclusive },
         possible = possible,
         firstDay = listOfNotNull(
-            scans.minOf { it.firstSeen }.toLocalDateTime(zone).date,
+            scans.first().let { it.dayOf(it.firstSeen) },
             readable.firstOrNull()?.numbers?.lastTransactionDate,
         ).min(),
         lastDay = lastDay,
