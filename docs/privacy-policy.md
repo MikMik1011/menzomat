@@ -6,7 +6,7 @@
 
 ## English
 
-Last updated: 21 December 2026
+Last updated: 22 December 2026
 
 Menzomat is a free, open-source Android app that reads a student canteen card over NFC and shows what is stored on it. It is not affiliated with the student centers, the Universities of Novi Sad and Belgrade or ISIC.
 
@@ -29,7 +29,7 @@ When you hold your card against the phone, the app reads the data stored on the 
 
 ### What leaves your phone
 
-Nothing, unless you act. NFC is the only permission the app itself uses. The library behind the home screen widgets adds a few standard ones for background work: keeping the phone awake, seeing whether there is a network connection, starting after a restart and running a foreground service. None of them gives internet access. The app has no internet permission, so it cannot send data anywhere by itself. It contains no advertising, analytics, crash-reporting or tracking code, and no third-party service receives data from it.
+Nothing, unless you act. NFC is the only Android permission the app asks for. The app has no internet permission, so it cannot send data anywhere by itself. It contains no advertising, analytics, crash-reporting or tracking code, and no third-party service receives data from it.
 
 These are the only ways data can leave, and each one starts with you:
 
@@ -68,7 +68,7 @@ Miša Stefanović, contact@misa.st
 
 ## Srpski
 
-Poslednja izmena: 21. decembar 2026.
+Poslednja izmena: 22. decembar 2026.
 
 Menzomat je besplatna Android aplikacija otvorenog koda koja preko NFC-a čita studentsku menza karticu i prikazuje šta je na njoj zapisano. Nije povezana sa studentskim centrima, univerzitetima u Novom Sadu i Beogradu niti sa ISIC-om.
 
@@ -91,7 +91,7 @@ Kada karticu prislonite uz telefon, aplikacija čita podatke zapisane na kartici
 
 ### Šta napušta telefon
 
-Ništa, osim ako vi to ne pokrenete. NFC je jedina dozvola koju sama aplikacija koristi. Biblioteka za vidžete na početnom ekranu dodaje još nekoliko standardnih dozvola za rad u pozadini: da telefon ostane budan, da se vidi da li postoji mrežna veza, pokretanje posle ponovnog uključivanja telefona i rad servisa u prvom planu. Nijedna od njih ne daje pristup internetu. Aplikacija nema dozvolu za internet, pa sama ne može nigde da šalje podatke. Ne sadrži reklame, analitiku, izveštavanje o padovima ni kod za praćenje, i nijedna spoljna usluga od nje ne prima podatke.
+Ništa, osim ako vi to ne pokrenete. NFC je jedina Android dozvola koju aplikacija traži. Aplikacija nema dozvolu za internet, pa sama ne može nigde da šalje podatke. Ne sadrži reklame, analitiku, izveštavanje o padovima ni kod za praćenje, i nijedna spoljna usluga od nje ne prima podatke.
 
 Ovo su jedini načini da podaci napuste telefon, i svaki počinje od vas:
 
