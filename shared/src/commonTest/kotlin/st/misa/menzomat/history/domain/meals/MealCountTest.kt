@@ -194,6 +194,33 @@ class MealCountTest {
         )
     }
 
+    @Test
+    fun `three top-ups can also be two meals`() {
+        assertMeals(
+            result(shown = m(0, 1, 0), isComplete = false),
+            before = numbers(21, m(0, 1, 0)),
+            after = numbers(22, m(0, 1, 0), counter = 109, left = null),
+        )
+    }
+
+    @Test
+    fun `left to buy that went up is not used`() {
+        assertMeals(
+            result(shown = m(0, 1, 0), isComplete = false),
+            before = numbers(21, m(0, 1, 0)),
+            after = numbers(22, m(0, 1, 0), counter = 106, balance = m(9, 19, 14), left = m(6, 5, 5)),
+        )
+    }
+
+    @Test
+    fun `balances that miss a meal shown are not used`() {
+        assertMeals(
+            result(shown = m(0, 1, 0), isComplete = false),
+            before = numbers(21, m(0, 1, 0)),
+            after = numbers(22, m(0, 1, 0), counter = 106, balance = m(10, 20, 13)),
+        )
+    }
+
     /** From a scan on 30 December to one that shows a lunch on the 2nd of [month]. */
     private fun mealsUpTo(
         month: YearMonth,
