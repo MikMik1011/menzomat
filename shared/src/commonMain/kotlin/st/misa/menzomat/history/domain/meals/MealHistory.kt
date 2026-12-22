@@ -1,0 +1,92 @@
+package st.misa.menzomat.history.domain.meals
+
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import st.misa.menzomat.card.domain.model.Meal
+import st.misa.menzomat.card.domain.model.MealBalance
+import st.misa.menzomat.card.domain.model.get
+import st.misa.menzomat.history.domain.model.SavedScan
+import kotlin.time.Instant
+
+data class MealHistory(
+    /** In the order of their last days. */
+    val records: List<MealRecord>,
+    /** Everything that may have been eaten without the app knowing the day. */
+    val possible: List<PossibleMeal>,
+    /** The first scan, or the last transaction it shows if that is older. */
+    val firstDay: LocalDate,
+    /** The latest scan. */
+    val lastDay: LocalDate,
+)
+
+/** The history of one student, from their [scans] in the order they were saved. Null without scans. */
+fun mealHistory(scans: List<SavedScan>, carriesOver: Boolean, zone: TimeZone = CARD_TIME_ZONE): MealHistory? {
+    if (scans.isEmpty()) return null
+
+    /** The day of [instant], or of the last transaction if the phone's clock was behind it. */
+    fun SavedScan.dayOf(instant: Instant): LocalDate {
+        val day = instant.toLocalDateTime(zone).date
+        return maxOf(day, numbers.lastTransactionDate ?: day)
+    }
+
+    val counted = mutableMapOf<LocalDateRange, MealBalance>()
+    val possible = mutableListOf<PossibleMeal>()
+
+    fun countedOn(day: LocalDate): MealBalance = counted[day..day] ?: MealBalance.NONE
+
+    fun count(record: MealRecord) {
+        counted[record.days] = (counted[record.days] ?: MealBalance.NONE) + record.meals
+    }
+
+    /** No scan tells what was eaten from the last meal known on [from] until [to]. */
+    fun leaveOpen(from: LocalDate, to: LocalDate) {
+        val lastMeal = Meal.entries.lastOrNull { countedOn(from)[it] > 0 }
+        for (meal in Meal.entries) {
+            val start = if (lastMeal != null && meal < lastMeal) from.plus(1, DateTimeUnit.DAY) else from
+            if (start <= to) possible += PossibleMeal(meal, start..to)
+        }
+    }
+
+    // A scan whose last transaction cannot be read is left out, so the ones around it are compared with each other.
+    val readable = scans.filter { it.numbers.lastTransactionDate != null && it.numbers.lastTransactionMeals != null }
+    val latestOfCard = mutableMapOf<String, SavedScan>()
+    var lastSeen: LocalDate? = null
+    for (scan in readable) {
+        val before = latestOfCard.put(scan.numbers.cardUid, scan)
+        if (before != null) {
+            val meals = newMeals(before.numbers, scan.numbers, carriesOver) ?: continue
+            val dated = dateMeals(meals, before, scan, countedOn(before.dayOf(before.lastSeen)), zone)
+            dated.records.forEach(::count)
+            possible += dated.possible
+        } else {
+            if (lastSeen != null) leaveOpen(lastSeen, scan.dayOf(scan.firstSeen))
+            val record = mealsAtFirstScan(scan, previousCardLastSeen = lastSeen)
+            if (record != null) count(record) else possible += scan.mealsNotCounted()
+        }
+        lastSeen = maxOf(scan.dayOf(scan.lastSeen), lastSeen ?: scan.dayOf(scan.lastSeen))
+    }
+
+    val lastDay = scans.maxOf { it.dayOf(it.lastSeen) }
+    readable.lastOrNull()?.let { leaveOpen(it.dayOf(it.lastSeen), lastDay) }
+
+    return MealHistory(
+        records = counted.map { (days, meals) -> MealRecord(days, meals) }.sortedBy { it.days.endInclusive },
+        possible = possible,
+        firstDay = listOfNotNull(
+            scans.minOf { it.firstSeen }.toLocalDateTime(zone).date,
+            readable.firstOrNull()?.numbers?.lastTransactionDate,
+        ).min(),
+        lastDay = lastDay,
+    )
+}
+
+/** Meals a first scan shows without counting them: known to be eaten that day, so they must not look skipped. */
+private fun SavedScan.mealsNotCounted(): List<PossibleMeal> {
+    val date = numbers.lastTransactionDate ?: return emptyList()
+    val meals = numbers.lastTransactionMeals ?: return emptyList()
+    return Meal.entries.filter { meals[it] > 0 }.map { PossibleMeal(it, date..date) }
+}
