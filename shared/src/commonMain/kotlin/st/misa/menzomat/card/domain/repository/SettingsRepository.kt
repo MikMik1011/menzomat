@@ -13,5 +13,7 @@ interface SettingsRepository {
 
     /** The reminder to scan after every meal is due exactly when history is turned on. */
     suspend fun setHistoryOn(isOn: Boolean)
+
+    /** When this cannot be stored, the reminder stays due. */
     suspend fun dismissHistoryReminder()
 }

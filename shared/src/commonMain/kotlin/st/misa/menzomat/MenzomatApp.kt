@@ -81,8 +81,15 @@ fun MenzomatApp(
         ) {
             key(cardTaps) { MenzomatNavHost() }
             // Over everything, since history is turned on in Settings and on the History tab.
-            if (settings.isHistoryReminderDue) {
-                ScanEveryMealDialog(onDismiss = { scope.launch { settingsRepository.dismissHistoryReminder() } })
+            // Closed at once, also when that cannot be stored, or nothing else in the app could be used.
+            var isReminderClosed by remember(settings.isHistoryReminderDue) { mutableStateOf(false) }
+            if (settings.isHistoryReminderDue && !isReminderClosed) {
+                ScanEveryMealDialog(
+                    onDismiss = {
+                        isReminderClosed = true
+                        scope.launch { settingsRepository.dismissHistoryReminder() }
+                    },
+                )
             }
         }
     }

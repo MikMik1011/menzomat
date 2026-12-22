@@ -52,7 +52,11 @@ internal class DataStoreSettingsRepository(
     }
 
     override suspend fun dismissHistoryReminder() {
-        store.edit { it[HISTORY_REMINDER_DUE] = false }
+        try {
+            store.edit { it[HISTORY_REMINDER_DUE] = false }
+        } catch (_: IOException) {
+            // A full phone: the reminder is shown again at the next start, which must not end in a crash each time.
+        }
     }
 
     private companion object {

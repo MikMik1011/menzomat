@@ -1,7 +1,9 @@
 package st.misa.menzomat.card.data
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -9,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
+import okio.IOException
 import st.misa.menzomat.card.data.local.LastDumpStore
 import st.misa.menzomat.card.data.preferences.DataStoreSettingsRepository
 import st.misa.menzomat.card.data.preferences.decodeSelection
@@ -49,6 +52,11 @@ class StoresTest {
             scope = backgroundScope,
             produceFile = { path },
         )
+
+    private class FullStorage(store: DataStore<Preferences>) : DataStore<Preferences> by store {
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+            throw IOException("No space left on device")
+    }
 
     @Test
     fun `a stored dump survives a round trip`() = runTest {
@@ -144,6 +152,17 @@ class StoresTest {
         assertEquals(AppSettings(isHistoryOn = true), repo.settings.first())
 
         repo.setHistoryOn(true)
+        assertTrue(repo.settings.first().isHistoryReminderDue)
+    }
+
+    @Test
+    fun `with full storage dismissing the history reminder leaves it due`() = runTest {
+        val prefs = preferences()
+        DataStoreSettingsRepository(prefs).setHistoryOn(true)
+        val repo = DataStoreSettingsRepository(FullStorage(prefs))
+
+        repo.dismissHistoryReminder()
+
         assertTrue(repo.settings.first().isHistoryReminderDue)
     }
 
