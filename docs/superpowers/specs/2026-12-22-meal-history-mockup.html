@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menzomat meal history: clickable mockup</title>
+<style>
+:root{--page:#E9EDED;--surface:#fff;--low:#F1FAFA;--high:#E3F5F5;--sel:#C2E9E9;--hero:#40B8B8;--onhero:#0E1415;
+--primary:#237878;--onprimary:#fff;--ink:#161D1E;--ink2:#3F4949;--later:#6F7979;--line:#D5DFDF;--outline:#6F7979;
+--error:#B3261E;--onerror:#fff;--errbg:#F9DEDC;--b:#B08400;--l:#009090;--d:#B8433C;--no:#CBD6D6;--warn:#FBF6D8;--shadow:0 2px 14px #0003}
+[data-theme=dark]{--page:#050808;--surface:#0E1415;--low:#161D1E;--high:#252B2C;--sel:#2F5050;--hero:#006666;--onhero:#E3F5F5;
+--primary:#40B8B8;--onprimary:#0E1415;--ink:#DEE4E4;--ink2:#BEC8C8;--later:#899392;--line:#2F3637;--outline:#899392;
+--error:#F2B8B5;--onerror:#601410;--errbg:#5A1B18;--b:#C2951A;--l:#1FA3A3;--d:#D9675F;--no:#3F4949;--warn:#333118;--shadow:0 0 0 1px #2F3637}
+[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 Roboto,"Google Sans",system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+svg{fill:currentColor;display:block;flex:none}
+main{max-width:1240px;margin:auto;padding:28px 20px 80px}
+h1{font-size:26px;line-height:1.2;margin:0}h2{font-size:20px;margin:56px 0 4px}h3{font-size:16px;margin:0}
+.sub{color:var(--ink2);max-width:72ch;margin:4px 0 20px}
+.head{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.row{display:flex;flex-wrap:wrap;gap:36px 32px}
+figure{margin:0;width:360px;max-width:100%}figcaption{min-height:62px;margin-bottom:8px}figcaption span{display:block;color:var(--ink2)}
+.ctl{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:var(--sel);font-weight:500}
+.ctl.main{background:var(--primary);color:var(--onprimary)}.ctl:disabled{opacity:.4;cursor:default}
+/* simulator */
+.sim{flex:1 1 380px;min-width:0;display:flex;flex-wrap:wrap;gap:22px 40px;align-items:flex-start}.sim>div{flex:1 1 330px;min-width:0;display:flex;flex-direction:column;gap:22px}
+.sim h3{margin-bottom:8px}.sim .ctls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sim input{font:inherit;color:inherit;width:100%;min-width:0;height:40px;padding:0 8px;border:1px solid var(--outline);border-radius:8px;background:var(--surface)}.sim .ctls input{width:160px;height:44px}
+.sim input:focus-visible{outline:2px solid var(--primary);outline-offset:1px}.sim input[aria-invalid]{border-color:var(--error);outline-color:var(--error)}
+.sim input[type=number]{text-align:center;padding:0 4px}.sim .hex{font-family:ui-monospace,"Roboto Mono",monospace;margin-bottom:8px}
+.tbl{display:grid;grid-template-columns:84px repeat(3,minmax(0,1fr));gap:6px 8px;align-items:center;margin-bottom:10px}.tbl.buy{grid-template-columns:84px repeat(3,minmax(0,1fr)) auto}.tbl .all{grid-column:2/-1}
+.tbl i{font-style:normal;font-size:12px;color:var(--ink2);text-align:center}.tbl b{font-weight:400}.tbl label{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--ink2);white-space:nowrap}.tbl label input{color:var(--ink);font-size:14px}
+.sim ol{list-style:none;margin:0;padding:0;max-height:132px;overflow-y:auto;color:var(--ink2)}.sim ol b{color:var(--ink);font-weight:500}.sim p{margin:8px 0 0;color:var(--ink2)}
+.try{margin:20px 0 0;padding-left:20px;color:var(--ink2);max-width:80ch}.try li{margin-bottom:6px}
+/* phone */
+.phone{position:relative;height:740px;border-radius:32px;overflow:hidden;background:var(--surface);box-shadow:var(--shadow);display:flex;flex-direction:column}
+.top{display:flex;align-items:center;min-height:64px;padding:0 4px 0 24px;font-size:22px}.top span{flex:1}
+.top.back{padding-left:8px}
+.ib{width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--ink2)}
+.ib:disabled{opacity:.3;cursor:default}
+.body{position:relative;flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px;scrollbar-width:none}
+.body>*{flex:none}
+.nav{display:flex;background:var(--high);padding:10px 0 12px}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--ink2)}
+.nav i{width:60px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.nav .on{color:var(--ink);font-weight:600}.nav .on i{background:var(--sel)}
+.panel{background:var(--low);border-radius:12px;padding:16px}
+.name{padding:0 8px;display:block;width:100%;text-align:left;font-size:16px;line-height:24px;font-weight:500}.name b{display:flex;align-items:center;gap:4px;font-size:28px;line-height:36px;font-weight:400}.name span{display:block}
+.hero{background:var(--hero);color:var(--onhero);border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.hero header{display:flex;justify-content:space-between;align-items:center;font-size:16px;line-height:24px;font-weight:500}
+.hero.idle{padding:32px;align-items:center;text-align:center;font-size:24px;line-height:32px}
+.pill{background:#FFE66D;color:#0E1415;border-radius:14px;padding:4px 12px 4px 8px;font-size:14px;line-height:20px;display:flex;align-items:center;gap:4px}
+.counts,.more{display:flex;text-align:center;position:relative}.counts div,.more span{flex:1}.counts div{font-size:14px;line-height:20px;font-weight:500}.counts b{display:block;font-size:57px;font-weight:400;line-height:64px}
+.counts.old{color:color-mix(in srgb,var(--onhero) 60%,var(--hero))}
+.more{font-size:16px;line-height:24px;font-weight:500}.more svg{position:absolute;left:0;top:2px}
+.rows{background:var(--low);border-radius:12px;padding:8px 0}
+.irow{display:flex;align-items:center;gap:12px;min-height:72px;padding:8px 16px;width:100%}.irow.three{min-height:88px}.irow.one{min-height:56px}
+.irow>div:nth-child(2){flex:1;font-size:16px;line-height:24px;letter-spacing:.3px}.irow small{display:block;font-size:11px;line-height:16px;font-weight:500;letter-spacing:.5px;color:var(--ink2)}.irow em{display:block;font-style:normal;font-size:14px;line-height:20px;color:var(--ink2)}
+.raw{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;color:var(--primary);font-size:16px;line-height:24px;font-weight:500}.raw svg{color:var(--ink)}
+.badge{width:36px;height:36px;border-radius:50%;background:var(--primary);color:var(--onprimary);display:flex;align-items:center;justify-content:center;flex:none}
+.badge.soft{background:var(--sel);color:var(--ink)}.badge.big{width:64px;height:64px}.badge.huge{width:88px;height:88px}.badge.err{background:var(--errbg);color:var(--error)}
+.notice{display:flex;align-items:center;gap:12px;background:var(--high);border-radius:16px;padding:12px;font-size:16px}
+.notice.warn{background:var(--warn)}.notice.warn .badge{background:#FFE66D;color:#0E1415}
+.notice p{flex:1;margin:0;line-height:1.25}.notice .act{min-height:40px;padding:0 8px;font-weight:600;font-size:14px}.notice .x{width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+.dim{position:absolute;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:24px;z-index:3}
+.dialog{background:var(--high);border-radius:28px;padding:28px 24px 24px;text-align:center;width:312px}
+.dialog .badge{margin:0 auto}.dialog h4{font-size:22px;font-weight:400;line-height:1.25;margin:16px 0 12px}.dialog p{margin:0 0 10px;color:var(--ink2)}
+.dialog .one{display:flex;margin-top:18px}.dialog .one button{flex:1}
+.two{display:flex;gap:8px;margin-top:22px}.two button{flex:1;min-height:48px;border-radius:24px;text-align:center;font-weight:500;padding:0 8px}
+.out{border:1px solid var(--outline);color:var(--primary)}.fill{background:var(--primary);color:var(--onprimary)}.fill.err{background:var(--error);color:var(--onerror)}
+.center{flex:1!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:20px;text-align:center}.center p{margin:-6px 0 0;padding:0 24px;font-size:14px;color:var(--ink2)}
+.btn{min-height:48px;padding:0 28px;border-radius:24px;font-size:15px;font-weight:500}
+/* history */
+.student{display:flex;align-items:center;gap:12px;width:100%;background:var(--low);border-radius:12px;padding:12px 16px}
+.student div{flex:1}.student b{display:block;font-size:16px;font-weight:500}.student small{color:var(--ink2);font-size:13px}
+.seg{display:flex;gap:3px}.seg button{flex:1;min-height:44px;background:var(--high);border-radius:8px;font-weight:500;text-align:center}
+.seg button:first-child{border-radius:22px 8px 8px 22px}.seg button:last-child{border-radius:8px 22px 22px 8px}.seg button.on{background:var(--primary);color:var(--onprimary);border-radius:22px}
+.period{display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:500;margin:-12px 0}
+.big{font-size:36px;line-height:1.1;font-weight:500}.big small{font-size:16px;font-weight:400;color:var(--ink2)}
+.legend{display:flex;gap:8px 16px;margin:8px 0 16px;font-size:13px;flex-wrap:wrap}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);row-gap:4px;margin-bottom:-4px;text-align:center}
+.cal .h{font-size:11px;color:var(--ink2)}
+/* a week is as tall as its tallest stack of dots */
+.cal .day{padding-bottom:4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.cal .day u{text-decoration:none;min-width:26px;height:26px;line-height:26px;border-radius:13px}
+.cal .today u{background:var(--primary);color:var(--onprimary)}.cal .later{color:var(--later)}
+.gap{background:var(--sel);box-shadow:1px 0 var(--sel)}.gs{border-radius:16px 0 0 16px}.ge{border-radius:0 16px 16px 0;box-shadow:none}.gs.ge{border-radius:16px}
+.m{display:flex;gap:3px;padding-top:2px}.m span{width:7px;display:flex;flex-direction:column;gap:1px}.m i{width:7px;height:7px;border-radius:50%}
+.key{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px}.key i{width:22px;height:12px;border-radius:6px;background:var(--sel)}.key b{margin-left:auto}
+.info{margin-top:8px;display:flex;align-items:center;gap:10px}.info b{display:block;font-weight:500}.info span{color:var(--ink2);font-size:13px;white-space:nowrap}
+:not(.info)+.info{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.info i{width:22px;height:12px;border-radius:6px;background:var(--sel)}
+
+.yr{display:grid;grid-template-columns:62px repeat(12,minmax(0,1fr));gap:8px 2px;align-items:center;margin-top:16px}
+.yr .n{font-size:13px;line-height:1.2}.yr .n b{display:block;font-size:20px;font-weight:500}
+.yr .c{height:34px;border-radius:5px;font-size:10px;text-align:center}.yr .c.sum{font-size:12px;font-weight:600;height:26px}.yr .rule{grid-column:1/-1;border-top:1px solid var(--line)}.yr .ax{font-size:10px;color:var(--ink2);text-align:center}
+
+.none{text-align:center;padding:26px 0;color:var(--ink2);font-size:16px}
+/* student menu, settings */
+.drop{position:relative}.veil{position:absolute;inset:0;z-index:2}
+.menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:3;background:var(--high);border-radius:16px;padding:6px;box-shadow:0 4px 16px #0004}
+.menu .pickrow{border-radius:12px}
+.pickrow{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:8px 12px;border-radius:16px}.pickrow.on{background:var(--sel)}
+.pickrow b{display:block;font-weight:500;font-size:16px}.pickrow small{color:var(--ink2)}.pickrow.del{color:var(--error);margin-top:8px;border-top:1px solid var(--line);border-radius:0}
+.settings{position:absolute;inset:0;background:var(--surface);z-index:2;display:flex;flex-direction:column}
+.sec{color:var(--primary);font-weight:500;padding:10px 16px 0}
+.sw{width:52px;height:32px;border-radius:16px;border:2px solid var(--outline);padding:6px;display:block}.sw:before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:var(--outline)}
+.sw.on{background:var(--primary);border-color:var(--primary);padding:2px}.sw.on:before{width:24px;height:24px;margin-left:20px;background:var(--onprimary)}
+/* wide, cells */
+.phone.wide{flex-direction:row;height:560px;border-radius:24px}.phone.wide .col{flex:1;min-width:0;display:flex;flex-direction:column}
+.phone.wide .nav{flex-direction:column;justify-content:flex-start;gap:16px;width:84px;padding:20px 0;order:-1}.phone.wide .nav button{flex:none}
+.phone.wide .top{padding-left:32px}.phone.wide .body{align-items:center}.phone.wide .body>*{width:100%;max-width:560px}.phone.wide .body.cardpage{padding:16px 24px}.phone.wide .body.cardpage>*{max-width:840px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pair>:only-child{grid-column:1/-1}
+.col{display:contents}
+.zoom{display:flex;flex-wrap:wrap;gap:20px 16px}.zoom>div{width:118px;font-size:13px;color:var(--ink2)}
+.zoom .cell{height:128px;border-radius:16px;background:var(--low);margin-bottom:8px;overflow:hidden}
+.zoom .cell>div{transform:scale(2.4);transform-origin:top center;padding-top:3px;display:flex;flex-direction:column;align-items:center;color:var(--ink);font-size:14px}
+@media(max-width:420px){main{padding:20px 10px 60px}}
+</style>
+</head>
+<body>
+<main>
+<div class="head"><h1>Menzomat saved cards and meal history</h1><button class="ctl" id="theme">Dark mode</button></div>
+<p class="sub">Every phone on this page is live: tap the tabs, months, buttons and switches. All names and data are made up. The simulator starts on today's date. Below it, it is always 22 December 2026.</p>
+
+<h2>Simulator</h2>
+<p class="sub">Eating and buying write the card's files, as a canteen terminal does. A scan reads them, as the app does, and nothing shows on the phone before that.</p>
+<div class="row"><figure><div id="demo"></div></figure>
+<div class="sim" id="sim">
+ <div>
+  <section><h3>Date</h3><div class="ctls"><input type="date" id="today" aria-label="Date"><button class="ctl" data-use="day">Next day</button></div></section>
+  <section><h3>Eat</h3><div class="ctls"><button class="ctl" data-use="0">Breakfast</button><button class="ctl" data-use="1">Lunch</button><button class="ctl" data-use="2">Dinner</button></div></section>
+  <section><h3>Buy</h3><div class="tbl buy" id="buy"></div><button class="ctl" data-use="cash">Top up money only</button></section>
+  <section><h3>Scan</h3><div class="ctls"><button class="ctl main" data-scan="petar">My card</button><button class="ctl main" data-scan="ana">A friend's card</button></div></section>
+  <section><h3>What happened</h3><ol id="steps" aria-live="polite" tabindex="0"></ol></section>
+  <section><h3>Reset</h3><div class="ctls"><button class="ctl main" id="reset">Reset</button><button class="ctl" id="save">Save this state</button></div><p id="kept"></p></section>
+  <section><h3>Start over on this date</h3><div class="ctls"><button class="ctl" data-start="new">New user</button><button class="ctl" data-start="year">A year of history</button></div></section>
+ </div>
+ <div id="files"></div>
+</div></div>
+<h3 style="margin-top:28px">Worth trying</h3>
+<ol class="try"><li>Scan your card and save it. Scan a friend's card, tap their name and go back to yours: all without history.</li><li>Open History and turn it on, and the meals of the card's last transaction are already in it. Everything below needs history on. Press "Save this state" here, and Reset comes back to it.</li><li>Eat lunch and scan. Eat another lunch, go to the next day, eat lunch and scan: the lunch that was not scanned is on its own day.</li><li>Eat dinner and scan. Buy a meal, go to the next day, eat breakfast, lunch and two dinners, and scan once: all four are on that day.</li><li>Go to the next day and scan. Eat breakfast, lunch and two dinners, go to the next day, buy a meal and scan: the card shows only the top-up. All four could be from either day, so they are undated.</li><li>Eat lunch, buy a meal, eat dinner and scan: the card shows only the dinner, but the lunch is counted too, from the balance and left to buy.</li><li>Buy meals for next month and set the date to the 1st: a scan already counts them, and the card itself changes at its first use that month.</li><li>Set the date to the last day of a month and start over as a new user, with history on. Eat dinner, go to the next day, eat lunch and scan: the dinner is counted on its own day, since Novi Sad carries the balance over.</li><li>Scan a friend's card. The notice says that saving it also counts its meals.</li></ol>
+
+<h2>Saved cards</h2>
+<p class="sub">Saving keeps a person's latest card, so a friend's scan no longer replaces yours for good. It does not need history.</p>
+<div class="row" id="g-switch"></div>
+
+<h2>Turning history on</h2>
+<p class="sub">History counts the meals of every saved card. Nothing is saved until the user says yes.</p>
+<div class="row" id="g-opt"></div>
+
+<h2>The History tab</h2>
+<p class="sub">The calendar for a month, a row per meal for a year.</p>
+<div class="row" id="g-hist"></div>
+
+<h2>Day cells up close</h2>
+<p class="sub">Breakfast is always left, lunch in the middle, dinner right. Gray means not eaten, blank means not known. Repeats stack, up to three dots.</p>
+<div class="zoom" id="zoom"></div>
+
+<h2>Students and settings</h2>
+<p class="sub">Each student's history is separate and can be deleted on its own.</p>
+<div class="row" id="g-manage"></div>
+
+<h2>When there is little or nothing to show</h2>
+<p class="sub">The same tab in its less common states.</p>
+<div class="row" id="g-empty"></div>
+
+<h2>Wide screens</h2>
+<p class="sub">On a tablet or an unfolded phone, the bottom bar becomes a rail at the side.</p>
+<div id="g-wide" style="max-width:860px"></div>
+</main>
+
+<script>
+(() => {
+// The app's own icons, from Material Icons (Apache 2.0).
+const ICON={'again':'M21 12V6c0 -1.1 -0.9 -2 -2 -2h-1V3c0 -0.55 -0.45 -1 -1 -1s-1 0.45 -1 1v1H8V3c0 -0.55 -0.45 -1 -1 -1S6 2.45 6 3v1H5C3.9 4 3 4.9 3 6v14c0 1.1 0.9 2 2 2h7v-2H5V10h14v2H21ZM15.13 20c-0.55 0 -0.91 0.56 -0.68 1.06C15.23 22.79 16.97 24 19 24c2.76 0 5 -2.24 5 -5s-2.24 -5 -5 -5c-1.36 0 -2.6 0.55 -3.5 1.43l0 -0.68c0 -0.41 -0.34 -0.75 -0.75 -0.75h0C14.34 14 14 14.34 14 14.75V17c0 0.55 0.45 1 1 1h2.25c0.41 0 0.75 -0.34 0.75 -0.75v0c0 -0.41 -0.34 -0.75 -0.75 -0.75l-0.7 0c0.63 -0.62 1.5 -1 2.45 -1c1.93 0 3.5 1.57 3.5 3.5s-1.57 3.5 -3.5 3.5c-1.42 0 -2.64 -0.85 -3.19 -2.06C15.69 20.17 15.42 20 15.13 20Z','nomeals':'M21 18.17l-2 -2V14h-1c-1.1 0 -2 -0.9 -2 -2V6c0 -1.49 1.6 -3.32 3.76 -3.85C20.39 2 21 2.48 21 3.13V18.17ZM21.19 22.61c-0.39 0.39 -1.02 0.39 -1.41 0l-9.76 -9.76C9.69 12.94 9.36 13 9 13v8c0 0.55 -0.45 1 -1 1s-1 -0.45 -1 -1v-8c-2.21 0 -4 -1.79 -4 -4V5.83L1.39 4.22C1 3.83 1 3.2 1.39 2.81c0.39 -0.39 1.02 -0.39 1.41 0l18.38 18.38C21.58 21.58 21.58 22.22 21.19 22.61ZM6.17 9L5 7.83V9H6.17ZM13 9V3c0 -0.55 -0.45 -1 -1 -1s-1 0.45 -1 1v5.17l1.85 1.85C12.94 9.69 13 9.36 13 9ZM9 3c0 -0.55 -0.45 -1 -1 -1S7 2.45 7 3v1.17l2 2V3Z','hist':'M6 20L6 20c1.1 0 2 -0.9 2 -2v-7c0 -1.1 -0.9 -2 -2 -2h0c-1.1 0 -2 0.9 -2 2v7C4 19.1 4.9 20 6 20ZM16 15v3c0 1.1 0.9 2 2 2h0c1.1 0 2 -0.9 2 -2v-3c0 -1.1 -0.9 -2 -2 -2h0C16.9 13 16 13.9 16 15ZM12 20L12 20c1.1 0 2 -0.9 2 -2V6c0 -1.1 -0.9 -2 -2 -2h0c-1.1 0 -2 0.9 -2 2v12C10 19.1 10.9 20 12 20Z','card':'M20 4L4 4c-1.11 0 -1.99 0.89 -1.99 2L2 18c0 1.11 0.89 2 2 2h16c1.11 0 2 -0.89 2 -2L22 6c0 -1.11 -0.89 -2 -2 -2ZM19 18L5 18c-0.55 0 -1 -0.45 -1 -1v-5h16v5c0 0.55 -0.45 1 -1 1ZM20 8L4 8L4 6h16v2Z','gear':'M19.5 12c0 -0.23 -0.01 -0.45 -0.03 -0.68l1.86 -1.41c0.4 -0.3 0.51 -0.86 0.26 -1.3l-1.87 -3.23c-0.25 -0.44 -0.79 -0.62 -1.25 -0.42l-2.15 0.91c-0.37 -0.26 -0.76 -0.49 -1.17 -0.68l-0.29 -2.31C14.8 2.38 14.37 2 13.87 2h-3.73C9.63 2 9.2 2.38 9.14 2.88L8.85 5.19c-0.41 0.19 -0.8 0.42 -1.17 0.68L5.53 4.96c-0.46 -0.2 -1 -0.02 -1.25 0.42L2.41 8.62c-0.25 0.44 -0.14 0.99 0.26 1.3l1.86 1.41C4.51 11.55 4.5 11.77 4.5 12s0.01 0.45 0.03 0.68l-1.86 1.41c-0.4 0.3 -0.51 0.86 -0.26 1.3l1.87 3.23c0.25 0.44 0.79 0.62 1.25 0.42l2.15 -0.91c0.37 0.26 0.76 0.49 1.17 0.68l0.29 2.31C9.2 21.62 9.63 22 10.13 22h3.73c0.5 0 0.93 -0.38 0.99 -0.88l0.29 -2.31c0.41 -0.19 0.8 -0.42 1.17 -0.68l2.15 0.91c0.46 0.2 1 0.02 1.25 -0.42l1.87 -3.23c0.25 -0.44 0.14 -0.99 -0.26 -1.3l-1.86 -1.41C19.49 12.45 19.5 12.23 19.5 12ZM12.04 15.5c-1.93 0 -3.5 -1.57 -3.5 -3.5s1.57 -3.5 3.5 -3.5s3.5 1.57 3.5 3.5S13.97 15.5 12.04 15.5Z','bin':'M6 19c0 1.1 0.9 2 2 2h8c1.1 0 2 -0.9 2 -2V9c0 -1.1 -0.9 -2 -2 -2H8c-1.1 0 -2 0.9 -2 2v10ZM18 4h-2.5l-0.71 -0.71c-0.18 -0.18 -0.44 -0.29 -0.7 -0.29H9.91c-0.26 0 -0.52 0.11 -0.7 0.29L8.5 4H6c-0.55 0 -1 0.45 -1 1s0.45 1 1 1h12c0.55 0 1 -0.45 1 -1s-0.45 -1 -1 -1Z','down':'M8.71 11.71l2.59 2.59c0.39 0.39 1.02 0.39 1.41 0l2.59 -2.59c0.63 -0.63 0.18 -1.71 -0.71 -1.71H9.41c-0.89 0 -1.33 1.08 -0.7 1.71Z','left':'M14.71 15.88L10.83 12l3.88 -3.88c0.39 -0.39 0.39 -1.02 0 -1.41c-0.39 -0.39 -1.02 -0.39 -1.41 0L8.71 11.3c-0.39 0.39 -0.39 1.02 0 1.41l4.59 4.59c0.39 0.39 1.02 0.39 1.41 0c0.38 -0.39 0.39 -1.03 0 -1.42Z','right':'M9.29 15.88L13.17 12L9.29 8.12c-0.39 -0.39 -0.39 -1.02 0 -1.41c0.39 -0.39 1.02 -0.39 1.41 0l4.59 4.59c0.39 0.39 0.39 1.02 0 1.41L10.7 17.3c-0.39 0.39 -1.02 0.39 -1.41 0c-0.38 -0.39 -0.39 -1.03 0 -1.42Z','x':'M18.3 5.71c-0.39 -0.39 -1.02 -0.39 -1.41 0L12 10.59L7.11 5.7c-0.39 -0.39 -1.02 -0.39 -1.41 0c-0.39 0.39 -0.39 1.02 0 1.41L10.59 12L5.7 16.89c-0.39 0.39 -0.39 1.02 0 1.41c0.39 0.39 1.02 0.39 1.41 0L12 13.41l4.89 4.89c0.39 0.39 1.02 0.39 1.41 0c0.39 -0.39 0.39 -1.02 0 -1.41L13.41 12l4.89 -4.89c0.38 -0.38 0.38 -1.02 0 -1.4Z','back':'M19 11H7.83l4.88 -4.88c0.39 -0.39 0.39 -1.03 0 -1.42c-0.39 -0.39 -1.02 -0.39 -1.41 0l-6.59 6.59c-0.39 0.39 -0.39 1.02 0 1.41l6.59 6.59c0.39 0.39 1.02 0.39 1.41 0c0.39 -0.39 0.39 -1.02 0 -1.41L7.83 13H19c0.55 0 1 -0.45 1 -1s-0.45 -1 -1 -1Z','nfc':'M20 2L4 2c-1.1 0 -2 0.9 -2 2v16c0 1.1 0.9 2 2 2h16c1.1 0 2 -0.9 2 -2L22 4c0 -1.1 -0.9 -2 -2 -2ZM19 20L5 20c-0.55 0 -1 -0.45 -1 -1L4 5c0 -0.55 0.45 -1 1 -1h14c0.55 0 1 0.45 1 1v14c0 0.55 -0.45 1 -1 1ZM16 6h-3c-1.1 0 -2 0.9 -2 2v2.28c-0.6 0.35 -1 0.98 -1 1.72c0 1.1 0.9 2 2 2s2 -0.9 2 -2c0 -0.74 -0.4 -1.38 -1 -1.72L13 8h3v7c0 0.55 -0.45 1 -1 1L9 16c-0.55 0 -1 -0.45 -1 -1L8 8h1c0.55 0 1 -0.45 1 -1s-0.45 -1 -1 -1L8 6c-1.1 0 -2 0.9 -2 2v8c0 1.1 0.9 2 2 2h8c1.1 0 2 -0.9 2 -2L18 8c0 -1.1 -0.9 -2 -2 -2Z','wid':'M13 14v6c0 0.55 0.45 1 1 1h6c0.55 0 1 -0.45 1 -1v-6c0 -0.55 -0.45 -1 -1 -1h-6c-0.55 0 -1 0.45 -1 1ZM4 21h6c0.55 0 1 -0.45 1 -1v-6c0 -0.55 -0.45 -1 -1 -1L4 13c-0.55 0 -1 0.45 -1 1v6c0 0.55 0.45 1 1 1ZM3 4v6c0 0.55 0.45 1 1 1h6c0.55 0 1 -0.45 1 -1L11 4c0 -0.55 -0.45 -1 -1 -1L4 3c-0.55 0 -1 0.45 -1 1ZM15.95 2.4L11.7 6.64c-0.39 0.39 -0.39 1.02 0 1.41l4.25 4.25c0.39 0.39 1.02 0.39 1.41 0l4.25 -4.25c0.39 -0.39 0.39 -1.02 0 -1.41L17.37 2.4c-0.39 -0.39 -1.03 -0.39 -1.42 0Z','mark':'M17 3L7 3c-1.1 0 -2 0.9 -2 2v16l7 -3l7 3L19 5c0 -1.1 -0.9 -2 -2 -2ZM17 18l-5 -2.18L7 18L7 6c0 -0.55 0.45 -1 1 -1h8c0.55 0 1 0.45 1 1v12Z','cash':'M23 8v10c0 1.1 -0.9 2 -2 2H5c-0.55 0 -1 -0.45 -1 -1c0 -0.55 0.45 -1 1 -1h16V8c0 -0.55 0.45 -1 1 -1S23 7.45 23 8ZM4 16c-1.66 0 -3 -1.34 -3 -3V7c0 -1.66 1.34 -3 3 -3h12c1.66 0 3 1.34 3 3v7c0 1.1 -0.9 2 -2 2H4ZM7 10c0 1.66 1.34 3 3 3s3 -1.34 3 -3s-1.34 -3 -3 -3S7 8.34 7 10Z','cart':'M12 9L12 9c0.55 0 1 -0.45 1 -1V6h2c0.55 0 1 -0.45 1 -1v0c0 -0.55 -0.45 -1 -1 -1h-2V2c0 -0.55 -0.45 -1 -1 -1h0c-0.55 0 -1 0.45 -1 1v2H9C8.45 4 8 4.45 8 5v0c0 0.55 0.45 1 1 1h2v2C11 8.55 11.45 9 12 9ZM7 18c-1.1 0 -1.99 0.9 -1.99 2S5.9 22 7 22s2 -0.9 2 -2S8.1 18 7 18ZM17 18c-1.1 0 -1.99 0.9 -1.99 2s0.89 2 1.99 2s2 -0.9 2 -2S18.1 18 17 18ZM8.1 13h7.45c0.75 0 1.41 -0.41 1.75 -1.03l3.24 -6.14c0.25 -0.48 0.08 -1.08 -0.4 -1.34v0c-0.49 -0.27 -1.1 -0.08 -1.36 0.41L15.55 11H8.53L4.27 2H2C1.45 2 1 2.45 1 3v0c0 0.55 0.45 1 1 1h1l3.6 7.59l-1.35 2.44C4.52 15.37 5.48 17 7 17h11c0.55 0 1 -0.45 1 -1v0c0 -0.55 -0.45 -1 -1 -1H7L8.1 13Z','next':'M17 2c-0.55 0 -1 0.45 -1 1v1H8V3c0 -0.55 -0.45 -1 -1 -1S6 2.45 6 3v1H5C3.89 4 3.01 4.9 3.01 6L3 20c0 1.1 0.89 2 2 2h14c1.1 0 2 -0.9 2 -2V6c0 -1.1 -0.9 -2 -2 -2h-1V3C18 2.45 17.55 2 17 2ZM19 20H5V10h14V20ZM11 13c0 -0.55 0.45 -1 1 -1s1 0.45 1 1s-0.45 1 -1 1S11 13.55 11 13ZM7 13c0 -0.55 0.45 -1 1 -1s1 0.45 1 1s-0.45 1 -1 1S7 13.55 7 13ZM15 13c0 -0.55 0.45 -1 1 -1s1 0.45 1 1s-0.45 1 -1 1S15 13.55 15 13ZM11 17c0 -0.55 0.45 -1 1 -1s1 0.45 1 1s-0.45 1 -1 1S11 17.55 11 17ZM7 17c0 -0.55 0.45 -1 1 -1s1 0.45 1 1s-0.45 1 -1 1S7 17.55 7 17ZM15 17c0 -0.55 0.45 -1 1 -1s1 0.45 1 1s-0.45 1 -1 1S15 17.55 15 17Z','xp':'M19 5h-2V4c0 -0.55 -0.45 -1 -1 -1H8C7.45 3 7 3.45 7 4v1H5C3.9 5 3 5.9 3 7v1c0 2.55 1.92 4.63 4.39 4.94c0.63 1.5 1.98 2.63 3.61 2.96V19H8c-0.55 0 -1 0.45 -1 1v0c0 0.55 0.45 1 1 1h8c0.55 0 1 -0.45 1 -1v0c0 -0.55 -0.45 -1 -1 -1h-3v-3.1c1.63 -0.33 2.98 -1.46 3.61 -2.96C19.08 12.63 21 10.55 21 8V7C21 5.9 20.1 5 19 5ZM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8ZM19 8c0 1.3 -0.84 2.4 -2 2.82V7h2V8Z','receipt':'M14 9h-4C9.45 9 9 8.55 9 8v0c0 -0.55 0.45 -1 1 -1h4c0.55 0 1 0.45 1 1v0C15 8.55 14.55 9 14 9ZM14 12h-4c-0.55 0 -1 -0.45 -1 -1v0c0 -0.55 0.45 -1 1 -1h4c0.55 0 1 0.45 1 1v0C15 11.55 14.55 12 14 12ZM19.5 3.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2L7.5 3.5L6 2v14H4c-0.55 0 -1 0.45 -1 1v2c0 1.66 1.34 3 3 3h12c1.66 0 3 -1.34 3 -3V2L19.5 3.5ZM15 20H6c-0.55 0 -1 -0.45 -1 -1v-1h3h4h3V20ZM19 19c0 0.55 -0.45 1 -1 1s-1 -0.45 -1 -1v-2c0 -0.55 -0.45 -1 -1 -1h-2h-2H8V5h11V19ZM17 8m-1 0a1 1 0 1 1 2 0a1 1 0 1 1 -2 0M17 11m-1 0a1 1 0 1 1 2 0a1 1 0 1 1 -2 0','event':'M16 13h-3c-0.55 0 -1 0.45 -1 1v3c0 0.55 0.45 1 1 1h3c0.55 0 1 -0.45 1 -1v-3c0 -0.55 -0.45 -1 -1 -1ZM16 3v1L8 4L8 3c0 -0.55 -0.45 -1 -1 -1s-1 0.45 -1 1v1L5 4c-1.11 0 -1.99 0.9 -1.99 2L3 20c0 1.1 0.89 2 2 2h14c1.1 0 2 -0.9 2 -2L21 6c0 -1.1 -0.9 -2 -2 -2h-1L18 3c0 -0.55 -0.45 -1 -1 -1s-1 0.45 -1 1ZM18 20L6 20c-0.55 0 -1 -0.45 -1 -1L5 9h14v10c0 0.55 -0.45 1 -1 1Z','valid':'M16 10.53c-0.29 -0.29 -0.77 -0.29 -1.06 0l-4.35 4.35L9 13.29c-0.29 -0.29 -0.77 -0.29 -1.06 0c-0.29 0.29 -0.29 0.77 0 1.06l1.94 1.94c0.39 0.39 1.02 0.39 1.41 0l4.7 -4.7c0.3 -0.29 0.3 -0.77 0.01 -1.06ZM19 3h-1L18 2c0 -0.55 -0.45 -1 -1 -1s-1 0.45 -1 1v1L8 3L8 2c0 -0.55 -0.45 -1 -1 -1s-1 0.45 -1 1v1L5 3c-1.11 0 -1.99 0.9 -1.99 2L3 19c0 1.1 0.89 2 2 2h14c1.1 0 2 -0.9 2 -2L21 5c0 -1.1 -0.9 -2 -2 -2ZM18 19L6 19c-0.55 0 -1 -0.45 -1 -1L5 8h14v10c0 0.55 -0.45 1 -1 1Z','medical':'M20 6h-4V4c0 -1.1 -0.9 -2 -2 -2h-4C8.9 2 8 2.9 8 4v2H4C2.9 6 2 6.9 2 8v12c0 1.1 0.9 2 2 2h16c1.1 0 2 -0.9 2 -2V8C22 6.9 21.1 6 20 6ZM10 4h4v2h-4V4ZM15 15h-2v2c0 0.55 -0.45 1 -1 1s-1 -0.45 -1 -1v-2H9c-0.55 0 -1 -0.45 -1 -1c0 -0.55 0.45 -1 1 -1h2v-2c0 -0.55 0.45 -1 1 -1s1 0.45 1 1v2h2c0.55 0 1 0.45 1 1C16 14.55 15.55 15 15 15Z','more':'M15.88 9.29L12 13.17L8.12 9.29c-0.39 -0.39 -1.02 -0.39 -1.41 0c-0.39 0.39 -0.39 1.02 0 1.41l4.59 4.59c0.39 0.39 1.02 0.39 1.41 0l4.59 -4.59c0.39 -0.39 0.39 -1.02 0 -1.41c-0.39 -0.38 -1.03 -0.39 -1.42 0Z','tap':'M12 2C6.48 2 2 6.48 2 12c0 5.52 4.48 10 10 10s10 -4.48 10 -10C22 6.48 17.52 2 12 2ZM8.75 13.68c-0.13 0.43 -0.62 0.63 -1.02 0.45l0 0c-0.34 -0.16 -0.51 -0.54 -0.4 -0.9c0.12 -0.41 0.18 -0.83 0.17 -1.24c-0.01 -0.41 -0.06 -0.8 -0.17 -1.18c-0.1 -0.36 0.06 -0.75 0.4 -0.9l0 0c0.42 -0.19 0.91 0.04 1.04 0.49c0.15 0.51 0.22 1.03 0.23 1.57C9 12.53 8.92 13.11 8.75 13.68ZM11.89 15.27c-0.17 0.41 -0.67 0.57 -1.06 0.35l0 0c-0.33 -0.19 -0.46 -0.59 -0.32 -0.94c0.33 -0.77 0.49 -1.63 0.49 -2.56c0 -0.96 -0.18 -1.89 -0.53 -2.78c-0.14 -0.36 0.02 -0.76 0.36 -0.94l0 0c0.39 -0.2 0.87 -0.02 1.03 0.39c0.42 1.06 0.63 2.18 0.63 3.33C12.51 13.25 12.3 14.31 11.89 15.27ZM15 16.6c-0.17 0.4 -0.64 0.58 -1.02 0.39l0 0c-0.35 -0.17 -0.52 -0.59 -0.37 -0.95c0.59 -1.39 0.89 -2.75 0.89 -4.06c0 -1.31 -0.3 -2.65 -0.88 -4.01c-0.16 -0.36 0.01 -0.78 0.36 -0.95C14.37 6.82 14.83 7 15 7.4c0.66 1.54 1 3.08 1 4.58C16 13.48 15.66 15.04 15 16.6Z'};
+const ic=(n,s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+const MEALS=['Breakfast','Lunch','Dinner'],COL=['var(--b)','var(--l)','var(--d)'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MONTH=['January','February','March','April','May','June','July','August','September','October','November','December'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const Z=[0,0,0],add=(a,b)=>a.map((x,i)=>x+b[i]),minus=(a,b)=>a.map((x,i)=>x-b[i]),sum=a=>a.reduce((x,y)=>x+y,0);
+// Days are counted from 1 January 1970, months from January of year 0.
+const D=(y,m,d)=>Date.UTC(y,m-1,d)/864e5,utc=n=>new Date(n*864e5),monthOf=n=>utc(n).getUTCFullYear()*12+utc(n).getUTCMonth(),dom=n=>utc(n).getUTCDate(),iso=n=>utc(n).toISOString().slice(0,10);
+const yearOf=m=>Math.floor(m/12),firstDay=m=>D(yearOf(m),m%12+1,1),len=m=>firstDay(m+1)-firstDay(m);
+const monthName=m=>`${MONTH[m%12]} ${yearOf(m)}`,brief=n=>`${dom(n)} ${MON[monthOf(n)%12]}`,medium=n=>`${MON[monthOf(n)%12]} ${dom(n)}, ${yearOf(monthOf(n))}`;
+
+// The three files of the card that the history needs, as bytes.
+// 0x02: YY MM, meals left, left to buy, bought for next month. 0x03: the counter, lowest byte first. 0x04: DD MM YY and the meals of that day.
+const SIZE={2:11,3:4,4:6};
+function write(k){const d=utc(k.day);return{2:[yearOf(k.month)-2000,k.month%12+1,...k.bal,...k.left,...k.next],3:[0,8,16,24].map(b=>k.xp>>>b&255),4:[d.getUTCDate(),d.getUTCMonth()+1,d.getUTCFullYear()-2000,...k.last]}}
+// Reads them as the app does (StudentCenterProfile.kt). Null is what was never written or makes no sense.
+function parse(f,today){const date=(d,m,y)=>m>0&&m<13&&d>0&&d<=len((2000+y)*12+m-1)?D(2000+y,m,d):null;
+ const[y,m]=f[2],unset=y===0&&m===1,[d,mm,yy]=f[4],never=yy===0&&d<2&&mm<2;
+ // Terminals before 2026 counted the month of the last transaction from zero, so both readings are tried.
+ const days=[date(d,mm,yy),date(d,mm+1,yy)];if(mm===m-1)days.reverse();
+ return{seen:today,month:unset||m<1||m>12?null:(2000+y)*12+m-1,unset,bal:f[2].slice(2,5),left:unset?null:f[2].slice(5,8),next:f[2].slice(8),xp:f[3].reduce((a,b,i)=>a+b*256**i,0),
+  day:never?null:days.find(n=>n!==null&&n<=today)??days.find(n=>n!==null)??null,last:never?null:f[4].slice(3)}}
+// The meals as they stand today (mealsToday in the app). Novi Sad carries them over one month, Belgrade does not.
+function standing(k,city,today){const now=monthOf(today),m=k.month;
+ if(m===null)return{month:k.unset?now:null,meals:k.bal,current:true};
+ if(now<=m)return{month:m,meals:k.bal,current:true};
+ if(now===m+1&&city==='Novi Sad')return{month:now,meals:add(k.bal,k.next),carried:true};
+ return now===m+1&&sum(k.next)?{month:now,meals:k.next}:{month:m,meals:k.bal,expired:true}}
+// What a terminal works with today. In a new month one of each meal can be bought for every day of it, less those bought ahead.
+function due(k,city,today){const now=monthOf(today),s=standing(k,city,today);if(k.month!==null&&now<=k.month)return k;
+ return{...k,month:now,bal:s.expired?Z:s.meals,left:(now===k.month+1?k.next:Z).map(n=>Math.max(0,len(now)-n)),next:Z}}
+
+const PEOPLE={petar:{name:'Petar Petrović',index:'123/24',city:'Novi Sad',faculty:'Faculty of Sciences',year:3,cash:450,number:'212712345',issued:'Oct 14, 2026',until:'Oct 31, 2027',medical:'Oct 5, 2026'},
+ // Belgrade leaves the medical check-up empty, so the app shows no row for it.
+ ana:{name:'Ana Anić',index:'45/25',city:'Beograd',faculty:'School of Electrical Engineering',year:2,cash:120,number:'110254321',issued:'Nov 5, 2025',until:'Nov 5, 2027'}};
+// Their cards after the last meals, eaten on the given day.
+const CARDS={petar:day=>write({day,month:monthOf(day),last:[0,1,1],xp:412,bal:[6,11,8],left:[4,2,6],next:Z}),ana:day=>write({day,month:monthOf(day),last:[0,0,1],xp:96,bal:[2,5,3],left:[8,10,9],next:[5,10,5]})};
+
+// A made-up year up to the day before `today`: its last three weeks are the same in every one, with a lunch that could be from either of two days.
+function example(today){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,end=monthOf(today),log=[],eat=(n,m)=>log.push({from:n,to:n,m});
+ for(let mo=end-11;mo<=end;mo++)for(let d=1;d<=len(mo);d++){const n=firstDay(mo)+d-1,m=mo%12,w=utc(n).getUTCDay(),r=[rnd(),rnd(),rnd()];
+  if(n>=today-21||m===6||m===7||(m===0&&d<8)||(m===5&&d>19)||(m===8&&d<14)||w===0)continue;
+  const v=w===6?[0,r[1]<.15?1:0,0]:[r[0]<.2?1:0,r[1]<.8?1:0,r[2]<.42?1:0];if(sum(v))eat(n,v)}
+ Object.entries({1:[0,1,1],2:[1,1,0],3:[0,1,1],4:[0,1,0],7:[0,3,1],8:[1,1,1],9:[0,1,0],10:[0,1,2],11:[1,1,0],14:[0,1,0],17:[0,1,0],18:[1,1,1],21:[0,1,1]}).forEach(([d,m])=>eat(today-22+ +d,m));
+ if(monthOf(today-7)===monthOf(today-6))log.push({from:today-7,to:today-6,m:[0,1,0]});
+ return log}
+const label=r=>monthOf(r.from)===monthOf(r.to)?`${dom(r.from)}–${brief(r.to)}`:`${brief(r.from)} – ${brief(r.to)}`;
+const words=m=>MEALS.map((n,k)=>m[k]?`${n} ${m[k]}`:'').filter(Boolean).join(', ')||'no meals';
+
+// Everyone the History tab can show: with a history, and while it is on also every saved card.
+const people=s=>[...new Set([...(s.on?s.cards:[]),...Object.keys(s.saved)])];
+// A scan without a readable last transaction is left out of the history.
+const usable=k=>k?.last&&k.day!==null?k:undefined;
+// A new history starts with the meals of the last transaction, on their day.
+const begun=k=>usable(k)?{first:k,last:k,log:sum(k.last)?[{from:k.day,to:k.day,m:k.last}]:[]}:{log:[]};
+// After a deletion it starts empty, but the meals the card shows were not skipped.
+const emptied=k=>{const h=begun(k);return{...h,log:h.log.map(r=>({...r,m:Z,open:MEALS.map((_,i)=>({k:i,from:r.from,to:r.to})).filter(o=>r.m[o.k])}))}};
+// What was eaten between two scans, and on which days: the rule in the design, "Working out what was eaten".
+function between(a,b,counted=Z,carries=false){const grown=minus(b.last,a.last),rise=b.xp-a.xp,sure=a.day===b.day&&Math.min(...grown)>=0?grown:b.last;
+ // How many: what the last transaction newly shows and, when XP rose by more, what the balances say on top of it.
+ let shown=sure,hidden=Z,top=false,full=rise>=3*sum(sure);if(!full)shown=Z;
+ if(full&&rise!==3*sum(sure)){
+  // A new month starts left to buy over, at one of each meal for every day. Where meals carry over the balance goes on, so it still tells what was eaten.
+  // Meals bought before the month ended leave no trace then, but XP rises by at least 5 for them, so what is left of it has to be less.
+  const next=carries&&a.month!==null&&b.month===a.month+1,same=a.month!==null&&a.month===b.month&&a.left;
+  const bought=b.left&&(next?b.left.map(n=>len(b.month)-n):same&&minus(a.left,b.left)),ate=add(minus(a.bal,b.bal),bought||Z),rest=rise-3*sum(ate);
+  if(bought&&Math.min(...bought)>=0&&ate.every((n,k)=>n>=sure[k])&&rest>=0&&rest%2===0&&(same||rest<5)){shown=ate.map((n,k)=>Math.min(n,b.last[k]));hidden=minus(ate,shown);top=rest>0}
+  // The balances cannot be used: only what is shown, when XP covers it.
+  else{const more=rise-3*sum(b.last);if(more>=0)shown=b.last;full=more>=0&&more<5&&more%2===0}}
+ // When: shown meals on the transaction's day. A hidden one has a day only when the order of meals leaves no other. Otherwise it is undated, over the days it could be from.
+ // When some could not be told, any meal may be missing on the days it could be from.
+ const dated=sum(shown)?[{from:b.day,to:b.day,m:shown}]:[],open=[],end=top||!full?b.day:b.day-1;
+ const seen=Math.max(a.seen,a.day),eaten=a.day===seen?counted.map((n,k)=>Math.max(n,a.last[k])):counted,latest=eaten.findLastIndex(n=>n),first=b.last.findIndex(n=>n);
+ hidden.forEach((n,k)=>{let from=k<latest?seen+1:seen,to=first<0||k<=first?end:b.day-1;if(!n){if(!full&&from<=to)open.push({k,n,from,to});return}
+  if(from>to){from=seen;to=end}if(seen>=b.day)from=to=b.day;
+  if(from<to)open.push({k,n,from,to});else dated.push({from,to,m:Z.map((_,i)=>i===k?n:0)})});
+ return open.length?[...dated,{from:Math.min(...open.map(r=>r.from)),to:Math.max(...open.map(r=>r.to)),m:Z.map((_,k)=>sum(open.map(r=>r.k===k?r.n:0))),open}]:dated}
+function data(s){if(!people(s).includes(s.student))return null;const h=s.saved[s.student]||{log:[]},days=new Map,months=new Map,more=(map,k,m)=>map.set(k,add(map.get(k)||Z,m));
+ // Undated meals count in their month, but on no day. Over a month's end that is the month the days end in.
+ const log=h.log.filter(r=>sum(r.m)),open=h.log.flatMap(r=>r.open||(r.from<r.to?MEALS.map((_,k)=>({k,from:r.from,to:r.to})).filter(o=>r.m[o.k]):[]));
+ log.forEach(r=>{if(r.from===r.to)more(days,r.from,r.m);more(months,monthOf(r.to),r.m)});
+ const known=[monthOf(s.today),...months.keys(),...(h.first?[monthOf(h.first.seen)]:[])];
+ return{days,ranges:log.filter(r=>r.from<r.to),month:m=>months.get(m)||Z,any:months.size>0,today:s.today,first:Math.min(...known),last:Math.max(...known),
+  // Whether that meal could have been eaten that day without the app knowing: it is undated over that day, or it can still come after the latest scan. A meal before the last one of a day is over.
+  maybe:(n,k)=>open.some(o=>o.k===k&&o.from<=n&&n<=o.to)||n===h.last?.seen&&k>=(days.get(n)||Z).findLastIndex(v=>v)}}
+
+const dots=(m,maybe)=>sum(m)?`<div class="m">${m.map((v,k)=>`<span>${v?`<i style="background:${COL[k]}"></i>`.repeat(Math.min(v,3)):maybe(k)?'':'<i style="background:var(--no)"></i>'}</span>`).join('')}</div>`:'';
+function calendar(x,mo){let s='MTWTFSS'.split('').map(h=>`<div class="h">${h}</div>`).join('');
+ const a=firstDay(mo);s+='<div></div>'.repeat((a+3)%7);
+ const inside=n=>x.ranges.some(r=>r.from<=n&&n<=r.to),goesOn=n=>x.ranges.some(r=>r.from<=n&&n<r.to);
+ for(let n=a;n<a+len(mo);n++){const m=x.days.get(n)||Z,r=inside(n),d=dom(n);
+  const g=r?` gap${goesOn(n-1)?'':' gs'}${goesOn(n)?'':' ge'}`:'';
+  s+=`<div role="img" class="day${g}${n===x.today?' today':''}${n>x.today?' later':''}" aria-label="${d} ${MONTH[mo%12]}: ${r&&!sum(m)?'not known':words(m)}"><u>${d}</u>${dots(m,k=>x.maybe(n,k))}</div>`}
+ return `<div class="cal">${s}</div>`}
+const lerp=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const lum=c=>{const f=c.map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*f[0]+.7152*f[1]+.0722*f[2]};
+function year(x,tot,first){const months=Array.from({length:12},(_,i)=>x.month(first+i)),dark=document.documentElement.dataset.theme==='dark',lo=dark?[31,56,57]:[213,239,239],hi=dark?[110,208,208]:[29,120,120],max=Math.max(1,...months.flat());let s='';
+ MEALS.forEach((n,k)=>{s+=`<div class="n">${n}<b>${tot[k]}</b></div>`;months.forEach((m,i)=>{const v=m[k],bg=lerp(lo,hi,v/max),L=lum(bg),white=1.05/(L+.05),black=(L+.05)/(lum([14,20,21])+.05);
+  s+=v?`<button class="c" data-act="month" data-v="${first+i}" aria-label="${MONTH[i]}: ${n} ${v}" style="background:rgb(${bg});color:${white>black?'#fff':'#0E1415'}">${v}</button>`:'<div></div>'})});
+ s+='<div class="rule"></div><div class="n">Total</div>'+months.map((m,i)=>sum(m)?`<button class="c sum" data-act="month" data-v="${first+i}" aria-label="${MONTH[i]}: ${sum(m)} meals">${sum(m)}</button>`:'<div></div>').join('');
+ return `<div class="yr">${s}<div></div>${MON.map(m=>`<div class="ax">${m[0]}</div>`).join('')}</div>`}
+
+const notice=(t,act,label,x)=>`<div class="notice"><div class="badge">${ic('hist')}</div><p>${t}</p><button class="act" data-act="${act}">${label}</button>${x?`<button class="x" data-act="dismiss" aria-label="Hide">${ic('x',20)}</button>`:''}</div>`;
+const row=(icon,over,head,sup)=>`<div class="irow${sup?' three':over?'':' one'}"><div class="badge soft">${ic(icon,20)}</div><div>${over?`<small>${over}</small>`:''}${head}${sup?`<em>${sup}</em>`:''}</div></div>`;
+// The same parts in the same order as the app's card screen (DecodedCard.kt).
+function cardTab(s,wide){if(!s.card)return `<div class="body cardpage"><div class="hero idle">${ic('nfc',72)}Tap your card</div></div>`;
+ const many=cards(s).length>1;
+ const p=PEOPLE[s.card],show=!s.cards.includes(s.card)&&!s.dismissed.includes(s.card);
+ const k=s.read[s.card],now=standing(k,p.city,s.today),three=m=>m.map(v=>`<span>${v}</span>`).join('');
+ const hero=`<div class="hero"><header><span>${now.month===null?'':monthName(now.month)}</span><span class="pill">${ic('cash',18)}${p.cash} RSD</span></header><div class="counts${now.expired?' old':''}">${now.meals.map((v,i)=>`<div><b>${v}</b>${MEALS[i]}</div>`).join('')}</div>${now.current&&k.left?`<div class="more" role="img" aria-label="Left to buy: ${words(k.left)}">${ic('cart',20)}${three(k.left)}</div>`:''}${now.current&&sum(k.next)?`<div class="more" role="img" aria-label="For next month: ${words(k.next)}">${ic('next',20)}${three(k.next)}</div>`:''}</div>`;
+ const account=`<div class="rows">${row('xp','Menza XP',k.xp)}${k.last?row('receipt','Last transaction',...[k.day===null?'':medium(k.day),MEALS.map((n,i)=>k.last[i]?`${n} ×${k.last[i]}`:'').filter(Boolean).join(' · ')||'Purchase / top-up'].filter(Boolean)):''}</div>`;
+ const details=`<div class="rows">${row('card','Card number',p.number)}${row('event','Issued',p.issued)}${row('valid','Card valid until',p.until)}</div>`;
+ const extras=p.medical?`<div class="rows">${row('medical','Last medical check-up',p.medical)}</div>`:'';
+ return `<div class="body cardpage"><div class="drop"><${many?'button data-act="sheet"':'div'} class="name"><b>${p.name}${many?ic('down'):''}</b><span>${p.faculty}</span><span>Year ${p.year} · ${p.index}</span></${many?'button':'div'}>${s.sheet?menu(cards(s),s.card,'showcard'):''}</div>${show?notice(s.on?'Save card and meals?':'Save card?','save','Save',1):''}${sum(now.meals)&&(now.carried||now.expired)?`<div class="notice${now.expired?' warn':''}"><div class="badge">${ic(now.expired?'nomeals':'again')}</div><p>${now.expired?'These meals have expired':'Meals carried over from last month'}</p></div>`:''}
+ ${wide?`<div class="pair">${hero}${details}</div><div class="pair">${account}${extras}</div>`:hero+account+details+extras}
+ <div class="rows"><div class="raw">Raw data${ic('more')}</div></div></div>`}
+function historyTab(s){const x=data(s),unsaved=s.on&&s.card&&!s.cards.includes(s.card);
+ if(!x)return `<div class="body"><div class="center"><div class="badge huge soft">${ic(s.on&&!s.card?'nfc':'hist',44)}</div>${!s.on?'Meal history<p>See what you eat by day and month.</p><p>Everything stays on this phone. You can change this anytime.</p><button class="btn fill" data-act="turnon">Turn on</button>':unsaved?`${PEOPLE[s.card].name}<button class="btn fill" data-act="save">Save card</button>`:'Tap your card'}</div></div>`;
+ const say=m=>MEALS.map((n,k)=>m[k]?`${n} ×${m[k]}`:'').filter(Boolean).join(' · ')||'No meals';
+ const p=PEOPLE[s.student],many=people(s).length>1,y=s.period==='y',jan=yearOf(s.month)*12,tot=y?Array.from({length:12},(_,i)=>x.month(jan+i)).reduce(add,Z):x.month(s.month),und=y?[]:x.ranges.filter(r=>monthOf(r.from)<=s.month&&s.month<=monthOf(r.to));
+ const at=y?yearOf:m=>m,less=at(s.month)>at(x.first),more=at(s.month)<at(x.last);
+ const info=(t,v,r)=>`<div class="info">${r?'<i></i>':''}<div><b>${t}</b><span>${v}</span></div></div>`;
+ return `<div class="body">${!s.on?notice('History is off','turnon','Turn on'):unsaved?notice(`Save ${PEOPLE[s.card].name}?`,'save','Save'):''}
+ <div class="drop"><${many?'button data-act="sheet"':'div'} class="student"><div><b>${p.name}</b><small>${p.index} · ${p.city}</small></div>${many?ic('down'):''}</${many?'button':'div'}>${s.sheet?menu(people(s),s.student,'student'):''}</div>
+ <div class="seg"><button class="${y?'':'on'}" data-act="period" data-v="m">Month</button><button class="${y?'on':''}" data-act="period" data-v="y">Year</button></div>
+ <div class="period"><button class="ib" data-act="prev" aria-label="Earlier" ${less?'':'disabled'}>${ic('left')}</button><span>${y?yearOf(s.month):monthName(s.month)}</span><button class="ib" data-act="next" aria-label="Later" ${more?'':'disabled'}>${ic('right')}</button></div>
+ ${sum(tot)||und.length?`<div class="panel"><div class="big">${sum(tot)} <small>${sum(tot)===1?'meal':'meals'}</small></div>${y?year(x,tot,jan):`<div class="legend">${MEALS.map((n,i)=>`<span><i style="background:${COL[i]}"></i>${n} ${tot[i]}</span>`).join('')}</div>${calendar(x,s.month)}`}${und.map(r=>info(`Undated, ${label(r)}`,say(r.m),1)).join('')}</div>`:`<div class="panel none">${x.any?'No meals':'Scan your card after every meal'}</div>`}</div>`}
+const settings=s=>`<div class="settings"><div class="top back"><button class="ib" data-act="closeset" aria-label="Back">${ic('back')}</button><span>Settings</span></div><div class="body"><div class="sec">History</div><button class="rows" role="switch" aria-checked="${s.on}" data-act="toggle"><div class="irow one"><div class="badge soft">${ic('hist',20)}</div><div>Meal history</div><i class="sw${s.on?' on':''}"></i></div></button><div class="sec">Quick access</div><div class="rows"><div class="irow one"><div class="badge soft">${ic('tap',20)}</div><div>Open by tapping the card</div><i class="sw"></i></div><div class="irow one"><div class="badge soft">${ic('wid',20)}</div><div>Add widget</div></div></div></div></div>`;
+
+const menu=(keys,sel,act)=>`<div class="menu" role="menu">${keys.map(k=>`<button class="pickrow${k===sel?' on':''}" role="menuitemradio" aria-checked="${k===sel}" data-act="${act}" data-v="${k}"><div><b>${PEOPLE[k].name}</b><small>${PEOPLE[k].index} · ${PEOPLE[k].city}</small></div></button>`).join('')}</div>`;
+// Saved cards that can be opened again, plus the card on screen. History has no say in this.
+const cards=s=>[...new Set([...(s.card?[s.card]:[]),...s.cards])];
+const after=()=>`<div class="dim"><div class="dialog" role="dialog" aria-label="Scan your card after every meal"><div class="badge big soft">${ic('nfc',32)}</div><h4>Scan your card after every meal</h4><p>Otherwise meals can be missing or have no date.</p><div class="two one"><button class="fill" data-act="gotit">Got it</button></div></div></div>`;
+const confirm=s=>`<div class="dim"><div class="dialog" role="dialog"><div class="badge big err">${ic('bin',32)}</div><h4>${s.confirm==='card'?'Delete this card?':`Delete the history of ${PEOPLE[s.student].name}?`}</h4><div class="two"><button class="out" data-act="nodel">Cancel</button><button class="fill err" data-act="${s.confirm==='card'?'delcard':'del'}">Delete</button></div></div></div>`;
+
+// The city of the card in the simulator. Its cards are in the pocket, and read is what the app last read from each.
+const MY='Novi Sad',T=D(2026,12,22),BOTH={petar:parse(CARDS.petar(T-1),T),ana:parse(CARDS.ana(T-1),T)};
+const fresh=today=>({tab:'card',on:false,card:null,saved:{},cards:[],dismissed:[],student:null,period:'m',month:monthOf(today),today,pocket:{petar:CARDS.petar(today-1),ana:CARDS.ana(today-1)},read:{},steps:[]});
+const yearOn=today=>{const last=parse(CARDS.petar(today-1),today-1);return{...fresh(today),on:true,card:'petar',cards:['petar'],read:{petar:last},saved:{petar:{log:example(today),last}},student:'petar'}};
+const still=o=>({...fresh(T),read:BOTH,...o}),NEW={petar:begun(BOTH.petar)},FULL=yearOn(T).saved,year1=o=>still({on:true,card:'petar',cards:['petar'],saved:FULL,student:'petar',tab:'history',...o});
+class Phone{
+ constructor(el,state,wide){this.el=el;this.s=state;this.wide=wide;this.draw();el.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t&&!t.disabled)this.act(t.dataset.act,t.dataset.v)})}
+ draw(){const s=this.s,b=this.el.querySelector('.body'),y=b&&this.keep?b.scrollTop:0,h=s.tab==='history';
+  this.el.innerHTML=`<div class="phone${this.wide?' wide':''}"><div class="col"><div class="top"><span>${h?'History':'Menzomat'}</span>${!h&&s.card&&!s.cards.includes(s.card)&&s.dismissed.includes(s.card)?`<button class="ib" data-act="save" aria-label="Save card">${ic('mark')}</button>`:''}${!h&&s.card?`<button class="ib" data-act="trash" aria-label="Delete saved card">${ic('bin')}</button>`:h&&people(s).includes(s.student)?`<button class="ib" data-act="askdel" aria-label="Delete history">${ic('bin')}</button>`:''}<button class="ib" data-act="settings" aria-label="Settings">${ic('gear')}</button></div>${h?historyTab(s):cardTab(s,this.wide)}</div>
+  <div class="nav">${[['card','Card'],['history','History']].map(([k,n])=>`<button class="${s.tab===k?'on':''}" data-act="tab" data-v="${k}"><i>${ic(k==='card'?'card':'hist')}</i>${n}</button>`).join('')}</div>${s.settings?settings(s):''}${s.after?after():''}${s.sheet?'<div class="veil" data-act="closesheet"></div>':''}${s.confirm?confirm(s):''}</div>`;
+  this.el.querySelector('.body').scrollTop=y;this.keep=false}
+ track(c){const s=this.s,now=s.read[c],h=s.saved[c],a=h?.last;
+  if(!h||!a)s.saved={...s.saved,[c]:begun(now)};
+  else if(usable(now))s.saved={...s.saved,[c]:{...h,last:now,log:[...h.log,...between(a,now,h.log.filter(r=>r.from===a.seen&&r.to===a.seen).map(r=>r.m).reduce(add,Z),PEOPLE[c].city===MY)]}};
+  s.student=c;s.month=monthOf(s.today);s.period='m'}
+ begin(){const s=this.s;s.saved={...Object.fromEntries(s.cards.map(c=>[c,begun(s.read[c])])),...s.saved}}
+ save(){const s=this.s;s.cards=[...new Set([...s.cards,s.card])];if(s.on)this.track(s.card)}
+ act(a,v){const s=this.s;s.moved=true;this.keep=!['tab','period','month','prev','next','student'].includes(a);
+  if(a==='tab'){s.tab=v;s.sheet=false}if(a==='settings')s.settings=true;if(a==='closeset')s.settings=false;
+  if(a==='toggle'){s.on=!s.on;s.after=s.on;if(s.on)this.begin()}if(a==='turnon'){s.on=s.after=true;this.begin()}if(a==='gotit')s.after=false;
+  if(a==='save')this.save();if(a==='dismiss')s.dismissed=[...s.dismissed,s.card];
+  if(a==='trash')s.confirm='card';
+  if(a==='delcard'){s.cards=s.cards.filter(k=>k!==s.card);s.card=s.cards.at(-1)||null;s.confirm=false;if(people(s).includes(s.card))s.student=s.card}if(a==='showcard'){s.card=v;s.sheet=false;if(people(s).includes(v))s.student=v}
+  if(a==='period')s.period=v;if(a==='month'){s.period='m';s.month=+v}if(a==='prev'||a==='next'){const x=data(s);s.month=Math.min(x.last,Math.max(x.first,s.month+(s.period==='y'?12:1)*(a==='prev'?-1:1)))}
+  if(a==='sheet')s.sheet=true;if(a==='closesheet')s.sheet=false;if(a==='student'){s.student=v;s.sheet=false;s.month=monthOf(s.today)}
+  if(a==='askdel'){s.sheet=false;s.confirm=true}if(a==='nodel')s.confirm=false;
+  if(a==='del'){const{[s.student]:_,...rest}=s.saved;s.saved=s.on&&s.cards.includes(s.student)?{...rest,[s.student]:emptied(s.read[s.student])}:rest;s.confirm=false}
+  if(!people(s).includes(s.student))s.student=people(s).includes(s.card)?s.card:people(s)[0]||null;
+  this.draw()}
+
+
+ // The card in the pocket, used at a terminal, which writes all three files. The first meal of a day starts the last transaction over, and so does buying.
+ use(what,m=Z){const s=this.s,k=due(parse(s.pocket.petar,s.today),MY,s.today),meal=MEALS[what],eaten=Z.map((_,i)=>+(meal===MEALS[i]));s.moved=true;
+  s.pocket={...s.pocket,petar:write({month:k.month,day:s.today,xp:k.xp+(meal?3:2),last:meal?add(k.day===s.today?k.last:Z,eaten):Z,
+   bal:what==='buy'?add(k.bal,m):minus(k.bal,eaten),left:what==='buy'?minus(k.left,m):k.left,next:what==='ahead'?add(k.next,m):k.next})};
+  const list=m.map((n,i)=>n?`${n} ${MEALS[i].toLowerCase()}`:'').filter(Boolean).join(', ');
+  this.step(meal?.toLowerCase()||{buy:`top-up (${list})`,ahead:`next month (${list})`,cash:'top-up (money)'}[what])}
+ step(what){this.s.steps=[...this.s.steps,{day:this.s.today,what}]}
+ scan(c){const s=this.s;s.moved=true;s.settings=s.sheet=s.confirm=false;s.card=c;if(s.cards.includes(c))s.cards=[...s.cards.filter(k=>k!==c),c];
+  s.read={...s.read,[c]:parse(s.pocket[c],s.today)};this.step(c==='petar'?'scan':"friend's scan");
+  if(s.on&&s.cards.includes(c))this.track(c);else s.tab='card';
+  this.draw()}
+ // Before anything happened, the date is where it all starts, so the cards' own dates move along with it.
+ goTo(day){const s=this.s,by=day-s.today;if(!s.steps.length&&!Object.keys(s.read).length)s.pocket=Object.fromEntries(Object.entries(s.pocket).map(([c,f])=>{const k=parse(f,s.today);
+   return[c,k.day===null||k.month===null?f:write({...k,day:k.day+by,month:k.month+monthOf(k.day+by)-monthOf(k.day)})]}));
+  if(s.month===monthOf(s.today))s.month=monthOf(day);s.today=day;this.keep=true;this.draw()}
+}
+// The simulator starts on the real date. The phones below it stay at T, since they show fixed examples.
+const NOW=new Date,TODAY=D(NOW.getFullYear(),NOW.getMonth()+1,NOW.getDate());
+const all=[],$=id=>document.getElementById(id),pick=q=>[...document.querySelectorAll(q)],demo=new Phone($('demo'),fresh(TODAY));all.push(demo);
+
+// The simulator beside the phone.
+const hex=b=>b.map(v=>v.toString(16).padStart(2,'0').toUpperCase()).join(' '),names=MEALS.map(n=>`<i>${n}</i>`).join('');
+const num=(attr,name)=>MEALS.map((n,i)=>`<input type="number" min="0" max="255" ${attr(i)} aria-label="${name}, ${n.toLowerCase()}">`).join('');
+const file=(f,name)=>`<h3>0x0${f} ${name}</h3><input class="hex" data-file="${f}" aria-label="File 0x0${f} in hex" spellcheck="false" autocomplete="off">`,bytes=(f,at,name)=>`<b>${name}</b>${num(i=>`data-byte="${f}.${at+i}"`,name)}`;
+$('files').innerHTML=`<section>${file(2,'Meals')}<div class="tbl"><b>Month</b><input class="all" type="month" id="month" aria-label="Month"><i></i>${names}${bytes(2,2,'Meals left')}${bytes(2,5,'Left to buy')}${bytes(2,8,'Next month')}</div></section>
+<section>${file(3,'Counter')}<div class="tbl"><b>Menza XP</b><input class="all" type="number" min="0" max="4294967295" id="xp" aria-label="Menza XP"></div></section>
+<section>${file(4,'Last transaction')}<div class="tbl"><b>Date</b><input class="all" type="date" id="last" aria-label="Date of the last transaction"><i></i>${names}${bytes(4,3,'Eaten')}</div></section>`;
+$('buy').innerHTML=`<i></i>${names}<i></i>`+[['buy','This month'],['ahead','Next month']].map(([w,name])=>`<b>${name}</b>${MEALS.map((n,i)=>`<label><input type="number" min="0" value="0" data-${w}="${i}" aria-label="${name}, ${n.toLowerCase()}"><span></span></label>`).join('')}<button class="ctl" data-use="${w}">Buy</button>`).join('');
+const amounts=w=>pick(`[data-${w}]`).map(e=>Math.min(+e.max,Math.max(0,Math.floor(+e.value)||0)));
+
+// Where Reset goes back to: the state before the first step, or the one saved later.
+let start;const keep=()=>{start=structuredClone(demo.s)};
+// Shows the card as it is now. The field being typed in is left alone.
+function panel(){const s=demo.s,f=s.pocket.petar,k=parse(f,s.today),now=due(k,MY,s.today),show=(e,v)=>{e.removeAttribute('aria-invalid');if(e!==document.activeElement)e.value=v};
+ show($('today'),iso(s.today));show($('xp'),k.xp);show($('month'),k.month===null?'':iso(firstDay(k.month)).slice(0,7));show($('last'),k.day===null?'':iso(k.day));
+ pick('[data-file]').forEach(e=>show(e,hex(f[e.dataset.file])));pick('[data-byte]').forEach(e=>{const[n,i]=e.dataset.byte.split('.');show(e,f[n][i])});
+ const most={buy:now.left,ahead:now.next.map(n=>Math.max(0,len(now.month+1)-n))};
+ Object.entries(most).forEach(([w,m])=>pick(`[data-${w}]`).forEach((e,i)=>{e.max=m[i];e.nextElementSibling.textContent='/ '+m[i];if(+e.value>m[i])e.value=m[i]}));
+ pick('[data-use]').forEach(b=>{const w=b.dataset.use;b.disabled=w in MEALS?!now.bal[w]:w in most&&!sum(amounts(w))});
+ const log=[];s.steps.forEach(({day,what})=>{const d=log.at(-1);if(d?.day!==day)log.push({day,all:[[what,1]]});else if(d.all.at(-1)[0]===what)d.all.at(-1)[1]++;else d.all.push([what,1])});
+ $('steps').innerHTML=log.map(d=>`<li><b>${WD[utc(d.day).getUTCDay()]} ${brief(d.day)}</b> · ${d.all.map(([w,n])=>n>1?`${w} ×${n}`:w).join(', ')}</li>`).join('')||'<li>Nothing yet</li>';$('steps').scrollTop=1e6;
+ $('kept').textContent=`Reset goes back to ${dom(start.today)} ${monthName(monthOf(start.today))}, history ${start.on?'on':'off'}.`}
+// Changes made before the first step belong to the start.
+const edit=f=>{f(demo.s);if(!demo.s.moved)keep();panel()};
+$('sim').addEventListener('input',({target:e})=>{const v=e.value,set=(f,b)=>edit(s=>{s.pocket={...s.pocket,petar:{...s.pocket.petar,[f]:b}}}),old=demo.s.pocket.petar,whole=n=>v!==''&&+v>=0&&+v<=n&&Number.isInteger(+v),day=Date.parse(v)/864e5,ok=day>=D(2001,1,1)&&day<D(2100,1,1),bad=()=>e.setAttribute('aria-invalid','true');
+ if(e.id==='today')ok?edit(()=>demo.goTo(day)):bad();
+ else if(e.id==='last')ok?set(4,[dom(day),monthOf(day)%12+1,yearOf(monthOf(day))-2000,...old[4].slice(3)]):bad();
+ else if(e.id==='month')/^20\d\d-(0[1-9]|1[0-2])$/.test(v)?set(2,[+v.slice(2,4),+v.slice(5),...old[2].slice(2)]):bad();
+ else if(e.id==='xp')whole(4294967295)?set(3,[0,8,16,24].map(b=>+v>>>b&255)):bad();
+ else if(e.dataset.byte){const[f,i]=e.dataset.byte.split('.');whole(255)?set(f,old[f].with(i,+v)):bad()}
+ else if(e.dataset.file){const b=v.replace(/\s/g,''),f=e.dataset.file;/^[0-9a-f]*$/i.test(b)&&b.length===2*SIZE[f]?set(f,b.match(/../g).map(x=>parseInt(x,16))):bad()}
+ else panel()});
+$('sim').addEventListener('focusout',()=>setTimeout(panel));
+const each=(name,act)=>pick(`[data-${name}]`).forEach(b=>b.onclick=()=>{act(b.dataset[name]);panel()});
+each('use',w=>{if(w==='day'){demo.s.moved=true;demo.goTo(demo.s.today+1)}else{demo.use(w,w in{buy:1,ahead:1}?amounts(w):Z);pick(`[data-${w}]`).forEach(e=>e.value=0)}});each('scan',c=>demo.scan(c));
+each('start',w=>{demo.s=w==='new'?fresh(demo.s.today):yearOn(demo.s.today);keep();demo.draw()});
+$('reset').onclick=()=>{demo.s=structuredClone(start);demo.draw();panel()};$('save').onclick=()=>{demo.s.moved=false;keep();panel()};
+keep();panel();
+const put=(id,title,text,state)=>{const f=document.createElement('figure');f.innerHTML=`<figcaption><h3>${title}</h3><span>${text}</span></figcaption><div></div>`;document.getElementById(id).append(f);const p=new Phone(f.lastChild,state);all.push(p)};
+put('g-opt','Off','The History tab says what it does and turns it on. Nothing pops up at the first scan.',still({card:'petar',cards:['petar'],tab:'history'}));
+put('g-opt','Right after turning on','Every time history is turned on, in the History tab or in Settings.',still({card:'petar',on:true,after:true,cards:['petar'],saved:NEW,student:'petar',tab:'history'}));
+put('g-opt','A new history','Starts with the meals of the last transaction, on their day.',still({card:'petar',on:true,cards:['petar'],saved:NEW,student:'petar',tab:'history'}));
+put('g-opt','A new card, history on','Saving it also counts its meals, so the notice says so.',year1({card:'ana',tab:'card'}));
+put('g-switch','A new card','A notice above the meals. Works with history off.',still({card:'ana',cards:['petar'],tab:'card'}));
+put('g-switch','Its notice was closed','The bookmark at the top still saves the card.',still({card:'ana',cards:['petar'],dismissed:['ana'],tab:'card'}));
+put('g-switch','Going back to your own','The name opens the saved cards. Yours shows as it was at its last scan.',still({card:'ana',cards:['petar'],dismissed:['ana'],tab:'card',sheet:true}));
+put('g-switch','Deleting a card','Asks first. Only this card goes, and the saved card read last takes its place. History stays.',still({card:'ana',cards:['petar','ana'],tab:'card',confirm:'card'}));
+put('g-hist','Month','A calendar with a dot for each meal eaten.',year1());
+put('g-hist','Year','A row per meal and a total. Tap a month to open it.',year1({period:'y'}));
+const OVER={petar:{...FULL.petar,log:[...FULL.petar.log.filter(r=>r.to<D(2026,11,29)||r.from>D(2026,12,1)),{from:D(2026,11,29),to:D(2026,12,1),m:[0,1,0]}]}};
+put('g-hist','Undated over a month’s end','Both months shade the days and list the meal. It counts in the month the days end in.',year1({saved:OVER,month:monthOf(D(2026,11,1))}));
+put('g-manage','Choosing a student','A dropdown under the name. With one student there is nothing to choose, so no arrow.',year1({cards:['petar','ana'],sheet:true}));
+put('g-manage','Deleting a history','From the trash icon at the top. Always asks first.',year1({confirm:true}));
+put('g-manage','Settings','One switch. Turning it off keeps what was saved.',year1({settings:true}));
+put('g-empty','No meals yet','The last transaction was a purchase, so it says what to do next.',year1({card:'ana',cards:['petar','ana'],saved:{...FULL,ana:{log:[]}},student:'ana'}));
+put('g-empty','A month without meals','For example during summer break.',year1({month:monthOf(D(2026,7,1))}));
+put('g-empty','Off, with old history','Still readable, with an offer to turn it back on.',year1({on:false}));
+put('g-empty','On, this card not saved','Also works after its notice was closed.',still({on:true,card:'ana',dismissed:['ana'],tab:'history'}));
+put('g-empty','On, no card yet','After deleting the last card read.',still({on:true,tab:'history'}));
+all.push(new Phone(document.getElementById('g-wide'),year1(),true));
+document.getElementById('zoom').innerHTML=[[[0,1,0],3,'1 lunch'],[[0,1,1],3,'1 lunch, 1 dinner'],[[0,1,2],3,'1 lunch, 2 dinners'],[[1,1,1],3,'1 of each'],[[2,2,2],3,'2 of each'],[[0,3,1],3,'3 lunches, 1 dinner'],[[0,1,0],1,'1 lunch, scanned after it'],[[0,0,1],2,'1 dinner, scanned after it'],[[0,1,0],0,'1 lunch, the others undated',1],[Z,3,'No meals']].map(([m,k,t,band],i)=>`<div><div class="cell"${band?' style="background:var(--sel)"':''}><div>${10+i}${dots(m,i=>i>=k)}</div></div>${t}</div>`).join('');
+document.getElementById('theme').onclick=e=>{const r=document.documentElement,d=r.dataset.theme!=='dark';r.dataset.theme=d?'dark':'light';e.target.textContent=d?'Light mode':'Dark mode';all.forEach(p=>{p.keep=true;p.draw()})};
+window.mock={data,demo,all,between,panel,parse,write,due,standing,D};
+})();
+</script>
+</body>
+</html>
