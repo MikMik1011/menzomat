@@ -2,7 +2,6 @@ package st.misa.menzomat.card.presentation.card
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +23,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
-import androidx.window.core.layout.WindowSizeClass
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.domain.model.ProfileSelection
@@ -53,9 +50,11 @@ import st.misa.menzomat.shared.resources.action_delete_data
 import st.misa.menzomat.shared.resources.action_settings
 import st.misa.menzomat.shared.resources.card_save
 import st.misa.menzomat.shared.resources.card_title
+import st.misa.menzomat.ui.theme.MeasuredPage
 import st.misa.menzomat.ui.theme.ScreenInsets
 import st.misa.menzomat.ui.theme.centeredContentInset
 import st.misa.menzomat.ui.theme.contentMaxWidth
+import st.misa.menzomat.ui.theme.hasTwoColumns
 import st.misa.menzomat.ui.theme.screenMargin
 import st.misa.menzomat.ui.theme.spacing
 import st.misa.menzomat.ui.theme.titleStartingAt
@@ -75,16 +74,13 @@ fun CardScreen(
     // The uid of the card the delete question is about: another card can be read while it is open.
     var askedToDelete by rememberSaveable { mutableStateOf<String?>(null) }
     val shownUid = state.content.dump?.uid
-    val isWide = currentWindowAdaptiveInfo().windowSizeClass
-        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-
     val margin = screenMargin()
     // Material's colors, not the hero's teal, so the bar never merges with the hero; it tints once content scrolls under it.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
-    // Measured, so the title lines up with the centered body at the width the screen really has.
-    BoxWithConstraints(modifier) {
-        val titleInset = centeredContentInset(maxWidth)
+    // Measured, so the title lines up with the centered body, and the columns fit, at the width the page really has.
+    MeasuredPage(modifier) { pageWidth ->
+        val titleInset = centeredContentInset(pageWidth)
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             contentWindowInsets = ScreenInsets.scaffold,
@@ -118,7 +114,7 @@ fun CardScreen(
             ) {
                 if (state.isLoaded) {
                     Body(
-                        state, actions, isWide, margin,
+                        state, actions, isWide = hasTwoColumns(pageWidth), margin,
                         bottomInset = innerPadding.calculateBottomPadding(),
                         onPickProfile = { pickerOpen = true },
                     )

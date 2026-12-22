@@ -10,9 +10,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,7 +24,10 @@ import st.misa.menzomat.ui.theme.LocalReducedMotion
 import st.misa.menzomat.ui.theme.effectsSpec
 import st.misa.menzomat.ui.theme.spatialSpec
 
-/** One big number with a caption. Reads as a single unit: "Ručak: 2". */
+/**
+ * One big number with a caption. Reads as a single unit: "Ručak: 2". In a space too narrow for them, both are made
+ * smaller instead of breaking.
+ */
 @Composable
 fun MealCounter(
     label: String,
@@ -49,12 +53,12 @@ fun MealCounter(
             },
             label = "meal count",
         ) { value ->
-            Text(
-                text = value.toString(),
-                style = MaterialTheme.typography.displayLarge,
-                color = contentColor,
-            )
+            CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.displayLarge.copy(color = contentColor)) {
+                ButtonLabel(value.toString(), smallestShare = 0.3f)
+            }
         }
-        Text(text = label, style = MaterialTheme.typography.labelLarge, color = contentColor)
+        CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.labelLarge.copy(color = contentColor)) {
+            ButtonLabel(label)
+        }
     }
 }

@@ -1,5 +1,9 @@
 package st.misa.menzomat.ui.theme
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.onConsumedWindowInsetsChanged
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
@@ -8,6 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -50,17 +58,27 @@ fun screenMargin(): Dp {
 }
 
 /**
- * How far a body capped at [Spacing.contentMaxWidth] and centered sits in from the scaffold's side insets, on a
- * screen [screenWidth] wide: nothing on a phone, half the spare width on a wide window.
+ * Tells [content] how wide its page is here: the space it is placed in without the side insets it has to keep clear of.
+ * What a navigation rail already keeps clear of is not taken off again.
  */
 @Composable
-fun centeredContentInset(screenWidth: Dp): Dp {
-    val density = LocalDensity.current
+fun MeasuredPage(modifier: Modifier = Modifier, content: @Composable (pageWidth: Dp) -> Unit) {
+    var consumed by remember { mutableStateOf(WindowInsets(0, 0, 0, 0)) }
+    val insets = ScreenInsets.scaffold.exclude(consumed)
     val layoutDirection = LocalLayoutDirection.current
-    val insets = ScreenInsets.scaffold
-    val sideInsets = with(density) { (insets.getLeft(this, layoutDirection) + insets.getRight(this, layoutDirection)).toDp() }
-    return ((screenWidth - sideInsets - MaterialTheme.spacing.contentMaxWidth) / 2).coerceAtLeast(0.dp)
+    val sides = with(LocalDensity.current) { (insets.getLeft(this, layoutDirection) + insets.getRight(this, layoutDirection)).toDp() }
+    BoxWithConstraints(modifier.onConsumedWindowInsetsChanged { consumed = it }) { content(maxWidth - sides) }
 }
+
+/** Room for two columns: what a medium window has when the page fills it. Beside a rail that takes a wider window. */
+fun hasTwoColumns(pageWidth: Dp): Boolean = pageWidth >= WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp
+
+/**
+ * How far a body capped at [Spacing.contentMaxWidth] and centered sits in from the sides of its page: nothing on a
+ * phone, half the spare width on a wide window.
+ */
+@Composable
+fun centeredContentInset(pageWidth: Dp): Dp = ((pageWidth - MaterialTheme.spacing.contentMaxWidth) / 2).coerceAtLeast(0.dp)
 
 /**
  * Moves a top app bar's title so it starts [textStart] from the window edge, on the same line as the page's text.

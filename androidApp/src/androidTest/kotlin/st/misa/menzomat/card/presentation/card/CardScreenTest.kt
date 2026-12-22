@@ -1,22 +1,36 @@
 package st.misa.menzomat.card.presentation.card
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.WindowInsets
+import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
@@ -27,6 +41,7 @@ import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.junit.Rule
 import org.junit.Test
+import st.misa.menzomat.MainNavigation
 import st.misa.menzomat.R
 import st.misa.menzomat.card.domain.model.CardReadError
 import st.misa.menzomat.card.domain.model.DecodeWarning
@@ -43,12 +58,14 @@ import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.AppDump
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.history.presentation.StudentOption
+import st.misa.menzomat.rememberMainTabs
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.action_delete_data
 import st.misa.menzomat.shared.resources.card_save
 import st.misa.menzomat.shared.resources.card_save_confirm
 import st.misa.menzomat.shared.resources.card_save_question
 import st.misa.menzomat.shared.resources.card_save_question_meals
+import st.misa.menzomat.shared.resources.card_title
 import st.misa.menzomat.shared.resources.delete_data_cancel
 import st.misa.menzomat.shared.resources.delete_data_confirm
 import st.misa.menzomat.shared.resources.delete_data_title
@@ -317,6 +334,70 @@ class CardScreenTest {
         rule.onNodeWithText(string(Res.string.delete_data_title)).assertDoesNotExist()
         assertEquals(emptyList<String>(), actions.deleted)
     }
+
+    /** How wide one meal is beside the rail, in a window of this width: a column of its own takes less than half. */
+    private fun widthOfAMeal(window: Dp): Dp {
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(window, 900.dp))) {
+                CompositionLocalProvider(LocalPlatformServices provides platform) {
+                    MenzomatTheme {
+                        MainNavigation(rememberMainTabs()) {
+                            CardScreen(
+                                CardUiState(isLoaded = true, content = decoded()),
+                                NoCardActions,
+                                onOpenSettings = {},
+                                snackbarHostState = SnackbarHostState(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val meal = rule.onNodeWithContentDescription("${string(Res.string.meals_breakfast)}: 1").getUnclippedBoundsInRoot()
+        return meal.right - meal.left
+    }
+
+    @Test
+    fun besideTheRailAPageTooNarrowForTwoColumnsHasOne() {
+        val width = widthOfAMeal(window = 610.dp)
+        assertTrue(width > 100.dp, "a meal is $width wide")
+    }
+
+    @Test
+    fun besideTheRailAPageWithRoomForTwoColumnsHasThem() {
+        val width = widthOfAMeal(window = 700.dp)
+        assertTrue(width < 100.dp, "a meal is $width wide")
+    }
+
+    /** A page wider than its body, with a cutout [left] or [right] of it that [taken] says a rail keeps clear of. */
+    private fun assertTitleIsInLineWithTheName(left: Int = 0, right: Int = 0, taken: WindowInsets = WindowInsets(0, 0, 0, 0)) {
+        val cutout = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(left, 0, right, 0)).build()
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(cutout)) {
+                CompositionLocalProvider(LocalPlatformServices provides platform) {
+                    MenzomatTheme {
+                        Box(Modifier.requiredSize(1000.dp, 500.dp).consumeWindowInsets(taken)) {
+                            CardScreen(
+                                CardUiState(isLoaded = true, content = decoded()),
+                                NoCardActions,
+                                onOpenSettings = {},
+                                snackbarHostState = SnackbarHostState(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val title = rule.onNodeWithText(string(Res.string.card_title)).getUnclippedBoundsInRoot()
+        val name = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+        assertEquals(name.left.value, title.left.value, absoluteTolerance = 1f)
+    }
+
+    @Test
+    fun theTitleIsInLineWithTheNameBesideARailAtTheCutout() = assertTitleIsInLineWithTheName(left = 120, taken = WindowInsets(left = 120))
+
+    @Test
+    fun theTitleIsInLineWithTheNameWithACutoutOnEitherSide() = assertTitleIsInLineWithTheName(left = 120, right = 60)
 
     @Test
     fun withoutASavedCardThereIsNothingToDelete() {

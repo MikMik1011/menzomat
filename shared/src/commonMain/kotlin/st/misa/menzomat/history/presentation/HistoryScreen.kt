@@ -67,6 +67,7 @@ import st.misa.menzomat.ui.components.Notice
 import st.misa.menzomat.ui.components.NoticeTextAction
 import st.misa.menzomat.ui.components.NoticeTone
 import st.misa.menzomat.ui.platform.LocalPlatformServices
+import st.misa.menzomat.ui.theme.MeasuredPage
 import st.misa.menzomat.ui.theme.ScreenInsets
 import st.misa.menzomat.ui.theme.centeredContentInset
 import st.misa.menzomat.ui.theme.contentMaxWidth
@@ -94,9 +95,9 @@ fun HistoryScreen(
     val margin = screenMargin()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
-    // Measured, so the title lines up with the centered body at the width the screen really has.
-    BoxWithConstraints(modifier) {
-        val titleInset = centeredContentInset(maxWidth)
+    // Measured, so the title lines up with the centered body at the width the page really has.
+    MeasuredPage(modifier) { pageWidth ->
+        val titleInset = centeredContentInset(pageWidth)
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             contentWindowInsets = ScreenInsets.scaffold,
