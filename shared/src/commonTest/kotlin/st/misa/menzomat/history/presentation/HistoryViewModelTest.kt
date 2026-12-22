@@ -7,8 +7,11 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -48,6 +51,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HistoryViewModelTest {
@@ -63,6 +67,8 @@ class HistoryViewModelTest {
     private val history = FakeHistoryRepository(settings)
     private val profiles = ProfileRegistry(listOf(StubProfile("ns", 0, carriesMealsOver = true), StubProfile("bg", 0)))
 
+    /** Runs on the clock of the test, like the main thread. */
+    private val io by lazy { StandardTestDispatcher() }
     private val today = LocalDate(2026, 12, 22)
     private val lunch = MealBalance(0, 1, 0)
 
@@ -107,6 +113,17 @@ class HistoryViewModelTest {
     }
 
     @Test
+    fun `a card that is not saved any more selects the history it still has`() = runTest {
+        histories(ana, petar)
+        read(petar, isSaved = false)
+
+        val state = state(viewModel())
+
+        assertEquals(petar.id, state.selected?.id)
+        assertEquals(UnsavedCard("Petar Petrović"), state.unsavedCard)
+    }
+
+    @Test
     fun `a chosen student stays until the next scan`() = runTest {
         histories(ana, petar, maja)
         read(ana)
@@ -142,7 +159,7 @@ class HistoryViewModelTest {
     fun `a card opened again while the tab is not shown is a new one too`() = runTest {
         histories(ana, petar, maja)
         val own = read(ana)
-        val viewModel = HistoryViewModel(history, savedCards, settings, cards, profiles)
+        val viewModel = HistoryViewModel(history, savedCards, settings, cards, profiles, io)
         viewModel.onToday(today)
         runCurrent()
         viewModel.onSelectStudent(maja.id)
@@ -154,6 +171,24 @@ class HistoryViewModelTest {
         show(viewModel)
 
         assertEquals(ana.id, state(viewModel).selected?.id)
+    }
+
+    @Test
+    fun `coming back to the tab does not start from the student shown before`() = runTest {
+        histories(ana, petar)
+        read(ana)
+        val viewModel = HistoryViewModel(history, savedCards, settings, cards, profiles, io)
+        viewModel.onToday(today)
+        val shown = backgroundScope.launch { viewModel.uiState.collect() }
+        assertEquals(ana.id, state(viewModel).selected?.id)
+
+        shown.cancel()
+        advanceTimeBy(6.seconds)
+        read(petar)
+        assertFalse(state(viewModel).isLoaded)
+
+        show(viewModel)
+        assertEquals(petar.id, state(viewModel).selected?.id)
     }
 
     @Test
@@ -342,6 +377,22 @@ class HistoryViewModelTest {
     }
 
     @Test
+    fun `the arrows of the year go on from the month that is shown`() = runTest {
+        histories(ana, firstDay = LocalDate(2025, 10, 6))
+        val viewModel = viewModel()
+        viewModel.onOpenMonth(YearMonth(2026, 3))
+        viewModel.onSelectMode(PeriodMode.Year)
+        state(viewModel)
+
+        viewModel.onEarlier()
+        state(viewModel)
+        viewModel.onLater()
+        viewModel.onSelectMode(PeriodMode.Month)
+
+        assertEquals(YearMonth(2026, 10), state(viewModel).month)
+    }
+
+    @Test
     fun `a scan returns to the current month and keeps the mode`() = runTest {
         histories(ana, firstDay = LocalDate(2025, 10, 6))
         read(ana)
@@ -427,6 +478,21 @@ class HistoryViewModelTest {
     }
 
     @Test
+    fun `a card just saved is shown on the current month`() = runTest {
+        histories(ana, petar, maja, firstDay = LocalDate(2026, 10, 6))
+        read(petar, isSaved = false)
+        val viewModel = viewModel()
+        viewModel.onSelectStudent(maja.id)
+        viewModel.onOpenMonth(YearMonth(2026, 11))
+        assertEquals(YearMonth(2026, 11), state(viewModel).month)
+
+        viewModel.onSaveCard()
+
+        assertEquals(petar.id, state(viewModel).selected?.id)
+        assertEquals(YearMonth(2026, 12), state(viewModel).month)
+    }
+
+    @Test
     fun `a card without a name is offered without one`() = runTest {
         val nameless = petar.copy(details = petar.details.copy(firstName = null, lastName = null))
         savedCards.owners[uidOf(petar)] = nameless
@@ -482,15 +548,29 @@ class HistoryViewModelTest {
         val withoutScans = object : CardRepository by cards {
             override val scans: Flow<ScanEvent> = flow { error("a second NFC read") }
         }
-        val viewModel = HistoryViewModel(history, savedCards, settings, withoutScans, profiles)
+        val viewModel = HistoryViewModel(history, savedCards, settings, withoutScans, profiles, io)
         viewModel.onToday(today)
         show(viewModel)
 
         assertTrue(state(viewModel).isLoaded)
     }
 
+    @Test
+    fun `the meals are worked out away from the main thread`() = runTest {
+        histories(ana)
+        val elsewhere = TestCoroutineScheduler()
+        val viewModel = HistoryViewModel(history, savedCards, settings, cards, profiles, StandardTestDispatcher(elsewhere))
+        viewModel.onToday(today)
+        show(viewModel)
+        assertFalse(state(viewModel).isLoaded)
+
+        elsewhere.runCurrent()
+
+        assertEquals(ana.id, state(viewModel).selected?.id)
+    }
+
     private fun TestScope.viewModel(today: LocalDate? = this@HistoryViewModelTest.today): HistoryViewModel {
-        val viewModel = HistoryViewModel(history, savedCards, settings, cards, profiles)
+        val viewModel = HistoryViewModel(history, savedCards, settings, cards, profiles, io)
         today?.let(viewModel::onToday)
         show(viewModel)
         return viewModel

@@ -2,6 +2,7 @@ package st.misa.menzomat.history.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
@@ -30,8 +32,6 @@ import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.card.displayName
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.history.domain.meals.MealHistory
-import st.misa.menzomat.history.domain.meals.MonthSummary
-import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.history.domain.meals.mealHistory
 import st.misa.menzomat.history.domain.meals.summaryOf
 import st.misa.menzomat.history.domain.model.SavedStudent
@@ -40,7 +40,10 @@ import st.misa.menzomat.history.domain.repository.CardStatus
 import st.misa.menzomat.history.domain.repository.HistoryRepository
 import st.misa.menzomat.history.domain.repository.SavedCardRepository
 
-/** Never collects [CardRepository.scans]: a second collector would start a second NFC read. */
+/**
+ * Never collects [CardRepository.scans]: a second collector would start a second NFC read. [io] is where the meals
+ * are worked out.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HistoryViewModel(
     private val history: HistoryRepository,
@@ -48,6 +51,7 @@ class HistoryViewModel(
     settings: SettingsRepository,
     cards: CardRepository,
     private val profiles: ProfileRegistry,
+    io: CoroutineDispatcher,
 ) : ViewModel(), HistoryActions {
 
     private val today = MutableStateFlow<LocalDate?>(null)
@@ -70,16 +74,15 @@ class HistoryViewModel(
         picked,
     ) { (card, status), students, picked ->
         val current = picked.during(card)
-        fun student(id: Long?) = students.firstOrNull { it.id == id }
         Selection(
             status = status,
             students = students,
-            student = student(current.studentId)
-                ?: student((status as? CardStatus.Saved)?.studentId)
+            student = students.firstOrNull { it.id == current.studentId }
+                ?: students.firstOrNull { status.isOf(it) }
                 ?: students.firstOrNull(),
             month = current.month,
         )
-    }.shareIn(viewModelScope, SharingStarted.WhileSubscribed(), replay = 1)
+    }.shareIn(viewModelScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), replay = 1)
 
     /** Worked out again only when the student or their scans change, not for every month shown. */
     private val meals: Flow<StudentMeals> = selection
@@ -87,7 +90,8 @@ class HistoryViewModel(
         .distinctUntilChanged()
         .flatMapLatest { student -> student?.let { (id, carriesOver) -> mealsOf(id, carriesOver) } ?: flowOf(StudentMeals()) }
 
-    val uiState: StateFlow<HistoryUiState> = combine(
+    /** Off the main thread, which would otherwise go through every scan. */
+    private val shown: StateFlow<Shown?> = combine(
         selection,
         meals,
         settings.settings.map { it.isHistoryOn }.distinctUntilChanged(),
@@ -95,10 +99,21 @@ class HistoryViewModel(
         mode,
     ) { selection, meals, isOn, today, mode ->
         // The meals of a student just selected come a moment later.
-        if (meals.studentId == selection.student?.id) stateOf(selection, meals.history, isOn, today, mode) else null
+        if (meals.studentId == selection.student?.id) shown(selection, meals.history, isOn, today, mode) else null
     }
         .filterNotNull()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HistoryUiState())
+        .flowOn(io)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
+
+    /** Loads anew after a while away, so that the tab does not start from what it showed before. */
+    val uiState: StateFlow<HistoryUiState> = shown
+        .filterNotNull()
+        .map { it.state }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS, replayExpirationMillis = 0),
+            HistoryUiState(),
+        )
 
     /** Nothing is loaded until the first call. */
     fun onToday(today: LocalDate) {
@@ -111,7 +126,11 @@ class HistoryViewModel(
 
     override fun onSaveCard() {
         val dump = lastCard.value?.dump ?: return
-        viewModelScope.launch { savedCards.save(dump) }
+        viewModelScope.launch {
+            savedCards.save(dump)
+            // Its student is shown now, whoever was picked before.
+            pick { Picked(it.turn) }
+        }
     }
 
     override fun onSelectStudent(id: Long) = pick { Picked(it.turn, studentId = id) }
@@ -125,11 +144,11 @@ class HistoryViewModel(
     }
 
     override fun onEarlier() {
-        if (uiState.value.period?.canGoEarlier == true) move(-1)
+        if (shown.value?.state?.period?.canGoEarlier == true) move(-1)
     }
 
     override fun onLater() {
-        if (uiState.value.period?.canGoLater == true) move(1)
+        if (shown.value?.state?.period?.canGoLater == true) move(1)
     }
 
     override fun onOpenMonth(month: YearMonth) {
@@ -138,15 +157,9 @@ class HistoryViewModel(
     }
 
     private fun move(by: Int) {
-        val today = today.value ?: return
-        val summary = uiState.value.period?.summary ?: return
-        pick { current ->
-            val month = when (summary) {
-                is MonthSummary -> summary.month.plus(by, DateTimeUnit.MONTH)
-                is YearSummary -> YearMonth(summary.year + by, (current.month ?: today.yearMonth).month)
-            }
-            current.copy(month = month)
-        }
+        val month = shown.value?.month ?: return
+        val unit = if (mode.value == PeriodMode.Month) DateTimeUnit.MONTH else DateTimeUnit.YEAR
+        pick { it.copy(month = month.plus(by, unit)) }
     }
 
     private fun pick(change: (Picked) -> Picked) {
@@ -163,35 +176,42 @@ class HistoryViewModel(
         .filter { (index, scans) -> index == 0 || scans.isNotEmpty() }
         .map { (_, scans) -> StudentMeals(studentId, mealHistory(scans, carriesOver)) }
 
-    private fun stateOf(
+    private fun shown(
         selection: Selection,
         history: MealHistory?,
         isOn: Boolean,
         today: LocalDate,
         mode: PeriodMode,
-    ) = HistoryUiState(
-        isLoaded = true,
-        isOn = isOn,
-        unsavedCard = (selection.status as? CardStatus.NotSaved)?.takeIf { isOn }?.let { UnsavedCard(it.details.name()) },
-        students = selection.students.map { it.toOption() },
-        selected = selection.student?.takeIf { history != null }?.toOption(),
-        period = history?.shown(selection.month, today.yearMonth, mode),
-    )
-
-    private fun MealHistory.shown(picked: YearMonth?, current: YearMonth, mode: PeriodMode): ShownPeriod {
+    ): Shown {
+        val current = today.yearMonth
         // The phone's clock can be behind the first scan.
-        val first = minOf(firstDay.yearMonth, current)
-        val month = (picked ?: current).coerceIn(first, current)
+        val first = minOf(history?.firstDay?.yearMonth ?: current, current)
+        val month = (selection.month ?: current).coerceIn(first, current)
+        val state = HistoryUiState(
+            isLoaded = true,
+            isOn = isOn,
+            unsavedCard = (selection.status as? CardStatus.NotSaved)?.takeIf { isOn }?.let { UnsavedCard(it.details.name()) },
+            students = selection.students.map { it.toOption() },
+            selected = selection.student?.takeIf { history != null }?.toOption(),
+            period = history?.periodOf(month, mode, first, current),
+        )
+        return Shown(state, month)
+    }
+
+    private fun MealHistory.periodOf(month: YearMonth, mode: PeriodMode, first: YearMonth, last: YearMonth): ShownPeriod {
         val hasMealsEver = records.isNotEmpty()
         return when (mode) {
-            PeriodMode.Month -> ShownPeriod(summaryOf(month), month > first, month < current, hasMealsEver)
-            PeriodMode.Year -> ShownPeriod(
-                summary = summaryOf(month.year),
-                canGoEarlier = month.year > first.year,
-                canGoLater = month.year < current.year,
-                hasMealsEver = hasMealsEver,
-            )
+            PeriodMode.Month -> ShownPeriod(summaryOf(month), month > first, month < last, hasMealsEver)
+            PeriodMode.Year ->
+                ShownPeriod(summaryOf(month.year), month.year > first.year, month.year < last.year, hasMealsEver)
         }
+    }
+
+    /** A card that is not saved any more can still have a history. */
+    private fun CardStatus?.isOf(student: SavedStudent): Boolean = when (this) {
+        is CardStatus.Saved -> student.id == studentId
+        is CardStatus.NotSaved -> student.key == key
+        CardStatus.NotEligible, null -> false
     }
 
     private fun SavedStudent.toOption() =
@@ -215,6 +235,9 @@ class HistoryViewModel(
         val student: SavedStudent?,
         val month: YearMonth?,
     )
+
+    /** [month] is the place in both modes: the month shown, or the one the year goes back to. */
+    private data class Shown(val state: HistoryUiState, val month: YearMonth)
 
     private data class StudentMeals(val studentId: Long? = null, val history: MealHistory? = null)
 

@@ -73,5 +73,5 @@ val sharedModule = module {
 
     viewModel { CardViewModel(get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
-    viewModel { HistoryViewModel(get(), get(), get(), get(), get()) }
+    viewModel { HistoryViewModel(get(), get(), get(), get(), get(), get(IO)) }
 }

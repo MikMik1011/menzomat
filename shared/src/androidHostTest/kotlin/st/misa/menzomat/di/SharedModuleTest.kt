@@ -1,12 +1,16 @@
 package st.misa.menzomat.di
 
+import androidx.lifecycle.viewModelScope
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -49,7 +53,7 @@ class SharedModuleTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun `everything the app asks for can be created`() {
+    fun `everything the app asks for can be created`() = runTest {
         val koin = koinApplication { modules(sharedModule, fakePlatform) }.koin
 
         koin.get<CardRepository>()
@@ -63,7 +67,8 @@ class SharedModuleTest {
         koin.get<HistoryRepository>()
         koin.get<CardViewModel>()
         koin.get<SettingsViewModel>()
-        koin.get<HistoryViewModel>()
+        // It follows the last card from the start, which must not outlive the main dispatcher of this test.
+        koin.get<HistoryViewModel>().viewModelScope.coroutineContext.job.cancelAndJoin()
     }
 
     @Test
