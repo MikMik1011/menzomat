@@ -59,6 +59,11 @@ class CardViewModel(
     private val _effects = Channel<CardEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
+    private val _needsCardScreen = Channel<Unit>(Channel.CONFLATED)
+
+    /** A scan ended that the History tab cannot show: an error, a card that is not saved, or any card while history is off. */
+    val needsCardScreen: Flow<Unit> = _needsCardScreen.receiveAsFlow()
+
     private val decoder = StoredCardDecoder(repository, settings, resolver)
 
     /** The card being deleted. It is not saved any more, but must not ask to be saved until the next card is on screen. */
@@ -130,10 +135,13 @@ class CardViewModel(
                         isReading.value = false
                         // Two reads can overlap when a tap opens the app: a failed first one no longer matters.
                         error.value = null
+                        // On its own, so the next card never waits for the database.
+                        launch { if (!isShownInHistory(event.dump)) _needsCardScreen.trySend(Unit) }
                     }
                     is ScanEvent.Failed -> {
                         isReading.value = false
                         error.value = event.error
+                        _needsCardScreen.trySend(Unit)
                     }
                 }
             }
@@ -242,6 +250,9 @@ class CardViewModel(
         val faculty = decoded.unknownFaculty ?: return
         _effects.trySend(CardEffect.ReportUnknownFaculty(decoded.profile.name, faculty.id, decoded.dump.toAttachment()))
     }
+
+    private suspend fun isShownInHistory(dump: CardDump): Boolean =
+        settings.settings.first().isHistoryOn && savedCards.statusOf(dump).first() is CardStatus.Saved
 
     private fun currentDump(): CardDump? = uiState.value.content.dump
 

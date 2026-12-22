@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -170,7 +171,7 @@ class CardViewModelTest {
 
     private fun CardUiState.dumpOnScreen(): CardDump = assertIs<CardContent.Decoded>(content).dump
 
-    private fun kotlinx.coroutines.test.TestScope.states(vm: CardViewModel): List<CardUiState> {
+    private fun TestScope.states(vm: CardViewModel): List<CardUiState> {
         val seen = mutableListOf<CardUiState>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { seen += it } }
         return seen
@@ -353,6 +354,64 @@ class CardViewModelTest {
         repository.scanEvents.emit(ScanEvent.Completed(dump))
 
         assertNull(seen.last().error)
+    }
+
+    /** How many times a scan that ends with [events] asked for the card screen. */
+    private suspend fun TestScope.cardScreenRequestsAfter(vararg events: ScanEvent): Int {
+        val vm = viewModel(StubProfile("ns", 100))
+        var requests = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.needsCardScreen.collect { requests++ } }
+        repository.scanEvents.subscriptionCount.first { it > 0 }
+        repository.scanEvents.emit(ScanEvent.Started)
+        assertEquals(0, requests, "a scan that has only started")
+        events.forEach { repository.scanEvents.emit(it) }
+        return requests
+    }
+
+    @Test
+    fun `a scan of a saved card needs the card screen only while history is off`() = runTest {
+        save(dump)
+
+        assertEquals(1, cardScreenRequestsAfter(ScanEvent.Completed(dump)))
+        settings.setHistoryOn(true)
+        assertEquals(0, cardScreenRequestsAfter(ScanEvent.Completed(dump)))
+    }
+
+    @Test
+    fun `a card that is not saved needs the card screen always`() = runTest {
+        save()
+
+        assertEquals(1, cardScreenRequestsAfter(ScanEvent.Completed(dump)))
+        settings.setHistoryOn(true)
+        assertEquals(1, cardScreenRequestsAfter(ScanEvent.Completed(dump)))
+    }
+
+    @Test
+    fun `a card that is not eligible needs the card screen always`() = runTest {
+        assertEquals(1, cardScreenRequestsAfter(ScanEvent.Completed(dump)))
+        settings.setHistoryOn(true)
+        assertEquals(1, cardScreenRequestsAfter(ScanEvent.Completed(dump)))
+    }
+
+    @Test
+    fun `a card that is not read needs the card screen always`() = runTest {
+        assertEquals(1, cardScreenRequestsAfter(ScanEvent.Failed(CardReadError.TagLost)))
+        settings.setHistoryOn(true)
+        assertEquals(1, cardScreenRequestsAfter(ScanEvent.Failed(CardReadError.TagLost)))
+    }
+
+    @Test
+    fun `opening a saved card does not need the card screen`() = runTest {
+        save(dump)
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+        var requests = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.needsCardScreen.collect { requests++ } }
+
+        repository.show(dump)
+
+        assertEquals(dump, assertIs<CardContent.Decoded>(seen.last().content).dump)
+        assertEquals(0, requests)
     }
 
     @Test
