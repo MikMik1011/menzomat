@@ -106,6 +106,29 @@ class ContrastTest {
         assertEquals(ContrastLevel.High, contrastLevelOf(1f))
     }
 
+    @Test
+    fun `meal colors stand out on the cards of both schemes`() {
+        listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
+            val colors = mealColors(scheme)
+            listOf("breakfast" to colors.breakfast, "lunch" to colors.lunch, "dinner" to colors.dinner).forEach { (meal, color) ->
+                val ratio = contrast(scheme.surfaceContainerLow, color)
+                assertTrue(ratio >= COMPONENT, "$name $meal contrast $ratio")
+            }
+        }
+    }
+
+    @Test
+    fun `numbers are readable on every year shade of both schemes`() {
+        listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
+            val shades = yearShades(scheme)
+            assertEquals(5, shades.size)
+            shades.forEachIndexed { index, shade ->
+                val ratio = contrast(shade.container, shade.content)
+                assertTrue(ratio >= TEXT, "$name shade $index contrast $ratio")
+            }
+        }
+    }
+
     private fun schemeName(dark: Boolean, level: ContrastLevel) = "${if (dark) "dark" else "light"} $level"
 
     @Test
