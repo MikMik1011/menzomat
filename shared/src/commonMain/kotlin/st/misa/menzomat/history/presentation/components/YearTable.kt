@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +59,9 @@ private val LINE = 1.dp
 
 /** The labels share a narrow column, so that the months keep their room; at large font sizes they shrink to fit it. */
 private const val SMALLEST_LABEL_SHARE = 0.4f
+
+/** Kept free on each side of a month's total: without cells around them, two totals would read as one number. */
+private val TOTAL_INSET = 1.5.dp
 
 /** Small enough that a month's numbers fit its column at the largest font sizes. */
 private val SMALLEST_NUMBER = 4.sp
@@ -168,7 +172,12 @@ private fun MonthColumn(
         Spacer(Modifier.height(LINE))
         Box(Modifier.height(totalRow), contentAlignment = Alignment.Center) {
             if (meals.total > 0) {
-                MonthNumber(meals.total, MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                MonthNumber(
+                    meals.total,
+                    // The space between the digits is the same at every size, which leaves less for the digits.
+                    MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.sp),
+                    Modifier.padding(horizontal = TOTAL_INSET),
+                )
             }
         }
         Text(initial, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -177,9 +186,10 @@ private fun MonthColumn(
 
 /** A number in a month's narrow column. It shrinks rather than wrap or be cut, which would show another number. */
 @Composable
-private fun MonthNumber(number: Int, style: TextStyle) {
+private fun MonthNumber(number: Int, style: TextStyle, modifier: Modifier = Modifier) {
     Text(
         number.toString(),
+        modifier = modifier,
         style = style,
         maxLines = 1,
         softWrap = false,
