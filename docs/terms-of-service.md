@@ -6,7 +6,7 @@
 
 ## English
 
-Last updated: 21 December 2026
+Last updated: 22 December 2026
 
 These terms cover your use of Menzomat, a free, open-source Android app that reads a student canteen card over NFC and shows what is stored on it. By installing or using the app you agree to them. If you do not agree, do not use the app.
 
@@ -31,18 +31,19 @@ The app is free. It has no paid features, no subscriptions and no ads. A tip thr
 
 ### What the app shows
 
-Everything the app shows is read from the card as it is, at the moment you last tapped it, and decoded by the app. The format of the card is not published by the student centers: it was worked out from real cards, so the app can get things wrong.
+What the app shows about a card is read from the card at the moment you tapped it and decoded by the app. Meal history is worked out by the app from those readings. The format of the card is not published by the student centers: it was worked out from real cards, so the app can get things wrong.
 
 - **The card is not the official record.** Your meals, cash balance and dates as the student center keeps them are what count at the canteen. If the app and the canteen disagree, the canteen is right.
-- **The stored card can be out of date.** The app shows the last card it read until you tap the card again, so anything you bought or ate since is not in it.
+- **The stored card can be out of date.** The app shows the last card it read, or a saved card you open, as it was when last tapped, so anything bought or eaten since is not in it.
 - **Some values are worked out by the app**, not written on the card: meals that carry over to the next month, the date the card must be renewed by (Belgrade cards do not store it), the year of study and faculty names.
+- **Meal history can be incomplete.** The app sees a card only when you tap it, so meals or their days can be missing, and some meals have no exact date.
 - Do not rely on the app alone for anything that matters to you, such as whether you can eat today or whether your card is still valid. Check with your student center.
 
 Home screen widgets show your meals and cash balance to anyone who can see your home screen. They never show your name, card number or faculty.
 
 ### Your data
 
-What the app does with data is described in the [privacy policy](privacy-policy.md). In short, the app has no internet access and keeps the last card read only on your phone. The raw data you can share, copy or save contains personal data, including the holder's national identification number, so where you send it is your responsibility. "Report a bug" only opens a draft in your email app; nothing is sent until you send it.
+What the app does with data is described in the [privacy policy](privacy-policy.md). In short, the app has no internet access and keeps the last card read, the cards you save and their meal history only on your phone. The raw data you can share, copy or save contains personal data, including the holder's national identification number, so where you send it is your responsibility. "Report a bug" only opens a draft in your email app; nothing is sent until you send it.
 
 ### No warranty
 
@@ -72,7 +73,7 @@ contact@misa.st
 
 ## Srpski
 
-Poslednja izmena: 21. decembar 2026.
+Poslednja izmena: 22. decembar 2026.
 
 Ovi uslovi važe za korišćenje aplikacije Menzomat, besplatne Android aplikacije otvorenog koda koja preko NFC-a čita studentsku menza karticu i prikazuje šta je na njoj zapisano. Instaliranjem ili korišćenjem aplikacije prihvatate ove uslove. Ako se ne slažete s njima, nemojte koristiti aplikaciju.
 
@@ -97,18 +98,19 @@ Aplikacija je besplatna. Nema plaćenih funkcija, pretplata ni reklama. Donacija
 
 ### Šta aplikacija prikazuje
 
-Sve što aplikacija prikazuje pročitano je sa kartice onako kako je zapisano, u trenutku kada ste je poslednji put prislonili, i dekodirano u aplikaciji. Studentski centri ne objavljuju format kartice: on je utvrđen na osnovu stvarnih kartica, pa aplikacija može da pogreši.
+Ono što aplikacija prikazuje o kartici pročitano je sa nje u trenutku kada ste je prislonili i dekodirano u aplikaciji. Istoriju obroka aplikacija izračunava iz tih čitanja. Studentski centri ne objavljuju format kartice: on je utvrđen na osnovu stvarnih kartica, pa aplikacija može da pogreši.
 
 - **Kartica nije zvanična evidencija.** U menzi važe vaši obroci, stanje novca i datumi onako kako ih vodi studentski centar. Ako se aplikacija i menza ne slažu, važi ono što kaže menza.
-- **Sačuvana kartica može biti zastarela.** Aplikacija prikazuje poslednju pročitanu karticu dok je ponovo ne prislonite, pa ono što ste od tada kupili ili pojeli nije u njoj.
+- **Prikazana kartica može biti zastarela.** Aplikacija prikazuje poslednju pročitanu karticu, ili sačuvanu karticu koju otvorite, onakvu kakva je bila pri poslednjem prislanjanju, pa ono što je od tada kupljeno ili pojedeno nije u njoj.
 - **Neke vrednosti izračunava aplikacija**, a nisu zapisane na kartici: obroci koji se prenose u sledeći mesec, datum do kog kartica mora biti produžena (beogradske kartice ga ne čuvaju), godina studija i nazivi fakulteta.
+- **Istorija obroka može biti nepotpuna.** Aplikacija vidi karticu samo kada je prislonite, pa neki obroci ili njihovi dani mogu da nedostaju, a neki obroci nemaju tačan datum.
 - Ne oslanjajte se samo na aplikaciju za ono što vam je važno, na primer da li danas možete da jedete ili da li vam kartica još važi. Proverite u svom studentskom centru.
 
 Vidžeti na početnom ekranu prikazuju vaše obroke i stanje novca svakome ko vidi vaš početni ekran. Nikada ne prikazuju vaše ime, broj kartice ni fakultet.
 
 ### Vaši podaci
 
-Šta aplikacija radi s podacima opisano je u [politici privatnosti](privacy-policy.md). Ukratko, aplikacija nema pristup internetu i poslednju pročitanu karticu čuva samo na vašem telefonu. Sirovi podaci koje možete da podelite, kopirate ili sačuvate sadrže lične podatke, uključujući JMBG vlasnika, pa ste vi odgovorni za to kome ih šaljete. „Prijavi grešku” samo otvara nacrt u vašoj aplikaciji za e-poštu; ništa se ne šalje dok ga vi ne pošaljete.
+Šta aplikacija radi s podacima opisano je u [politici privatnosti](privacy-policy.md). Ukratko, aplikacija nema pristup internetu, a poslednju pročitanu karticu, kartice koje sačuvate i njihovu istoriju obroka čuva samo na vašem telefonu. Sirovi podaci koje možete da podelite, kopirate ili sačuvate sadrže lične podatke, uključujući JMBG vlasnika, pa ste vi odgovorni za to kome ih šaljete. „Prijavi grešku” samo otvara nacrt u vašoj aplikaciji za e-poštu; ništa se ne šalje dok ga vi ne pošaljete.
 
 ### Bez garancije
 

@@ -22,7 +22,9 @@ You can read more about the app, the card and the development process at **[misa
 - Name, faculty, year of study, index number, card number, the issue date and the date the card must be renewed by
 - A warning when that date has passed or is within 30 days
 - A few extras, such as the last medical check-up and the transaction counter (shown as Menza XP)
-- The raw data exactly as read from the card, to copy or share (useful for adding a new kind of card)
+- The raw data exactly as read from the card (except in a saved copy, which leaves out the national id), to copy or share (useful for adding a new kind of card)
+- Saved cards, yours or a friend's, to open again after another card was read
+- Meal history by month and year for the saved cards, off until you turn it on
 
 Home screen widgets show the next meal, the meals left and the cash balance, and never your name or card number. The app can also open by itself when you tap your card; that is off until you turn it on in the settings.
 
@@ -31,8 +33,8 @@ Serbian and English, light and dark theme, and optionally the colors of your wal
 ## How it works
 
 1. **One tap reads everything.** The card is a MIFARE DESFire EV3, and the canteen data on it is readable without a key. The phone reads every application and file the card allows into a generic dump.
-2. **A profile decodes it.** Each university has a *profile* that knows how that university lays out its card. A profile scores a dump (does this look like my card?) and decodes it into meals, balances and dates. The app picks the best match by itself, you can force a profile in the settings at any time, and the app asks if another profile fits the card better than the one you forced. The saved dump is decoded again, so you do not have to tap the card again.
-3. **The screen shows the result.** The last card you read is kept on the phone, so you can look at it without the card.
+2. **A profile decodes it.** Each university has a *profile* that knows how that university lays out its card. A profile scores a dump (does this look like my card?) and decodes it into meals, balances and dates. The app picks the best match by itself, you can force a profile in the settings at any time, and the app asks if another profile fits the card better than the one you forced. The stored dump is decoded again, so you do not have to tap the card again.
+3. **The screen shows the result.** The last card you read is kept on the phone, and any card you save, so you can look at them without the card.
 
 ## The card
 
@@ -40,11 +42,11 @@ How the Novi Sad card is laid out, and how it was reverse engineered, is written
 
 The short version: DESFire application `0x0D0000` with files `0x00` to `0x0A`, all free to read. Meals, balances and dates are plain binary and one terminal-software quirk (months counted from 0 on older terminals, from 1 on newer) is handled per card.
 
-File `0x00` also holds the holder's national id (JMBG). The app deliberately leaves it out and never decodes or shows it, though it is still in the raw data, which is the card exactly as read.
+File `0x00` also holds the holder's national id (JMBG). The app deliberately leaves it out and never decodes or shows it, though it is still in the raw data, which is the card exactly as read, except in a saved copy.
 
 ## Privacy
 
-The full [privacy policy](docs/privacy-policy.md) is in the repo, in English and Serbian. In short: nothing leaves your phone. NFC is the only Android permission the app asks for. It has no internet permission, so it cannot reach the internet. The last card read is stored on the phone, and any other card only once you save it, with one copy of its latest read without the national id; meal history, off until you turn it on, adds the meal, cash and transaction numbers of each scan of the saved cards. All of it stays on the phone and out of backups: the trash icon on the Card tab deletes the card on screen and its saved copy, the one in History deletes that student's history, turning history off deletes nothing, and uninstalling deletes everything. Sharing, copying or saving the raw data is something you do yourself; saving uses the system "save as" dialog, so the app needs no storage permission. "Report a bug" in the settings only opens a draft in your email app, with the card on the Card tab attached; nothing is sent until you send it.
+The full [privacy policy](docs/privacy-policy.md) is in the repo, in English and Serbian. In short: nothing leaves your phone. NFC is the only Android permission the app asks for. It has no internet permission, so it cannot reach the internet. The last card read is stored on the phone, and any other card only once you save it, with one copy of its latest read without the national id; meal history, off until you turn it on, adds the meal, cash and transaction numbers of each scan of the saved cards. All of it stays on the phone, out of backups and device transfers: the trash icon on the Card tab deletes the card on screen and its saved copy, the one in History deletes that student's history, turning history off deletes nothing, and uninstalling deletes everything. Sharing, copying or saving the raw data is something you do yourself; saving uses the system "save as" dialog, so the app needs no storage permission. "Report a bug" in the settings only opens a draft in your email app, with the card on the Card tab attached; nothing is sent until you send it.
 
 ## Terms of service
 

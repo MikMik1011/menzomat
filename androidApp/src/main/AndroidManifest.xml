@@ -26,7 +26,7 @@
         </intent>
     </queries>
 
-    <!-- The last card read contains personal data, so it must not end up in cloud backups. -->
+    <!-- The cards and meal history the app keeps are personal data, so they must not end up in cloud backups. -->
     <application
         android:name=".MenzomatApplication"
         android:allowBackup="false"

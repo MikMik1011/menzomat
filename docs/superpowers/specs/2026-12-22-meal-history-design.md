@@ -1,6 +1,6 @@
 # Saved cards, meal history and statistics: design
 
-Date: 2026-12-22. Status: meal history approved on 2026-12-22; saved cards added the same day and not approved yet.
+Date: 2026-12-22. Status: meal history and saved cards approved on 2026-12-22.
 
 Items marked **(my call)** were not discussed and are proposals. Everything else was decided in the conversation.
 
