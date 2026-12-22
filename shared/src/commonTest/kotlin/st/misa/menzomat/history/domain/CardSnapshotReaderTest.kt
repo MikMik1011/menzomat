@@ -70,6 +70,12 @@ class CardSnapshotReaderTest {
     }
 
     @Test
+    fun `a card of a faculty the app has no name for is eligible`() {
+        val snapshot = assertNotNull(reader.snapshotOf(cardDump(currentCard.with(7 to padded("630306 3230392f3232", 22)))))
+        assertEquals(StudentKey("ns", 99, "209/22"), snapshot.key)
+    }
+
+    @Test
     fun `a card of an unknown city is not eligible`() {
         assertNull(reader.snapshotOf(cardDump(currentCard.withCity(0x09))))
         assertNull(reader.snapshotOf(cardDump(currentCard.with(1 to null))), "unreadable city")
@@ -136,16 +142,27 @@ class CardSnapshotReaderTest {
     }
 
     @Test
+    fun `a missing last name does not let the national id stand in for it`() {
+        val snapshot = assertNotNull(reader.snapshotOf(cardWithNames(text("ANA") + text(id))))
+
+        assertEquals(StudentDetails(null, null, 4, StudyLevel.Undergraduate), snapshot.details)
+    }
+
+    @Test
     fun `no damaged name length leaves a byte of the national id`() {
         val intact = padded(text("ANA") + text("ANIC") + text(id), 256)
         val lengthPositions = listOf(0, 4)
         for (position in lengthPositions) {
             for (length in 0..255) {
                 val damaged = intact.replaceRange(position * 2, position * 2 + 2, length.toString(16).padStart(2, '0'))
-                val kept = ns.withoutNationalId(cardWithNames(damaged)).nameFile()
+                val dump = cardWithNames(damaged)
+                val kept = ns.withoutNationalId(dump).nameFile()
+                val details = assertNotNull(reader.snapshotOf(dump)).details
+                val names = listOfNotNull(details.firstName, details.lastName)
 
                 assertEquals(256, kept.size)
                 assertTrue(kept.none { it.toInt().toChar() in '0'..'9' }, "length $length at $position")
+                assertTrue(names.none { name -> name.any { it in '0'..'9' } }, "length $length at $position in a name")
             }
         }
     }

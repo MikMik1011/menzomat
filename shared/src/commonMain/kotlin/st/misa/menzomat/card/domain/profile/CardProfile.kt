@@ -30,6 +30,9 @@ interface CardProfile {
     /** Tolerant: never throws on unexpected bytes. A bad field becomes null plus a warning. */
     fun decode(dump: CardDump): StudentCard
 
-    /** [dump] with the holder's national id blanked; everything [decode] reads stays as it was. */
+    /**
+     * [dump] with the holder's national id blanked; everything [decode] reads stays as it was. The exception is a
+     * name file that is damaged or has a digit in a name: there the id cannot be told apart, so both names go too.
+     */
     fun withoutNationalId(dump: CardDump): CardDump
 }

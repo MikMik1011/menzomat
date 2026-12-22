@@ -19,7 +19,9 @@ class CardSnapshotReader(private val resolver: ProfileResolver) {
         val runnerUp = resolution.candidates.getOrNull(1)
         if (runnerUp != null && runnerUp.score >= resolution.score) return null
 
-        val card = resolution.profile.decode(dump)
+        // Read from the blanked copy, so a damaged name file cannot put the national id into the details.
+        val kept = resolution.profile.withoutNationalId(dump)
+        val card = resolution.profile.decode(kept)
         val institution = card.institution ?: return null
         val facultyId = institution.faculty?.id ?: return null
         val index = institution.studentId ?: return null
@@ -47,7 +49,7 @@ class CardSnapshotReader(private val resolver: ProfileResolver) {
                 lastTransactionMeals = card.lastTransaction?.mealsEaten,
                 cashRsd = card.cashBalanceRsd,
             ),
-            card = resolution.profile.withoutNationalId(dump),
+            card = kept,
         )
     }
 }
