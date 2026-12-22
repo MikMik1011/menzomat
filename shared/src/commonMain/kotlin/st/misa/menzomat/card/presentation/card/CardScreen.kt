@@ -1,5 +1,6 @@
 package st.misa.menzomat.card.presentation.card
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import st.misa.menzomat.shared.resources.action_delete_data
 import st.misa.menzomat.shared.resources.action_settings
 import st.misa.menzomat.shared.resources.card_save
 import st.misa.menzomat.shared.resources.card_title
+import st.misa.menzomat.ui.components.FollowScroll
 import st.misa.menzomat.ui.theme.MeasuredPage
 import st.misa.menzomat.ui.theme.ScreenInsets
 import st.misa.menzomat.ui.theme.centeredContentInset
@@ -57,6 +59,7 @@ import st.misa.menzomat.ui.theme.contentMaxWidth
 import st.misa.menzomat.ui.theme.hasTwoColumns
 import st.misa.menzomat.ui.theme.screenMargin
 import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.theme.spatialSpec
 import st.misa.menzomat.ui.theme.titleStartingAt
 import st.misa.menzomat.ui.theme.withoutBottom
 
@@ -74,9 +77,12 @@ fun CardScreen(
     // The uid of the card the delete question is about: another card can be read while it is open.
     var askedToDelete by rememberSaveable { mutableStateOf<String?>(null) }
     val shownUid = state.content.dump?.uid
+    val scrollState = rememberScrollState()
+    TopWhenThereIsNews(state, scrollState)
     val margin = screenMargin()
     // Material's colors, not the hero's teal, so the bar never merges with the hero; it tints once content scrolls under it.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    scrollBehavior.state.FollowScroll(scrollState)
 
     // Measured, so the title lines up with the centered body, and the columns fit, at the width the page really has.
     MeasuredPage(modifier) { pageWidth ->
@@ -114,7 +120,7 @@ fun CardScreen(
             ) {
                 if (state.isLoaded) {
                     Body(
-                        state, actions, isWide = hasTwoColumns(pageWidth), margin,
+                        state, actions, isWide = hasTwoColumns(pageWidth), margin, scrollState,
                         bottomInset = innerPadding.calculateBottomPadding(),
                         onPickProfile = { pickerOpen = true },
                     )
@@ -161,18 +167,39 @@ fun CardScreen(
     }
 }
 
+/**
+ * Takes the page to its top for a read error or a card other than the one shown, whose name and save notice are there.
+ * The same card read again leaves the page where it is, and so does turning the phone or coming back to the tab.
+ */
+@Composable
+private fun TopWhenThereIsNews(state: CardUiState, scrollState: ScrollState) {
+    val uid = state.content.dump?.uid
+    val hasError = state.error != null
+    var seenUid by rememberSaveable { mutableStateOf<String?>(null) }
+    var hasSeenError by rememberSaveable { mutableStateOf(false) }
+    val scrollSpec = spatialSpec<Float>()
+    LaunchedEffect(state.isLoaded, uid, hasError) {
+        if (!state.isLoaded) return@LaunchedEffect
+        val isNews = uid != seenUid || (hasError && !hasSeenError)
+        seenUid = uid
+        hasSeenError = hasError
+        if (isNews) scrollState.animateScrollTo(0, scrollSpec)
+    }
+}
+
 @Composable
 private fun Body(
     state: CardUiState,
     actions: CardActions,
     isWide: Boolean,
     margin: Dp,
+    scrollState: ScrollState,
     bottomInset: Dp,
     onPickProfile: () -> Unit,
 ) {
     val spacing = MaterialTheme.spacing
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (state.isReading && state.content != CardContent.Empty) {

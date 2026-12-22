@@ -62,6 +62,7 @@ import st.misa.menzomat.shared.resources.holder_unknown
 import st.misa.menzomat.shared.resources.nav_history
 import st.misa.menzomat.shared.resources.prompt_title
 import st.misa.menzomat.ui.components.ConfirmDialog
+import st.misa.menzomat.ui.components.FollowScroll
 import st.misa.menzomat.ui.components.IconBadge
 import st.misa.menzomat.ui.components.Notice
 import st.misa.menzomat.ui.components.NoticeTextAction
@@ -94,6 +95,7 @@ fun HistoryScreen(
     val scrollState = rememberScrollState()
     val margin = screenMargin()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    scrollBehavior.state.FollowScroll(scrollState)
 
     // Measured, so the title lines up with the centered body at the width the page really has.
     MeasuredPage(modifier) { pageWidth ->

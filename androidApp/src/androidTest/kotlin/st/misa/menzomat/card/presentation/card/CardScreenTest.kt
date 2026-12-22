@@ -3,6 +3,7 @@ package st.misa.menzomat.card.presentation.card
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -10,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.SemanticsMatcher
@@ -20,12 +22,14 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -100,6 +104,7 @@ import st.misa.menzomat.shared.resources.warnings_title
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.testPlatform
 import st.misa.menzomat.ui.theme.MenzomatTheme
+import kotlin.test.assertNotEquals
 import kotlin.time.Clock
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -333,6 +338,55 @@ class CardScreenTest {
         state = first
         rule.onNodeWithText(string(Res.string.delete_data_title)).assertDoesNotExist()
         assertEquals(emptyList<String>(), actions.deleted)
+    }
+
+    /** The card page in a window too low for it, so that it scrolls on any device. */
+    private fun showLow(state: () -> CardUiState) = rule.setContent {
+        CompositionLocalProvider(LocalPlatformServices provides platform) {
+            MenzomatTheme {
+                Box(Modifier.height(320.dp)) {
+                    CardScreen(state(), NoCardActions, onOpenSettings = {}, snackbarHostState = SnackbarHostState())
+                }
+            }
+        }
+    }
+
+    private fun scrollDown() {
+        rule.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 300f) }
+        rule.waitForIdle()
+        assertNotEquals(0f, position())
+    }
+
+    private fun position() = rule.onNode(hasScrollAction()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+    @Test
+    fun aReadErrorBringsThePageToItsTop() {
+        val first = CardUiState(isLoaded = true, content = decoded())
+        var state by mutableStateOf(first)
+        showLow { state }
+        scrollDown()
+
+        state = first.copy(error = CardReadError.TagLost)
+
+        rule.waitForIdle()
+        assertEquals(0f, position())
+    }
+
+    @Test
+    fun anotherCardStartsAtItsTopAndTheSameOneKeepsThePlace() {
+        val first = CardUiState(isLoaded = true, content = decoded())
+        var state by mutableStateOf(first)
+        showLow { state }
+        scrollDown()
+        val scrolled = position()
+
+        state = first.copy(content = decoded().copy(dump = dump.copy(readAtEpochMillis = 1)))
+        rule.waitForIdle()
+        assertEquals(scrolled, position())
+
+        state = first.copy(content = decoded().copy(dump = dump.copy(uid = "04BB")))
+        rule.waitForIdle()
+        assertEquals(0f, position())
     }
 
     /** How wide one meal is beside the rail, in a window of this width: a column of its own takes less than half. */

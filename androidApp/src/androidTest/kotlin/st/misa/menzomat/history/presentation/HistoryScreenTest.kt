@@ -1,25 +1,36 @@
 package st.misa.menzomat.history.presentation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -301,6 +312,36 @@ class HistoryScreenTest {
 
         rule.onNodeWithText(string(Res.string.history_delete_title, "Ana Anić")).assertIsDisplayed()
         assertEquals(scrolled, position())
+    }
+
+    /** The screen alone at a fixed size, whatever bars the device has. */
+    private fun showAtFixedSize(state: () -> HistoryUiState) = rule.setContent {
+        CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+            MenzomatTheme {
+                Box(Modifier.requiredSize(360.dp, 600.dp).consumeWindowInsets(WindowInsets.safeDrawing)) {
+                    HistoryScreen(state(), actions, today, isReading = false, onOpenSettings = {}, Modifier.testTag("screen"))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theTopBarIsPlainAgainOnceAShortPageReplacesAScrolledOne() {
+        val ranges = (1..10).map { MealRecord(LocalDateRange(LocalDate(2026, 12, it), LocalDate(2026, 12, it + 1)), MealBalance(0, 1, 0)) }
+        val shown = mutableStateOf(state(summary = month(undated = ranges)))
+        showAtFixedSize { shown.value }
+        fun barColor(): Color {
+            rule.waitForIdle()
+            val screen = rule.onNodeWithTag("screen").captureToImage()
+            return screen.toPixelMap()[screen.width / 2, screen.height / 20]
+        }
+        val plain = barColor()
+        rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        assertNotEquals(plain, barColor())
+
+        shown.value = HistoryUiState(isLoaded = true, isOn = true)
+
+        assertEquals(plain, barColor())
     }
 
     @Test
