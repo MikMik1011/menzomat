@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -26,7 +27,6 @@ import st.misa.menzomat.card.domain.profile.DecodedDump
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.profile.ProfileResolver
 import st.misa.menzomat.card.domain.profile.Scored
-import st.misa.menzomat.card.domain.profile.StoredCard
 import st.misa.menzomat.card.domain.profile.StoredCardDecoder
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
@@ -60,20 +60,30 @@ class CardViewModel(
     /** The card being deleted. It is not saved any more, but must not ask to be saved until the next card is on screen. */
     private val deletedDump = MutableStateFlow<CardDump?>(null)
 
-    /** The stored card and whether it is saved, always of the same dump, so a new card never shows the last one's offer. */
+    /**
+     * Whether the stored card is saved, with the uid of the card it is about. Null until the saved cards answer: they
+     * may be slow or never do, and the card is shown without waiting for them.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val cardWithStatus: Flow<Pair<StoredCard, CardStatus>> = decoder.storedCard.flatMapLatest { storedCard ->
-        val dump = storedCard.decoded?.dump
-        if (dump == null) flowOf(storedCard to CardStatus.NotEligible) else savedCards.statusOf(dump).map { storedCard to it }
-    }
+    private val savedStatus: Flow<Pair<String, CardStatus>?> = repository.lastDump.distinctUntilChanged()
+        .flatMapLatest { dump -> if (dump == null) flowOf(null) else savedCards.statusOf(dump).map { dump.uid to it } }
+        .onStart { emit(null) }
 
-    private val cardState: Flow<CardUiState> = combine(cardWithStatus, savedCards.cards, deletedDump) { (storedCard, status), saved, deleted ->
+    private val cardState: Flow<CardUiState> = combine(
+        decoder.storedCard,
+        savedStatus,
+        savedCards.cards.onStart { emit(emptyList()) },
+        deletedDump,
+    ) { storedCard, savedStatus, saved, deleted ->
+        val dump = storedCard.decoded?.dump
         val content = storedCard.decoded?.toContent() ?: CardContent.Empty
+        // Only what is known of this very card: the one before it may have been saved, or not.
+        val status = savedStatus?.takeIf { (uid, _) -> uid == dump?.uid }?.second
         CardUiState(
             selection = storedCard.selection,
             content = content,
-            saveOffer = if (deleted != null && storedCard.decoded?.dump == deleted) SaveOffer.None else status.toOffer(),
-            cardChoices = choicesFor(content, status, saved),
+            saveOffer = if (status == null || dump == deleted) SaveOffer.None else status.toOffer(),
+            cardChoices = if (status == null) CardChoices() else choicesFor(content, status, saved),
         )
     }
 

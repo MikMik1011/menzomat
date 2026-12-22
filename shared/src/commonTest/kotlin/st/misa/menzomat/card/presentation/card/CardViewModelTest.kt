@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -37,6 +39,8 @@ import st.misa.menzomat.fake.FakeSavedCardRepository
 import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.model.StudentDetails
 import st.misa.menzomat.history.domain.model.StudentKey
+import st.misa.menzomat.history.domain.repository.CardStatus
+import st.misa.menzomat.history.domain.repository.SavedCardRepository
 import st.misa.menzomat.history.presentation.StudentOption
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -92,6 +96,18 @@ class CardViewModelTest {
         override fun withoutNationalId(dump: CardDump) = dump
     }
 
+    /** Storage that is slow to open: what is asked before [hasAnswered] waits for it. */
+    private class SlowSavedCards(private val cardsOnceOpen: SavedCardRepository) : SavedCardRepository by cardsOnceOpen {
+        val hasAnswered = MutableStateFlow(false)
+        override val cards: Flow<List<SavedStudent>> = onceOpen { cardsOnceOpen.cards }
+        override fun statusOf(dump: CardDump): Flow<CardStatus> = onceOpen { cardsOnceOpen.statusOf(dump) }
+
+        private fun <T> onceOpen(source: () -> Flow<T>): Flow<T> = flow {
+            hasAnswered.first { it }
+            emitAll(source())
+        }
+    }
+
     private val repository = FakeRepository()
     private val settings = FakeSettings()
     private val savedCards = FakeSavedCardRepository()
@@ -108,7 +124,7 @@ class CardViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(vararg profiles: CardProfile): CardViewModel {
+    private fun viewModel(vararg profiles: CardProfile, savedCards: SavedCardRepository = this.savedCards): CardViewModel {
         val registry = ProfileRegistry(profiles.toList())
         return CardViewModel(repository, settings, ProfileResolver(registry), savedCards, registry)
     }
@@ -588,5 +604,64 @@ class CardViewModelTest {
         vm.onOpenSavedCard(own.id)
 
         assertEquals(before, seen.last())
+    }
+
+    @Test
+    fun `a card is shown while the saved cards do not answer`() = runTest {
+        save(friendsDump)
+        repository.dump.value = dump
+        val seen = states(viewModel(StubProfile("ns", 100), savedCards = SlowSavedCards(savedCards)))
+
+        assertTrue(seen.last().isLoaded)
+        assertEquals(dump, seen.last().dumpOnScreen())
+        assertEquals(SaveOffer.None, seen.last().saveOffer)
+        assertEquals(CardChoices(), seen.last().cardChoices)
+    }
+
+    @Test
+    fun `the offer and the choices follow once the saved cards answer`() = runTest {
+        save(friendsDump)
+        repository.dump.value = dump
+        val slow = SlowSavedCards(savedCards)
+        val seen = states(viewModel(StubProfile("ns", 100), savedCards = slow))
+        assertEquals(dump, seen.last().dumpOnScreen())
+
+        slow.hasAnswered.value = true
+
+        assertEquals(SaveOffer.Notice, seen.last().saveOffer)
+        assertEquals(listOf(StudentOption.UNSAVED, friend.id), seen.last().cardChoices.options.map { it.id })
+    }
+
+    @Test
+    fun `a card that turns out to be saved never asks to be saved`() = runTest {
+        save(dump)
+        repository.dump.value = dump
+        val slow = SlowSavedCards(savedCards)
+        val seen = states(viewModel(StubProfile("ns", 100), savedCards = slow))
+        assertEquals(dump, seen.last().dumpOnScreen())
+
+        slow.hasAnswered.value = true
+        // The next card is asked about anew, and must not take over what was known of this one.
+        slow.hasAnswered.value = false
+        repository.dump.value = friendsDump
+
+        assertEquals(friendsDump, seen.last().dumpOnScreen())
+        assertTrue(seen.all { it.saveOffer == SaveOffer.None && it.cardChoices == CardChoices() })
+    }
+
+    @Test
+    fun `an unsaved card read again keeps its notice while the saved cards are asked`() = runTest {
+        save()
+        repository.dump.value = dump
+        val slow = SlowSavedCards(savedCards).apply { hasAnswered.value = true }
+        val seen = states(viewModel(StubProfile("ns", 100), savedCards = slow))
+        assertEquals(SaveOffer.Notice, seen.last().saveOffer)
+
+        slow.hasAnswered.value = false
+        val readAgain = dump.copy(readAtEpochMillis = 5)
+        repository.dump.value = readAgain
+
+        assertEquals(readAgain, seen.last().dumpOnScreen())
+        assertEquals(SaveOffer.Notice, seen.last().saveOffer)
     }
 }
