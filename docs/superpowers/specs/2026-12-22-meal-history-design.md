@@ -183,11 +183,12 @@ First, the meals `b`'s last transaction shows that `a` did not: on the same date
 
 - **Shown by `b`'s last transaction:** on its date, which can be before the day of the scan. Meals that were not scanned today still count for today when the card is scanned tomorrow before eating.
 - **Hidden:** on a day only when no other day is possible. Otherwise the meal is undated, over the days it could be from. The app never guesses, for example that three lunches within three days were one a day. **(decided with the user)** The order of meals (breakfast, lunch, dinner) gives the possible days, for each type on its own:
-  - The first is the day `a` was last seen, or the next day if a later meal is already counted for that day: no lunch follows a dinner.
+  - The first is the day `a` was last seen, or the next day if a later meal is already known for that day, counted or only shown by `a`: no lunch follows a dinner.
   - The last is the day before `b`'s date, since a new day hid the meal. After a top-up it is `b`'s own date, unless `b` shows an earlier meal: a dinner hidden behind today's lunch is from an earlier day.
   - If that leaves no day, the meals were not eaten in the usual order. The order is then ignored: every day from the one `a` was last seen on is possible, up to `b`'s date after a top-up and up to the day before without one.
 - The undated meals of one gap share a single range.
-- If `a` was last seen on `b`'s date, or later because the clock was ahead, everything is from `b`'s date. If the clock was behind, `a` counts as seen on the date of its last transaction.
+- If `a` was last seen on `b`'s date, everything is from `b`'s date.
+- If the phone's clock was wrong when `a` was scanned, behind its last transaction or ahead of `b`'s date, `a` counts as seen on the date of its last transaction. That date is on the card, so it is all that is known.
 
 Examples:
 
@@ -197,13 +198,14 @@ Examples:
 - Scanned Monday before eating, then breakfast, lunch and two dinners. On Tuesday only a top-up, then scanned: all four are undated, "Mon–Tue". The card looks the same if they were eaten on Tuesday before the top-up.
 - Scanned Monday before eating, then nine meals until Thursday, three of each, and on Friday a top-up and a scan: all nine are undated, "Mon–Fri".
 - Scanned Monday after the first of two lunches, then Tuesday after lunch: the second lunch is on Monday. With a top-up in between it could be from either day, so it is undated, "Mon–Tue".
+- Scanned Monday after lunch with the phone's clock a week ahead, then a lunch a day and a scan on Friday after lunch: Friday's lunch is on Friday. The other three are undated, "Mon–Thu", since the first could be a second one from Monday.
 - Scanned on 30 November after lunch, then a dinner, and a lunch on 1 December before the next scan. In Novi Sad the dinner is on 30 November. In Belgrade only the lunch is counted.
 
 **What can go wrong:** a meal eaten out of the usual order, such as a lunch after a dinner, can land on a wrong day when it was not scanned. The number of meals is still right.
 
 **Over a month's end** meals that were not scanned can be missing. In Belgrade those are all that the last transaction no longer shows. In Novi Sad that happens when meals were also bought after the last scan and before the month ended, after three or more top-ups, and when more than one month passed between the scans.
 
-These rules were tried on every order of meals, top-ups and scans: about 870,000 over up to four days with at most one of each meal a day, and about 1.5 million over up to three days with up to two of each. Within a month the number of meals was always right, no meal was on a wrong day, and every range held the real day.
+These rules were tried on every order of meals, top-ups and scans: about 870,000 over up to four days with at most one of each meal a day, and about 1.5 million over up to three days with up to two of each. Within a month the number of meals was always right, no meal was on a wrong day, and every range held the real day. The same held for the about 1 million of these that the app's tests repeat with the phone's clock a week ahead at the first scan.
 
 The price is more undated meals. In made-up months of scans they were about 2% for people who scan 9 of 10 meals, 10% for 7 of 10, and 15% for one scan a day. Putting them on the likeliest day left 1%, 5% and 7%, but up to 1.5% of all meals were then on a wrong day.
 
@@ -314,7 +316,7 @@ Written first, with made-up cards:
 
 - First scan: its meals on their date, a top-up, a date in an older month, a replacement card, after a deleted history, an unreadable transaction; a later scan adds to it without counting anything twice.
 - Counting: a meal, several in one scan, the first meal of a new day, a top-up then a meal, the same meal again after a top-up, only a top-up, meals hidden by a new day and by a top-up, one bought and eaten, balances that cannot be used (a new month in Belgrade, left to buy missing, against the counter), a new month in Novi Sad (a forgotten meal, meals bought in it, meals bought before it started, two months later), a counter that moved for another reason or went down.
-- Dating: a forgotten scan made up for the next day, yesterday's dinner seen today with and without a top-up, a whole day forgotten, as many meals as days, several days with a top-up, yesterday or today after a top-up (nothing eaten since, a meal since, a meal that cannot be from today or from yesterday), a second helping with and without a top-up, meals out of order, a clock that was ahead and one that was behind. And every order of meals, top-ups and scans over up to three days, with and without second helpings: every day and every range has to match what was really eaten.
+- Dating: a forgotten scan made up for the next day, yesterday's dinner seen today with and without a top-up, a whole day forgotten, as many meals as days, several days with a top-up, yesterday or today after a top-up (nothing eaten since, a meal since, a meal that cannot be from today or from yesterday), a second helping with and without a top-up, meals out of order, a clock that was ahead and one that was behind. And every order of meals, top-ups and scans over up to three days, with and without second helpings, and with the clock ahead at the first scan: every day and every range has to match what was really eaten.
 - Totals: undated meals count in their month, in its count in the year and in the year's total; a range over a month's end and over a year's end.
 - Calendar: first weekday, leap February, one lunch and two dinners, two of each, four of one, an empty day, a day inside an undated range, the day of the latest scan after a lunch and after a dinner, a band across weeks and over a month's end.
 - Saved cards, all with history off: not saved until asked, replaced by a newer scan, without the national id but decoded the same, opened without a scan, deleted with another saved card taking its place and with none left, a closed notice, same index at two faculties, new uid with the same key, forced profile, storage failure.

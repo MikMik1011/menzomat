@@ -209,6 +209,37 @@ class MealHistoryTest {
     }
 
     @Test
+    fun `meals forgotten after a scan with the clock ahead are not put on the day of the next one`() {
+        // Monday's lunch, scanned with the clock a week ahead, and then a lunch a day, scanned on Friday.
+        val history = historyOf(
+            scan(december(14), m(0, 1, 0), seen = december(21)),
+            scan(december(18), m(0, 1, 0), counter = 112, balance = m(10, 16, 15)),
+        )
+
+        assertEquals(
+            listOf(
+                on(december(14), m(0, 1, 0)),
+                MealRecord(december(14)..december(17), m(0, 3, 0)),
+                on(december(18), m(0, 1, 0)),
+            ),
+            history.records,
+        )
+        assertEquals(setOf(Meal.Lunch), history.possibleOn(december(14)))
+    }
+
+    @Test
+    fun `any meal is possible where some could not be told after a scan with the clock ahead`() {
+        val history = historyOf(
+            scan(december(14), m(0, 1, 0), seen = december(21)),
+            scan(december(18), m(0, 1, 0), counter = 111, left = m(6, 6, 6)),
+        )
+
+        assertEquals(listOf(on(december(14), m(0, 1, 0)), on(december(18), m(0, 1, 0))), history.records)
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(14)))
+        for (day in 15..17) assertEquals(everyMeal, history.possibleOn(december(day)), "$day December")
+    }
+
+    @Test
     fun `any meal is possible where some could not be told`() {
         val history = historyOf(
             scan(december(20), m(0, 1, 0)),
@@ -286,6 +317,20 @@ class MealHistoryTest {
         )
 
         assertEquals(listOf(on(december(21), m(0, 0, 1)), on(december(22), m(0, 1, 0))), history.records)
+    }
+
+    @Test
+    fun `a meal shown but not counted tells which day a hidden one is from too`() {
+        // After the dinner a lunch and a top-up, and a breakfast: the lunch is a late one of the 21st or an early one of the 22nd.
+        val history = historyOf(
+            scan(december(21), m(0, 0, 1), startsEmpty = true),
+            scan(december(22), m(1, 0, 0), counter = 108, balance = m(9, 20, 15), left = m(5, 4, 5)),
+        )
+
+        assertEquals(
+            listOf(on(december(22), m(1, 0, 0)), MealRecord(december(21)..december(22), m(0, 1, 0))),
+            history.records,
+        )
     }
 
     @Test

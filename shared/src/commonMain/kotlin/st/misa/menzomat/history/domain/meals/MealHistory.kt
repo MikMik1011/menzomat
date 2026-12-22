@@ -58,7 +58,7 @@ fun mealHistory(scans: List<SavedScan>, carriesOver: Boolean, zone: TimeZone = C
         val before = latestOfCard.put(scan.numbers.cardUid, scan)
         if (before != null) {
             val meals = newMeals(before.numbers, scan.numbers, carriesOver) ?: continue
-            val dated = dateMeals(meals, before, scan, countedOn(before.dayOf(before.lastSeen)), zone)
+            val dated = dateMeals(meals, before, scan, zone, ::countedOn)
             dated.records.forEach(::count)
             possible += dated.possible
         } else {

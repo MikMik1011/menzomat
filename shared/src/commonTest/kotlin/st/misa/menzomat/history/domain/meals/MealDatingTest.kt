@@ -18,12 +18,8 @@ class MealDatingTest {
         before: ScanNumbers,
         after: ScanNumbers,
         meals: NewMeals,
-        counted: MealBalance = shownOn(seen, before),
-    ) = dateMeals(meals, scanOn(seen, before), scanOn(after.lastTransactionDate!!, after), counted)
-
-    /** The meals [scan] shows for the day it was last seen, which is no earlier than its last transaction. */
-    private fun shownOn(seen: LocalDate, scan: ScanNumbers): MealBalance =
-        if (scan.lastTransactionDate!! >= seen) scan.lastTransactionMeals!! else MealBalance.NONE
+        counted: Map<LocalDate, MealBalance> = emptyMap(),
+    ) = dateMeals(meals, scanOn(seen, before), scanOn(after.lastTransactionDate!!, after)) { counted[it] ?: MealBalance.NONE }
 
     private fun meals(
         shown: MealBalance = MealBalance.NONE,
@@ -210,7 +206,36 @@ class MealDatingTest {
     fun `the phone clock is ahead`() {
         val meals = meals(shown = m(0, 1, 0), hidden = m(0, 0, 1))
         val dated = date(december(25), numbers(21, m(0, 1, 0)), numbers(22, m(0, 1, 0)), meals)
-        assertEquals(listOf(on(22, m(0, 1, 1))), dated.records)
+        assertEquals(listOf(on(22, m(0, 1, 0)), on(21, m(0, 0, 1))), dated.records)
+    }
+
+    @Test
+    fun `the phone clock was ahead and several days were forgotten`() {
+        val meals = meals(shown = m(0, 1, 0), hidden = m(1, 3, 0))
+        val dated = date(december(21), numbers(14, m(0, 1, 0)), numbers(18, m(0, 1, 0)), meals)
+        assertEquals(listOf(on(18, m(0, 1, 0)), on(14..17, m(1, 3, 0))), dated.records)
+        assertEquals(listOf(possible(Meal.Breakfast, 15..17), possible(Meal.Lunch, 14..17)), dated.possible)
+    }
+
+    @Test
+    fun `with the phone clock ahead the meals counted are those of the last transaction`() {
+        val meals = meals(hidden = m(0, 1, 0), hadTopUp = true)
+        fun recordsWith(day: Int) = date(
+            seen = december(25),
+            before = numbers(21, m(0, 0, 0)),
+            after = numbers(22, m(0, 0, 0)),
+            meals = meals,
+            counted = mapOf(december(day) to m(0, 0, 1)),
+        ).records
+        assertEquals(listOf(on(22, m(0, 1, 0))), recordsWith(day = 21))
+        assertEquals(listOf(on(21..22, m(0, 1, 0))), recordsWith(day = 25))
+    }
+
+    @Test
+    fun `the date on the card went back`() {
+        val meals = meals(shown = m(0, 1, 0), hidden = m(0, 0, 1))
+        val dated = date(december(22), numbers(22, m(0, 1, 0)), numbers(21, m(0, 1, 0)), meals)
+        assertEquals(listOf(on(21, m(0, 1, 1))), dated.records)
     }
 
     @Test
@@ -227,7 +252,7 @@ class MealDatingTest {
             before = numbers(21, m(0, 0, 0)),
             after = numbers(22, m(0, 0, 0)),
             meals = meals(hidden = m(0, 1, 0), hadTopUp = true),
-            counted = counted,
+            counted = mapOf(december(21) to counted),
         ).records
         assertEquals(listOf(on(21..22, m(0, 1, 0))), recordsWith(counted = m(0, 0, 0)))
         assertEquals(listOf(on(22, m(0, 1, 0))), recordsWith(counted = m(0, 0, 1)))
@@ -245,7 +270,7 @@ class MealDatingTest {
     fun `the day a scan was seen is the one in Belgrade`() {
         val before = scanOn(december(21), numbers(20, m(0, 1, 0))).copy(lastSeen = Instant.parse("2026-12-21T23:30:00Z"))
         val after = scanOn(december(23), numbers(23, m(0, 0, 0)))
-        val dated = dateMeals(meals(hidden = m(0, 0, 1)), before, after, counted = MealBalance.NONE)
+        val dated = dateMeals(meals(hidden = m(0, 0, 1)), before, after, countedOn = { MealBalance.NONE })
         assertEquals(listOf(on(22, m(0, 0, 1))), dated.records)
     }
 
@@ -326,7 +351,14 @@ class MealDatingTest {
     fun `some could not be told and the phone clock is ahead`() {
         val meals = meals(shown = m(0, 1, 0), isComplete = false)
         val dated = date(december(25), numbers(21, m(0, 1, 0)), numbers(22, m(0, 1, 0)), meals)
-        assertEquals(listOf(possible(Meal.Breakfast, 22..22), possible(Meal.Lunch, 22..22)), dated.possible)
+        assertEquals(
+            listOf(
+                possible(Meal.Breakfast, 22..22),
+                possible(Meal.Lunch, 21..22),
+                possible(Meal.Dinner, 21..21),
+            ),
+            dated.possible,
+        )
     }
 
     @Test
@@ -342,14 +374,27 @@ class MealDatingTest {
     }
 
     @Test
-    fun `every order over a new month is counted right or not at all`() {
+    fun `every order is dated right too when the phone clock was ahead at the first scan`() {
+        val once = MealOrders(december(14), lastDay = december(16), topUps = 2, daysAhead = 7)
+        val twice = MealOrders(december(14), lastDay = december(15), topUps = 2, helpings = 2, daysAhead = 7)
+        assertEquals(400_107, once.forEach(::assertCountedAndDated))
+        assertEquals(623_381, twice.forEach(::assertCountedAndDated))
+    }
+
+    @Test
+    fun `every order over a new month is counted right or not at all`() = assertCountedRightOverANewMonth(daysAhead = 0)
+
+    @Test
+    fun `the same when the phone clock was ahead at the first scan`() = assertCountedRightOverANewMonth(daysAhead = 7)
+
+    private fun assertCountedRightOverANewMonth(daysAhead: Int) {
         val newYear = LocalDate(2027, 1, 1)
         var complete = 0
         val tried = listOf(0, 1, 3).flatMap { bought ->
             listOf(
-                MealOrders(december(31), lastDay = newYear, topUps = 2, bought = bought),
-                MealOrders(december(31), lastDay = LocalDate(2027, 1, 2), topUps = 1, bought = bought),
-                MealOrders(december(30), lastDay = newYear, topUps = 1, bought = bought),
+                MealOrders(december(31), lastDay = newYear, topUps = 2, bought = bought, daysAhead = daysAhead),
+                MealOrders(december(31), lastDay = LocalDate(2027, 1, 2), topUps = 1, bought = bought, daysAhead = daysAhead),
+                MealOrders(december(30), lastDay = newYear, topUps = 1, bought = bought, daysAhead = daysAhead),
             )
         }.sumOf { orders ->
             orders.forEach { order ->
@@ -360,8 +405,10 @@ class MealDatingTest {
                 } else {
                     val eaten = order.eaten.sum()
                     val counted = meals.shown + meals.hidden
-                    if (Meal.entries.any { counted[it] > eaten[it] }) order.fail(meals)
-                    assertNothingEatenIsCalledSkipped(order, order.date(meals))
+                    if (Meal.entries.any { counted[it] > eaten[it] }) order.failWith(meals)
+                    val dated = order.date(meals)
+                    assertEatenThen(order, dated)
+                    assertNothingEatenIsCalledSkipped(order, dated)
                 }
             }
         }
@@ -373,29 +420,33 @@ class MealDatingTest {
     private fun assertCountedAndDated(order: MealOrder) {
         val meals = order.newMeals()
         val eaten = order.eaten.sum()
-        if (!meals.isComplete || meals.shown + meals.hidden != eaten) order.fail(meals)
+        if (!meals.isComplete || meals.shown + meals.hidden != eaten) order.failWith(meals)
         val dated = order.date(meals)
-        if (dated.records.fold(MealBalance.NONE) { sum, record -> sum + record.meals } != eaten) order.fail(dated)
+        if (dated.records.fold(MealBalance.NONE) { sum, record -> sum + record.meals } != eaten) order.failWith(dated)
+        assertEatenThen(order, dated)
+        assertNothingEatenIsCalledSkipped(order, dated)
+    }
+
+    /** The meals of every record were eaten on its day, or on the days of its range. */
+    private fun assertEatenThen(order: MealOrder, dated: DatedMeals) {
         for (record in dated.records) {
             val eatenThen = order.eaten.filter { it.day in record.days }.sum()
-            if (Meal.entries.any { record.meals[it] > eatenThen[it] }) order.fail(dated)
+            if (Meal.entries.any { record.meals[it] > eatenThen[it] }) order.failWith(dated)
         }
-        assertNothingEatenIsCalledSkipped(order, dated)
     }
 
     /** Every meal eaten is in the record of its day or possible on it. */
     private fun assertNothingEatenIsCalledSkipped(order: MealOrder, dated: DatedMeals) {
         for ((meal, day) in order.eaten) {
             val isDated = dated.records.any { it.isDated && day in it.days && it.meals[meal] > 0 }
-            if (!isDated && dated.possible.none { it.meal == meal && day in it.days }) order.fail(dated)
+            if (!isDated && dated.possible.none { it.meal == meal && day in it.days }) order.failWith(dated)
         }
     }
 
     private fun MealOrder.newMeals() = newMeals(before.numbers, after.numbers, carriesOver = true)!!
 
-    private fun MealOrder.date(meals: NewMeals) =
-        dateMeals(meals, before, after, counted = shownOn(firstDay, before.numbers))
+    private fun MealOrder.date(meals: NewMeals) = dateMeals(meals, before, after, countedOn = { MealBalance.NONE })
 
-    private fun MealOrder.fail(result: Any): Nothing =
+    private fun MealOrder.failWith(result: Any): Nothing =
         fail("From ${before.numbers} to ${after.numbers}, eaten $eaten: $result")
 }

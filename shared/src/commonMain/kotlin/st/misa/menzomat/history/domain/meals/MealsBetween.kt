@@ -107,29 +107,33 @@ private fun eatenByBalances(before: ScanNumbers, after: ScanNumbers, carriesOver
 }
 
 /**
- * [counted] is what the history already has for the day [before] was last seen, which can be more than [before] shows.
+ * [countedOn] is what the history already has for a day. Asked for the day from which [before] was last seen, it can
+ * have more than [before] shows, from scans before that, or less, when [before] shows meals that were not counted.
  */
 fun dateMeals(
     meals: NewMeals,
     before: SavedScan,
     after: SavedScan,
-    counted: MealBalance,
     zone: TimeZone = CARD_TIME_ZONE,
+    countedOn: (LocalDate) -> MealBalance,
 ): DatedMeals {
     val dateBefore = requireNotNull(before.numbers.lastTransactionDate) { "newMeals leaves such a scan out" }
+    val mealsBefore = requireNotNull(before.numbers.lastTransactionMeals) { "newMeals leaves such a scan out" }
     val date = requireNotNull(after.numbers.lastTransactionDate) { "newMeals leaves such a scan out" }
     val mealsAfter = requireNotNull(after.numbers.lastTransactionMeals) { "newMeals leaves such a scan out" }
     val dayBefore = date.minus(1, DateTimeUnit.DAY)
 
-    // The phone's clock may have been behind the card's last transaction, or ahead of the next one.
-    val seen = minOf(maxOf(before.lastSeen.toLocalDateTime(zone).date, dateBefore), date)
-    val latestCounted = Meal.entries.lastOrNull { counted[it] > 0 }
+    // A day outside these two is from a clock that was wrong, so only the card's own date is known.
+    val seen = before.lastSeen.toLocalDateTime(zone).date.takeIf { it in dateBefore..date } ?: minOf(dateBefore, date)
+    val counted = countedOn(seen)
+    val shownBefore = if (seen == dateBefore) mealsBefore else MealBalance.NONE
+    val latestKnown = Meal.entries.lastOrNull { maxOf(counted[it], shownBefore[it]) > 0 }
     val firstShown = Meal.entries.firstOrNull { mealsAfter[it] > 0 }
     val end = if (meals.hadTopUp || !meals.isComplete) date else dayBefore
 
     /** The days the usual order of meals leaves for one that is not shown; empty when it leaves none. */
     fun daysInOrder(meal: Meal): LocalDateRange {
-        val first = if (latestCounted != null && meal < latestCounted) seen.plus(1, DateTimeUnit.DAY) else seen
+        val first = if (latestKnown != null && meal < latestKnown) seen.plus(1, DateTimeUnit.DAY) else seen
         val last = if (firstShown != null && meal > firstShown) dayBefore else end
         return first..last
     }

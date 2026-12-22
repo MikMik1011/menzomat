@@ -12,12 +12,12 @@ import st.misa.menzomat.history.domain.model.ScanNumbers
 internal data class EatenMeal(val meal: Meal, val day: LocalDate)
 
 /** Two scans of a card and what was really eaten in between. */
-internal class MealOrder(val firstDay: LocalDate, val before: SavedScan, val after: SavedScan, val eaten: List<EatenMeal>)
+internal class MealOrder(val before: SavedScan, val after: SavedScan, val eaten: List<EatenMeal>)
 
 /**
  * Every way to use a card from a scan on [firstDay] to a scan up to [lastDay]: each meal eaten up to [helpings]
  * times or skipped, up to [topUps] top-ups at any point, each buying [bought] of one meal, and both scans at
- * any point of their day. Meals carry over, as in Novi Sad.
+ * any point of their day. Meals carry over, as in Novi Sad. The phone's clock is [daysAhead] at the first scan.
  */
 internal class MealOrders(
     private val firstDay: LocalDate,
@@ -25,6 +25,7 @@ internal class MealOrders(
     private val topUps: Int,
     private val helpings: Int = 1,
     private val bought: Int = 1,
+    private val daysAhead: Int = 0,
 ) {
     /** Points of a day, one before each helping of each meal and one after the last. */
     private val endOfDay = Meal.entries.size * helpings
@@ -50,10 +51,10 @@ internal class MealOrders(
     }
 
     private fun goOnFrom(start: Int, numbers: ScanNumbers, check: (MealOrder) -> Unit) {
-        val before = scanOn(firstDay, numbers)
+        val before = scanOn(firstDay.plus(daysAhead, DateTimeUnit.DAY), numbers)
         fun goOn(day: LocalDate, point: Int, card: ScanNumbers, eaten: List<EatenMeal>, topUpsLeft: Int) {
             tried++
-            check(MealOrder(firstDay, before, before.copy(numbers = card), eaten))
+            check(MealOrder(before, before.copy(numbers = card), eaten))
             if (topUpsLeft > 0) {
                 val meal = Meal.entries[(point + topUpsLeft) % Meal.entries.size]
                 goOn(day, point, card.toppedUp(meal, day), eaten, topUpsLeft - 1)
