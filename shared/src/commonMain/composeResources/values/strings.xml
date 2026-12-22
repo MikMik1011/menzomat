@@ -165,4 +165,35 @@
     <string name="about_privacy">Politika privatnosti</string>
     <string name="about_terms">Uslovi korišćenja</string>
     <string name="about_tip">Časti autora ručkom u menzi</string>
+
+    <!-- History -->
+    <string name="nav_card">Kartica</string>
+    <string name="nav_history">Istorija</string>
+    <string name="history_title">Istorija obroka</string>
+    <string name="history_about">Vidi šta jedeš po danima i mesecima.</string>
+    <string name="history_privacy">Sve ostaje na ovom telefonu. Ovo možeš da promeniš u svakom trenutku.</string>
+    <string name="history_turn_on">Uključi</string>
+    <string name="history_scan_every_meal">Prisloni karticu posle svakog obroka</string>
+    <string name="history_scan_every_meal_why">Inače neki obroci mogu da nedostaju ili da budu bez datuma.</string>
+    <string name="history_got_it">Razumem</string>
+    <string name="history_save_name">Sačuvati: %1$s?</string>
+    <string name="history_off">Istorija je isključena</string>
+    <string name="history_month">Mesec</string>
+    <string name="history_year">Godina</string>
+    <string name="history_earlier">Ranije</string>
+    <string name="history_later">Kasnije</string>
+    <plurals name="history_meals">
+        <item quantity="one">obrok</item>
+        <item quantity="few">obroka</item>
+        <item quantity="other">obroka</item>
+    </plurals>
+    <string name="history_total">Ukupno</string>
+    <string name="history_no_meals">Nema obroka</string>
+    <string name="history_undated">Bez datuma, %1$s</string>
+    <string name="history_not_known">nije poznato</string>
+    <string name="history_description">%1$s: %2$s</string>
+    <string name="history_weekdays">P U S Č P S N</string>
+    <string name="history_months">J F M A M J J A S O N D</string>
+    <string name="history_delete">Obriši istoriju</string>
+    <string name="history_delete_title">Obrisati istoriju (%1$s)?</string>
 </resources>

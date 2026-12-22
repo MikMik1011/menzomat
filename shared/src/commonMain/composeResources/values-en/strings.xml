@@ -163,4 +163,34 @@
     <string name="about_privacy">Privacy policy</string>
     <string name="about_terms">Terms of service</string>
     <string name="about_tip">Buy the author a canteen lunch</string>
+
+    <!-- History -->
+    <string name="nav_card">Card</string>
+    <string name="nav_history">History</string>
+    <string name="history_title">Meal history</string>
+    <string name="history_about">See what you eat by day and month.</string>
+    <string name="history_privacy">Everything stays on this phone. You can change this anytime.</string>
+    <string name="history_turn_on">Turn on</string>
+    <string name="history_scan_every_meal">Scan your card after every meal</string>
+    <string name="history_scan_every_meal_why">Otherwise meals can be missing or have no date.</string>
+    <string name="history_got_it">Got it</string>
+    <string name="history_save_name">Save %1$s?</string>
+    <string name="history_off">History is off</string>
+    <string name="history_month">Month</string>
+    <string name="history_year">Year</string>
+    <string name="history_earlier">Earlier</string>
+    <string name="history_later">Later</string>
+    <plurals name="history_meals">
+        <item quantity="one">meal</item>
+        <item quantity="other">meals</item>
+    </plurals>
+    <string name="history_total">Total</string>
+    <string name="history_no_meals">No meals</string>
+    <string name="history_undated">Undated, %1$s</string>
+    <string name="history_not_known">not known</string>
+    <string name="history_description">%1$s: %2$s</string>
+    <string name="history_weekdays">M T W T F S S</string>
+    <string name="history_months">J F M A M J J A S O N D</string>
+    <string name="history_delete">Delete history</string>
+    <string name="history_delete_title">Delete the history of %1$s?</string>
 </resources>

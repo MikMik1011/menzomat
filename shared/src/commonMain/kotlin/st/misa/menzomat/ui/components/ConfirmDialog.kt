@@ -2,6 +2,7 @@ package st.misa.menzomat.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -35,7 +37,6 @@ private val DIALOG_WIDTH = 312.dp
  * no body text. The two answers share the width under it, the one that acts filled. [destructive] turns the icon's
  * badge and that button red, so a question that throws something away cannot be mistaken for any other.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConfirmDialog(
     icon: ImageVector,
@@ -54,6 +55,55 @@ fun ConfirmDialog(
     } else {
         colors.secondaryContainer to colors.onSecondaryContainer
     }
+    DialogFrame(icon, title, badgeColors, onDismiss, modifier) {
+        Row(Modifier.fillMaxWidth().padding(top = spacing.large), horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                ButtonLabel(dismissText)
+            }
+            Button(
+                onClick = onConfirm,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                colors = if (destructive) {
+                    ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+            ) { ButtonLabel(confirmText) }
+        }
+    }
+}
+
+/** Something to read, with one button. Closing it any way is [onDismiss]. */
+@Composable
+fun MessageDialog(icon: ImageVector, title: String, text: String, buttonText: String, onDismiss: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val spacing = MaterialTheme.spacing
+    DialogFrame(icon, title, colors.secondaryContainer to colors.onSecondaryContainer, onDismiss) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = AlertDialogDefaults.textContentColor,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = spacing.small),
+        )
+        Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = spacing.large).heightIn(min = 48.dp)) {
+            ButtonLabel(buttonText)
+        }
+    }
+}
+
+/** What the dialogs share: the icon in its badge, the title centered under it and, below them, [content]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DialogFrame(
+    icon: ImageVector,
+    title: String,
+    badgeColors: Pair<Color, Color>,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val spacing = MaterialTheme.spacing
     BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier.width(DIALOG_WIDTH)) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
@@ -72,22 +122,9 @@ fun ConfirmDialog(
                     style = MaterialTheme.typography.titleLarge,
                     color = AlertDialogDefaults.titleContentColor,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = spacing.medium, bottom = spacing.large),
+                    modifier = Modifier.padding(top = spacing.medium),
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        ButtonLabel(dismissText)
-                    }
-                    Button(
-                        onClick = onConfirm,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        colors = if (destructive) {
-                            ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
-                        } else {
-                            ButtonDefaults.buttonColors()
-                        },
-                    ) { ButtonLabel(confirmText) }
-                }
+                content()
             }
         }
     }
