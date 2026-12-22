@@ -1,0 +1,257 @@
+package st.misa.menzomat.history.presentation
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Nfc
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
+import st.misa.menzomat.history.domain.meals.MonthSummary
+import st.misa.menzomat.history.domain.meals.YearSummary
+import st.misa.menzomat.history.presentation.components.PeriodBar
+import st.misa.menzomat.history.presentation.components.PeriodCard
+import st.misa.menzomat.history.presentation.components.StudentPicker
+import st.misa.menzomat.shared.resources.Res
+import st.misa.menzomat.shared.resources.action_settings
+import st.misa.menzomat.shared.resources.card_save
+import st.misa.menzomat.shared.resources.card_save_confirm
+import st.misa.menzomat.shared.resources.delete_data_cancel
+import st.misa.menzomat.shared.resources.delete_data_confirm
+import st.misa.menzomat.shared.resources.history_about
+import st.misa.menzomat.shared.resources.history_delete
+import st.misa.menzomat.shared.resources.history_delete_title
+import st.misa.menzomat.shared.resources.history_off
+import st.misa.menzomat.shared.resources.history_privacy
+import st.misa.menzomat.shared.resources.history_save_name
+import st.misa.menzomat.shared.resources.history_title
+import st.misa.menzomat.shared.resources.history_turn_on
+import st.misa.menzomat.shared.resources.holder_unknown
+import st.misa.menzomat.shared.resources.nav_history
+import st.misa.menzomat.shared.resources.prompt_title
+import st.misa.menzomat.ui.components.ConfirmDialog
+import st.misa.menzomat.ui.components.IconBadge
+import st.misa.menzomat.ui.components.Notice
+import st.misa.menzomat.ui.components.NoticeTextAction
+import st.misa.menzomat.ui.components.NoticeTone
+import st.misa.menzomat.ui.platform.LocalPlatformServices
+import st.misa.menzomat.ui.theme.ScreenInsets
+import st.misa.menzomat.ui.theme.centeredContentInset
+import st.misa.menzomat.ui.theme.contentMaxWidth
+import st.misa.menzomat.ui.theme.screenMargin
+import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.theme.titleStartingAt
+import st.misa.menzomat.ui.theme.withoutBottom
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HistoryScreen(
+    state: HistoryUiState,
+    actions: HistoryActions,
+    today: LocalDate,
+    isReading: Boolean,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // The student the question is about, so a scan that selects another one does not change what gets deleted.
+    var studentToDelete by rememberSaveable { mutableStateOf<Long?>(null) }
+    val margin = screenMargin()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
+    // Measured, so the title lines up with the centered body at the width the screen really has.
+    BoxWithConstraints(modifier) {
+        val titleInset = centeredContentInset(maxWidth)
+        Scaffold(
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentWindowInsets = ScreenInsets.scaffold,
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(Res.string.nav_history), Modifier.titleStartingAt(titleInset + margin + MaterialTheme.spacing.small)) },
+                    windowInsets = ScreenInsets.topBar,
+                    scrollBehavior = scrollBehavior,
+                    actions = {
+                        state.selected?.let { student ->
+                            IconButton(onClick = { studentToDelete = student.id }) {
+                                Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.history_delete))
+                            }
+                        }
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(Icons.Rounded.Settings, contentDescription = stringResource(Res.string.action_settings))
+                        }
+                    },
+                )
+            },
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier.fillMaxSize().padding(innerPadding.withoutBottom()),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                if (state.isLoaded) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (isReading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        Column(
+                            modifier = Modifier.contentMaxWidth().fillMaxWidth().padding(
+                                start = margin,
+                                top = MaterialTheme.spacing.medium,
+                                end = margin,
+                                bottom = MaterialTheme.spacing.medium + innerPadding.calculateBottomPadding(),
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+                        ) {
+                            Body(state, actions, today)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    state.students.firstOrNull { it.id == studentToDelete }?.let { student ->
+        ConfirmDialog(
+            icon = Icons.Rounded.Delete,
+            title = stringResource(Res.string.history_delete_title, student.name ?: stringResource(Res.string.holder_unknown)),
+            confirmText = stringResource(Res.string.delete_data_confirm),
+            dismissText = stringResource(Res.string.delete_data_cancel),
+            onConfirm = {
+                studentToDelete = null
+                actions.onDeleteStudent(student.id)
+            },
+            onDismiss = { studentToDelete = null },
+            destructive = true,
+        )
+    }
+}
+
+@Composable
+private fun Body(state: HistoryUiState, actions: HistoryActions, today: LocalDate) {
+    val selected = state.selected
+    val period = state.period
+    if (selected == null || period == null) {
+        NoHistory(state, actions)
+        return
+    }
+    val unsaved = state.unsavedCard
+    if (!state.isOn) {
+        Notice(
+            text = stringResource(Res.string.history_off),
+            icon = Icons.Rounded.History,
+            tone = NoticeTone.Neutral,
+            action = { NoticeTextAction(stringResource(Res.string.history_turn_on), actions::onTurnOn) },
+        )
+    } else if (unsaved != null) {
+        Notice(
+            text = stringResource(Res.string.history_save_name, unsaved.name ?: stringResource(Res.string.holder_unknown)),
+            icon = Icons.Rounded.History,
+            tone = NoticeTone.Neutral,
+            action = { NoticeTextAction(stringResource(Res.string.card_save_confirm), actions::onSaveCard) },
+        )
+    }
+    StudentPicker(state.students, selected, onSelect = actions::onSelectStudent)
+    val summary = period.summary
+    PeriodBar(
+        isYear = summary is YearSummary,
+        label = when (summary) {
+            is MonthSummary -> LocalPlatformServices.current.dateFormatter.monthAndYear(summary.month)
+            is YearSummary -> summary.year.toString()
+        },
+        hasEarlier = period.canGoEarlier,
+        hasLater = period.canGoLater,
+        onSelectYear = { actions.onSelectMode(if (it) PeriodMode.Year else PeriodMode.Month) },
+        onEarlier = actions::onEarlier,
+        onLater = actions::onLater,
+    )
+    PeriodCard(summary, period.hasMealsEver, today, onOpenMonth = actions::onOpenMonth)
+}
+
+/** What stands in for a history there is none of yet: how to start one. */
+@Composable
+private fun NoHistory(state: HistoryUiState, actions: HistoryActions) {
+    val spacing = MaterialTheme.spacing
+    val card = state.unsavedCard
+    Column(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 320.dp).padding(vertical = spacing.large),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        when {
+            !state.isOn -> {
+                Badge(Icons.Rounded.History)
+                Title(stringResource(Res.string.history_title))
+                Line(stringResource(Res.string.history_about))
+                Line(stringResource(Res.string.history_privacy))
+                Button(onClick = actions::onTurnOn) { Text(stringResource(Res.string.history_turn_on)) }
+            }
+            card != null -> {
+                Badge(Icons.Rounded.History)
+                Title(card.name ?: stringResource(Res.string.holder_unknown))
+                Button(onClick = actions::onSaveCard) { Text(stringResource(Res.string.card_save)) }
+            }
+            else -> {
+                Badge(Icons.Rounded.Nfc)
+                Title(stringResource(Res.string.prompt_title))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Badge(icon: ImageVector) {
+    IconBadge(
+        icon,
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        size = 88.dp,
+        glyphSize = 44.dp,
+    )
+}
+
+@Composable
+private fun Title(text: String) {
+    Text(text, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+}
+
+@Composable
+private fun Line(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}

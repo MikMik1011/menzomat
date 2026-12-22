@@ -1,0 +1,249 @@
+package st.misa.menzomat.history.presentation
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
+import kotlinx.datetime.YearMonth
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
+import org.junit.Rule
+import org.junit.Test
+import st.misa.menzomat.card.domain.model.MealBalance
+import st.misa.menzomat.history.domain.meals.CalendarDay
+import st.misa.menzomat.history.domain.meals.MealRecord
+import st.misa.menzomat.history.domain.meals.MonthSummary
+import st.misa.menzomat.history.domain.meals.PeriodSummary
+import st.misa.menzomat.history.domain.meals.YearSummary
+import st.misa.menzomat.shared.resources.Res
+import st.misa.menzomat.shared.resources.card_save
+import st.misa.menzomat.shared.resources.card_save_confirm
+import st.misa.menzomat.shared.resources.delete_data_confirm
+import st.misa.menzomat.shared.resources.history_about
+import st.misa.menzomat.shared.resources.history_delete
+import st.misa.menzomat.shared.resources.history_delete_title
+import st.misa.menzomat.shared.resources.history_description
+import st.misa.menzomat.shared.resources.history_earlier
+import st.misa.menzomat.shared.resources.history_later
+import st.misa.menzomat.shared.resources.history_no_meals
+import st.misa.menzomat.shared.resources.history_not_known
+import st.misa.menzomat.shared.resources.history_off
+import st.misa.menzomat.shared.resources.history_privacy
+import st.misa.menzomat.shared.resources.history_save_name
+import st.misa.menzomat.shared.resources.history_scan_every_meal
+import st.misa.menzomat.shared.resources.history_title
+import st.misa.menzomat.shared.resources.history_turn_on
+import st.misa.menzomat.shared.resources.history_undated
+import st.misa.menzomat.shared.resources.meal_times
+import st.misa.menzomat.shared.resources.meals_dinner
+import st.misa.menzomat.shared.resources.meals_lunch
+import st.misa.menzomat.shared.resources.prompt_title
+import st.misa.menzomat.testPlatform
+import st.misa.menzomat.ui.platform.LocalPlatformServices
+import st.misa.menzomat.ui.theme.MenzomatTheme
+import kotlin.test.assertEquals
+
+class HistoryScreenTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private fun string(res: StringResource, vararg args: Any): String = runBlocking { getString(res, *args) }
+
+    private val ana = StudentOption(1, "Ana Anić", "209/22", "Novi Sad")
+    private val marko = StudentOption(2, "Marko Marković", "15/23", "Beograd")
+    private val today = LocalDate(2026, 12, 22)
+    private val december = YearMonth(2026, 12)
+
+    private fun month(
+        meals: Map<Int, MealBalance> = mapOf(17 to MealBalance(0, 1, 2)),
+        undated: List<MealRecord> = emptyList(),
+    ) = MonthSummary(
+        month = december,
+        days = (1..31).map { day ->
+            val date = LocalDate(2026, 12, day)
+            CalendarDay(date, meals[day] ?: MealBalance(0, 0, 0), emptySet(), undated.any { date in it.days })
+        },
+        undated = undated,
+        total = (meals.values + undated.map { it.meals }).fold(MealBalance(0, 0, 0), MealBalance::plus),
+    )
+
+    private val year = YearSummary(
+        year = 2026,
+        months = List(12) { if (it == 11) MealBalance(0, 1, 2) else MealBalance(0, 0, 0) },
+        total = MealBalance(0, 1, 2),
+    )
+
+    private fun state(
+        summary: PeriodSummary = month(),
+        students: List<StudentOption> = listOf(ana),
+        isOn: Boolean = true,
+        unsavedCard: UnsavedCard? = null,
+        canGoEarlier: Boolean = true,
+        canGoLater: Boolean = true,
+        hasMealsEver: Boolean = true,
+    ) = HistoryUiState(
+        isLoaded = true,
+        isOn = isOn,
+        unsavedCard = unsavedCard,
+        students = students,
+        selected = students.first(),
+        period = ShownPeriod(summary, canGoEarlier, canGoLater, hasMealsEver),
+    )
+
+    private class RecordingActions : HistoryActions {
+        val calls = mutableListOf<String>()
+        override fun onTurnOn() { calls += "turnOn" }
+        override fun onSaveCard() { calls += "save" }
+        override fun onSelectStudent(id: Long) { calls += "select $id" }
+        override fun onDeleteStudent(id: Long) { calls += "delete $id" }
+        override fun onSelectMode(mode: PeriodMode) { calls += "mode $mode" }
+        override fun onEarlier() { calls += "earlier" }
+        override fun onLater() { calls += "later" }
+        override fun onOpenMonth(month: YearMonth) { calls += "open $month" }
+    }
+
+    private val actions = RecordingActions()
+
+    private fun show(state: HistoryUiState) {
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme { HistoryScreen(state, actions, today, isReading = false, onOpenSettings = {}) }
+            }
+        }
+    }
+
+    private fun tap(text: String) = rule.onNodeWithText(text).performScrollTo().performClick()
+
+    private fun meals(lunch: Int, dinner: Int) =
+        "${string(Res.string.meal_times, string(Res.string.meals_lunch), lunch)} · " +
+            string(Res.string.meal_times, string(Res.string.meals_dinner), dinner)
+
+    @Test
+    fun offWithoutHistoryOffersToTurnItOn() {
+        show(HistoryUiState(isLoaded = true))
+
+        rule.onNodeWithText(string(Res.string.history_title)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.history_about)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.history_privacy)).assertIsDisplayed()
+        tap(string(Res.string.history_turn_on))
+        assertEquals(listOf("turnOn"), actions.calls)
+    }
+
+    @Test
+    fun offWithHistoryShowsANoticeThatTurnsItOn() {
+        show(state(isOn = false))
+
+        rule.onNodeWithText(string(Res.string.history_off)).assertIsDisplayed()
+        tap(string(Res.string.history_turn_on))
+        assertEquals(listOf("turnOn"), actions.calls)
+    }
+
+    @Test
+    fun onWithoutHistoryAsksForACard() {
+        show(HistoryUiState(isLoaded = true, isOn = true))
+
+        rule.onNodeWithText(string(Res.string.prompt_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun onWithoutHistoryOffersToSaveTheCardOnScreen() {
+        show(HistoryUiState(isLoaded = true, isOn = true, unsavedCard = UnsavedCard("Ana Anić")))
+
+        rule.onNodeWithText("Ana Anić").assertIsDisplayed()
+        tap(string(Res.string.card_save))
+        assertEquals(listOf("save"), actions.calls)
+    }
+
+    @Test
+    fun anUnsavedCardAboveAHistoryIsOffered() {
+        show(state(unsavedCard = UnsavedCard("Petar Petrović")))
+
+        rule.onNodeWithText(string(Res.string.history_save_name, "Petar Petrović")).assertIsDisplayed()
+        tap(string(Res.string.card_save_confirm))
+        assertEquals(listOf("save"), actions.calls)
+    }
+
+    @Test
+    fun aHistoryWithoutAnyMealAsksForScans() {
+        show(state(summary = month(meals = emptyMap()), hasMealsEver = false))
+
+        rule.onNodeWithText(string(Res.string.history_scan_every_meal)).assertIsDisplayed()
+    }
+
+    @Test
+    fun anEmptyPeriodSaysSo() {
+        show(state(summary = month(meals = emptyMap())))
+
+        rule.onNodeWithText(string(Res.string.history_no_meals)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aDayIsReadOutWithAllItsMeals() {
+        show(state())
+
+        val description = string(Res.string.history_description, "2026-12-17", meals(lunch = 1, dinner = 2))
+        rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun anUndatedRangeIsWrittenOutAndItsDaysAreNotKnown() {
+        val range = MealRecord(LocalDateRange(LocalDate(2026, 12, 15), LocalDate(2026, 12, 16)), MealBalance(0, 1, 0))
+        show(state(summary = month(meals = emptyMap(), undated = listOf(range))))
+
+        rule.onNodeWithText(string(Res.string.history_undated, "2026-12-15/2026-12-16")).performScrollTo().assertIsDisplayed()
+        val description = string(Res.string.history_description, "2026-12-15", string(Res.string.history_not_known))
+        rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theMenuListsTheStudentsAndReportsTheChoice() {
+        show(state(students = listOf(ana, marko)))
+
+        tap("Ana Anić")
+        rule.onNodeWithText("Marko Marković").performClick()
+        assertEquals(listOf("select 2"), actions.calls)
+    }
+
+    @Test
+    fun withOneStudentThereIsNothingToOpen() {
+        show(state())
+
+        rule.onNodeWithText("Ana Anić").assertHasNoClickAction()
+    }
+
+    @Test
+    fun theTrashAsksBeforeDeleting() {
+        show(state())
+
+        rule.onNodeWithContentDescription(string(Res.string.history_delete)).performClick()
+        rule.onNodeWithText(string(Res.string.history_delete_title, "Ana Anić")).assertIsDisplayed()
+        assertEquals(emptyList<String>(), actions.calls)
+        rule.onNodeWithText(string(Res.string.delete_data_confirm)).performClick()
+        assertEquals(listOf("delete 1"), actions.calls)
+    }
+
+    @Test
+    fun tappingAMonthOfTheYearOpensIt() {
+        show(state(summary = year))
+
+        val description = string(Res.string.history_description, "2026-12", meals(lunch = 1, dinner = 2))
+        rule.onNodeWithContentDescription(description).performScrollTo().performClick()
+        assertEquals(listOf("open 2026-12"), actions.calls)
+    }
+
+    @Test
+    fun theArrowsStopAtTheLimits() {
+        show(state(canGoEarlier = false, canGoLater = false))
+
+        rule.onNodeWithContentDescription(string(Res.string.history_earlier)).assertIsNotEnabled()
+        rule.onNodeWithContentDescription(string(Res.string.history_later)).assertIsNotEnabled()
+    }
+}
