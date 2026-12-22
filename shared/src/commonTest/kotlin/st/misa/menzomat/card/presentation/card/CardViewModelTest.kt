@@ -16,11 +16,13 @@ import kotlinx.coroutines.test.setMain
 import st.misa.menzomat.card.domain.model.AppSettings
 import st.misa.menzomat.card.domain.model.CardReadError
 import st.misa.menzomat.card.domain.model.Faculty
+import st.misa.menzomat.card.domain.model.Holder
 import st.misa.menzomat.card.domain.model.Institution
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ScanEvent
 import st.misa.menzomat.card.domain.model.StudentCard
+import st.misa.menzomat.card.domain.model.StudyLevel
 import st.misa.menzomat.card.domain.model.ThemeMode
 import st.misa.menzomat.card.domain.nfc.NfcTag
 import st.misa.menzomat.card.domain.profile.CardProfile
@@ -31,10 +33,16 @@ import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.AppDump
 import st.misa.menzomat.core.domain.desfire.CardDump
+import st.misa.menzomat.fake.FakeSavedCardRepository
+import st.misa.menzomat.history.domain.model.SavedStudent
+import st.misa.menzomat.history.domain.model.StudentDetails
+import st.misa.menzomat.history.domain.model.StudentKey
+import st.misa.menzomat.history.presentation.StudentOption
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -69,21 +77,30 @@ class CardViewModelTest {
         private val score: Int,
         override val carriesMealsOver: Boolean = false,
         private val faculty: Faculty? = null,
+        private val holder: Holder? = null,
+        private val studentId: String? = null,
     ) : CardProfile {
         override val displayName = "University $id"
         override val shortName = id.uppercase()
         override val applicationIds = emptySet<Aid>()
         override fun score(dump: CardDump) = score
         override fun decode(dump: CardDump) = StudentCard(
+            holder = holder,
             cardNumber = "decoded-by-$id",
-            institution = Institution(displayName, faculty),
+            institution = Institution(displayName, faculty, studentId = studentId),
         )
         override fun withoutNationalId(dump: CardDump) = dump
     }
 
     private val repository = FakeRepository()
     private val settings = FakeSettings()
+    private val savedCards = FakeSavedCardRepository()
     private val dump = CardDump("04AA", 0, listOf(AppDump(Aid(13))))
+    private val friendsDump = CardDump("04BB", 1, listOf(AppDump(Aid(13))))
+    private val thirdDump = CardDump("04CC", 2, listOf(AppDump(Aid(13))))
+    private val own = student(1, "ANA", "1/23")
+    private val friend = student(2, "MARKO", "2/23")
+    private val third = student(3, "PERA", "3/23")
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -91,8 +108,24 @@ class CardViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(vararg profiles: CardProfile) =
-        CardViewModel(repository, settings, ProfileResolver(ProfileRegistry(profiles.toList())))
+    private fun viewModel(vararg profiles: CardProfile): CardViewModel {
+        val registry = ProfileRegistry(profiles.toList())
+        return CardViewModel(repository, settings, ProfileResolver(registry), savedCards, registry)
+    }
+
+    private fun student(id: Long, firstName: String, index: String) = SavedStudent(
+        id,
+        StudentKey("ns", facultyId = 1, index),
+        StudentDetails(firstName, "TEST", studyYear = 2, StudyLevel.Undergraduate),
+    )
+
+    /** Makes the three cards eligible, and saves the given ones. */
+    private suspend fun save(vararg dumps: CardDump) {
+        savedCards.owners += mapOf(dump.uid to own, friendsDump.uid to friend, thirdDump.uid to third)
+        dumps.forEach { savedCards.save(it) }
+    }
+
+    private fun CardUiState.dumpOnScreen(): CardDump = assertIs<CardContent.Decoded>(content).dump
 
     private fun kotlinx.coroutines.test.TestScope.states(vm: CardViewModel): List<CardUiState> {
         val seen = mutableListOf<CardUiState>()
@@ -353,5 +386,207 @@ class CardViewModelTest {
         assertEquals(dumpFileName(dump), effect.attachment.fileName)
         assertEquals("application/json", effect.attachment.mimeType)
         assertTrue("04AA" in effect.attachment.text, effect.attachment.text)
+    }
+
+    @Test
+    fun `a card that is not saved offers to be saved`() = runTest {
+        save()
+        repository.dump.value = dump
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+        assertEquals(SaveOffer.Notice, seen.last().saveOffer)
+        assertFalse(seen.last().isHistoryOn)
+
+        vm.onSaveCard()
+
+        assertEquals(SaveOffer.None, seen.last().saveOffer)
+        assertEquals(mapOf(own.id to dump), savedCards.copies.value)
+    }
+
+    @Test
+    fun `a closed notice leaves the icon for that card only`() = runTest {
+        save()
+        repository.dump.value = dump
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+
+        vm.onDismissSaveNotice()
+        assertEquals(SaveOffer.Icon, seen.last().saveOffer)
+        assertEquals(emptyMap(), savedCards.copies.value)
+
+        repository.dump.value = friendsDump
+        assertEquals(SaveOffer.Notice, seen.last().saveOffer)
+
+        repository.dump.value = dump
+        assertEquals(SaveOffer.Icon, seen.last().saveOffer)
+        vm.onSaveCard()
+        assertEquals(SaveOffer.None, seen.last().saveOffer)
+        assertEquals(mapOf(own.id to dump), savedCards.copies.value)
+    }
+
+    @Test
+    fun `a card that is not eligible offers nothing`() = runTest {
+        repository.dump.value = dump
+        val seen = states(viewModel(StubProfile("ns", 100)))
+
+        assertIs<CardContent.Decoded>(seen.last().content)
+        assertEquals(SaveOffer.None, seen.last().saveOffer)
+    }
+
+    @Test
+    fun `with history on the state says that meals are saved too`() = runTest {
+        save()
+        settings.setHistoryOn(true)
+        repository.dump.value = dump
+        val seen = states(viewModel(StubProfile("ns", 100)))
+
+        assertEquals(SaveOffer.Notice, seen.last().saveOffer)
+        assertTrue(seen.last().isHistoryOn)
+    }
+
+    @Test
+    fun `a saved card can be opened after a friend was scanned`() = runTest {
+        save(dump)
+        repository.dump.value = friendsDump
+        val vm = viewModel(StubProfile("ns", 100, holder = Holder("MARKO", "TEST"), studentId = "2/23"))
+        val seen = states(vm)
+
+        val friendsOption = StudentOption(StudentOption.UNSAVED, "Marko Test", "2/23", "University ns")
+        val ownOption = StudentOption(own.id, "Ana Test", "1/23", "University ns")
+        assertEquals(CardChoices(listOf(friendsOption, ownOption), StudentOption.UNSAVED), seen.last().cardChoices)
+
+        vm.onOpenSavedCard(own.id)
+
+        assertEquals(dump, seen.last().dumpOnScreen())
+        assertEquals(SaveOffer.None, seen.last().saveOffer)
+        assertEquals(CardChoices(), seen.last().cardChoices)
+    }
+
+    @Test
+    fun `the card on screen comes first among the saved ones`() = runTest {
+        save(dump, friendsDump, thirdDump)
+        repository.dump.value = friendsDump
+        val seen = states(viewModel(StubProfile("ns", 100)))
+
+        assertEquals(friend.id, seen.last().cardChoices.shownId)
+        assertEquals(listOf(friend.id, third.id, own.id), seen.last().cardChoices.options.map { it.id })
+    }
+
+    @Test
+    fun `a card that is not eligible can still be left for a saved one`() = runTest {
+        save(dump)
+        repository.dump.value = CardDump("04DD", 3, listOf(AppDump(Aid(13))))
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+        assertEquals(listOf(StudentOption.UNSAVED, own.id), seen.last().cardChoices.options.map { it.id })
+
+        vm.onOpenSavedCard(own.id)
+
+        assertEquals(dump, seen.last().dumpOnScreen())
+    }
+
+    @Test
+    fun `opening a saved card is not a scan`() = runTest {
+        save(dump)
+        repository.dump.value = friendsDump
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+        repository.scanEvents.subscriptionCount.first { it > 0 }
+        repository.scanEvents.emit(ScanEvent.Failed(CardReadError.TagLost))
+        assertEquals(CardReadError.TagLost, seen.last().error)
+
+        vm.onOpenSavedCard(own.id)
+
+        assertEquals(dump, seen.last().dumpOnScreen())
+        assertNull(seen.last().error)
+        assertEquals(mapOf(own.id to dump), savedCards.copies.value)
+    }
+
+    @Test
+    fun `with only the shown card saved there is nothing to choose`() = runTest {
+        save(dump)
+        repository.dump.value = dump
+        val seen = states(viewModel(StubProfile("ns", 100)))
+
+        assertEquals(CardChoices(), seen.last().cardChoices)
+    }
+
+    @Test
+    fun `deleting a card shows the saved card read last`() = runTest {
+        save(dump, friendsDump, thirdDump)
+        repository.dump.value = dump
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+
+        vm.onDeleteData()
+
+        assertEquals(thirdDump, seen.last().dumpOnScreen())
+        assertEquals(mapOf(friend.id to friendsDump, third.id to thirdDump), savedCards.copies.value)
+    }
+
+    @Test
+    fun `a card being deleted does not ask to be saved`() = runTest {
+        save(dump, friendsDump)
+        repository.dump.value = dump
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+
+        vm.onDeleteData()
+
+        assertEquals(friendsDump, seen.last().dumpOnScreen())
+        assertTrue(seen.none { it.saveOffer != SaveOffer.None })
+    }
+
+    @Test
+    fun `deleting a card that was never saved goes back to a saved one`() = runTest {
+        save(dump)
+        repository.dump.value = friendsDump
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+
+        vm.onDeleteData()
+
+        assertEquals(dump, seen.last().dumpOnScreen())
+        assertEquals(mapOf(own.id to dump), savedCards.copies.value)
+    }
+
+    @Test
+    fun `deleting the last card leaves none on screen`() = runTest {
+        save(dump)
+        repository.dump.value = dump
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+
+        vm.onDeleteData()
+
+        assertEquals(CardContent.Empty, seen.last().content)
+        assertEquals(emptyMap(), savedCards.copies.value)
+    }
+
+    @Test
+    fun `a damaged copy is passed over when a card is deleted`() = runTest {
+        save(dump, friendsDump, thirdDump)
+        savedCards.damaged += third.id
+        repository.dump.value = dump
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+
+        vm.onDeleteData()
+
+        assertEquals(friendsDump, seen.last().dumpOnScreen())
+    }
+
+    @Test
+    fun `a card that is gone by the time it is picked changes nothing`() = runTest {
+        save(dump)
+        savedCards.damaged += own.id
+        repository.dump.value = friendsDump
+        val vm = viewModel(StubProfile("ns", 100))
+        val seen = states(vm)
+        val before = seen.last()
+
+        vm.onOpenSavedCard(own.id)
+
+        assertEquals(before, seen.last())
     }
 }

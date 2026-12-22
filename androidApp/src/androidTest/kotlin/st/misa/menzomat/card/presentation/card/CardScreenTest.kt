@@ -2,7 +2,13 @@ package st.misa.menzomat.card.presentation.card
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -33,8 +39,13 @@ import st.misa.menzomat.card.domain.model.WarningReason
 import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.AppDump
 import st.misa.menzomat.core.domain.desfire.CardDump
+import st.misa.menzomat.history.presentation.StudentOption
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.action_delete_data
+import st.misa.menzomat.shared.resources.card_save
+import st.misa.menzomat.shared.resources.card_save_confirm
+import st.misa.menzomat.shared.resources.card_save_question
+import st.misa.menzomat.shared.resources.card_save_question_meals
 import st.misa.menzomat.shared.resources.delete_data_cancel
 import st.misa.menzomat.shared.resources.delete_data_confirm
 import st.misa.menzomat.shared.resources.delete_data_title
@@ -122,6 +133,9 @@ class CardScreenTest {
         var kept = 0
         var deleted = 0
         var reportedFaculty = 0
+        var savedCard = 0
+        var dismissedSaveNotice = 0
+        val opened = mutableListOf<Long>()
         override fun onSelectProfile(selection: ProfileSelection) { selections += selection }
         override fun onOpenNfcSettings() { openedNfcSettings++ }
         override fun onShareDump() = Unit
@@ -131,6 +145,9 @@ class CardScreenTest {
         override fun onDeleteData() { deleted++ }
         override fun onDismissError() { dismissed++ }
         override fun onReportUnknownFaculty() { reportedFaculty++ }
+        override fun onSaveCard() { savedCard++ }
+        override fun onDismissSaveNotice() { dismissedSaveNotice++ }
+        override fun onOpenSavedCard(studentId: Long) { opened += studentId }
     }
 
     private fun show(state: CardUiState, actions: CardActions = NoCardActions) {
@@ -276,6 +293,69 @@ class CardScreenTest {
     fun withoutASavedCardThereIsNothingToDelete() {
         show(CardUiState(isLoaded = true))
         rule.onNodeWithContentDescription(string(Res.string.action_delete_data)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCardThatIsNotSavedAsksToBeSaved() {
+        val actions = RecordingActions()
+        show(CardUiState(isLoaded = true, content = decoded(), saveOffer = SaveOffer.Notice), actions)
+
+        rule.onNodeWithText(string(Res.string.card_save_question)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(string(Res.string.card_save)).assertDoesNotExist()
+        rule.onNodeWithText(string(Res.string.card_save_confirm)).performClick()
+
+        assertEquals(1, actions.savedCard)
+        assertEquals(0, actions.dismissedSaveNotice)
+    }
+
+    @Test
+    fun withHistoryOnTheNoticeAsksAboutMealsTooAndCanBeClosed() {
+        val actions = RecordingActions()
+        show(CardUiState(isLoaded = true, content = decoded(), saveOffer = SaveOffer.Notice, isHistoryOn = true), actions)
+
+        rule.onNodeWithText(string(Res.string.card_save_question_meals)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(string(Res.string.error_dismiss)).performClick()
+
+        assertEquals(1, actions.dismissedSaveNotice)
+        assertEquals(0, actions.savedCard)
+    }
+
+    @Test
+    fun theBookmarkSavesACardWhoseNoticeWasClosed() {
+        val actions = RecordingActions()
+        show(CardUiState(isLoaded = true, content = decoded(), saveOffer = SaveOffer.Icon), actions)
+
+        rule.onNodeWithText(string(Res.string.card_save_question)).assertDoesNotExist()
+        rule.onNodeWithContentDescription(string(Res.string.card_save)).performClick()
+
+        assertEquals(1, actions.savedCard)
+    }
+
+    @Test
+    fun theNameOpensAMenuOfSavedCards() {
+        val actions = RecordingActions()
+        val choices = CardChoices(
+            listOf(
+                StudentOption(StudentOption.UNSAVED, "Ana Anić", "209/22", "Novi Sad"),
+                StudentOption(7, "Marko Marković", "15/23", "Novi Sad"),
+            ),
+            shownId = StudentOption.UNSAVED,
+        )
+        show(CardUiState(isLoaded = true, content = decoded(), cardChoices = choices), actions)
+        rule.onNodeWithText("Marko Marković").assertDoesNotExist()
+
+        rule.onNodeWithText("Ana Anić").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).performClick()
+        rule.onNode(isSelected()).assertTextEquals("Ana Anić", "209/22 · Novi Sad")
+        rule.onNodeWithText("Marko Marković").performClick()
+
+        assertEquals(listOf(7L), actions.opened)
+        rule.onNodeWithText("Marko Marković").assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutAnotherCardTheNameIsNotAButton() {
+        show(CardUiState(isLoaded = true, content = decoded()))
+        rule.onNodeWithText("Ana Anić").assertHasNoClickAction()
     }
 
     @Test

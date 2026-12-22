@@ -6,6 +6,7 @@ import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.core.domain.desfire.CardDump
+import st.misa.menzomat.history.presentation.StudentOption
 import st.misa.menzomat.ui.platform.TextAttachment
 
 data class ProfileInfo(val id: String, val name: String, val shortName: String)
@@ -42,6 +43,12 @@ sealed interface CardContent {
     ) : CardContent
 }
 
+/** How the card on screen can be saved: [Icon] is the one in the top bar, left once its notice was closed. */
+enum class SaveOffer { None, Notice, Icon }
+
+/** What the name on the card screen offers. [options] is empty when there is no other card to go to. */
+data class CardChoices(val options: List<StudentOption> = emptyList(), val shownId: Long? = null)
+
 data class CardUiState(
     val isLoaded: Boolean = false,
     val nfcStatus: NfcStatus = NfcStatus.Ready,
@@ -49,6 +56,10 @@ data class CardUiState(
     val error: CardReadError? = null,
     val selection: ProfileSelection = ProfileSelection.Auto,
     val content: CardContent = CardContent.Empty,
+    val saveOffer: SaveOffer = SaveOffer.None,
+    /** Saving a card also counts its meals, so the notice says so. */
+    val isHistoryOn: Boolean = false,
+    val cardChoices: CardChoices = CardChoices(),
 )
 
 sealed interface CardEffect {

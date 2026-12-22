@@ -14,6 +14,9 @@ interface CardActions {
     fun onDeleteData()
     fun onDismissError()
     fun onReportUnknownFaculty()
+    fun onSaveCard()
+    fun onDismissSaveNotice()
+    fun onOpenSavedCard(studentId: Long)
 }
 
 /** For previews and tests. */
@@ -27,4 +30,7 @@ object NoCardActions : CardActions {
     override fun onDeleteData() = Unit
     override fun onDismissError() = Unit
     override fun onReportUnknownFaculty() = Unit
+    override fun onSaveCard() = Unit
+    override fun onDismissSaveNotice() = Unit
+    override fun onOpenSavedCard(studentId: Long) = Unit
 }

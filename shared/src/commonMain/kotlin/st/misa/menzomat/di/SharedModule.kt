@@ -70,6 +70,6 @@ val sharedModule = module {
     single { StoredCardDecoder(get(), get(), get()) }
     single { CardSnapshotReader(get()) }
 
-    viewModel { CardViewModel(get(), get(), get()) }
+    viewModel { CardViewModel(get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
 }

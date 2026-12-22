@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +50,7 @@ import st.misa.menzomat.card.presentation.card.components.UnrecognizedCard
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.action_delete_data
 import st.misa.menzomat.shared.resources.action_settings
+import st.misa.menzomat.shared.resources.card_save
 import st.misa.menzomat.shared.resources.card_title
 import st.misa.menzomat.ui.theme.ScreenInsets
 import st.misa.menzomat.ui.theme.centeredContentInset
@@ -89,6 +91,11 @@ fun CardScreen(
                     windowInsets = ScreenInsets.topBar,
                     scrollBehavior = scrollBehavior,
                     actions = {
+                        if (state.saveOffer == SaveOffer.Icon) {
+                            IconButton(onClick = actions::onSaveCard) {
+                                Icon(Icons.Rounded.BookmarkBorder, contentDescription = stringResource(Res.string.card_save))
+                            }
+                        }
                         if (state.content != CardContent.Empty) {
                             IconButton(onClick = { confirmDelete = true }) {
                                 Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.action_delete_data))
@@ -182,7 +189,7 @@ private fun Body(
             }
             when (val content = state.content) {
                 CardContent.Empty -> if (state.nfcStatus == NfcStatus.Ready) IdlePrompt(state.isReading)
-                is CardContent.Decoded -> DecodedCard(content, actions, isWide)
+                is CardContent.Decoded -> DecodedCard(content, state, actions, isWide)
                 is CardContent.Unrecognized -> UnrecognizedCard(content, actions, onPickProfile)
             }
         }

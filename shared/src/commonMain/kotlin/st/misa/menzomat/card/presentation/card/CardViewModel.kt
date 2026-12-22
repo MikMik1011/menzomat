@@ -2,11 +2,18 @@ package st.misa.menzomat.card.presentation.card
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -16,19 +23,27 @@ import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ScanEvent
 import st.misa.menzomat.card.domain.profile.CardProfile
 import st.misa.menzomat.card.domain.profile.DecodedDump
+import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.profile.ProfileResolver
 import st.misa.menzomat.card.domain.profile.Scored
+import st.misa.menzomat.card.domain.profile.StoredCard
 import st.misa.menzomat.card.domain.profile.StoredCardDecoder
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.toAttachment
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.core.domain.desfire.toJson
+import st.misa.menzomat.history.domain.model.SavedStudent
+import st.misa.menzomat.history.domain.repository.CardStatus
+import st.misa.menzomat.history.domain.repository.SavedCardRepository
+import st.misa.menzomat.history.presentation.StudentOption
 
 class CardViewModel(
     private val repository: CardRepository,
     private val settings: SettingsRepository,
     private val resolver: ProfileResolver,
+    private val savedCards: SavedCardRepository,
+    private val profiles: ProfileRegistry,
 ) : ViewModel(), CardActions {
 
     /** Suggestions the user declined, as card uid to suggested profile id. Forgotten when the app restarts. */
@@ -42,21 +57,41 @@ class CardViewModel(
 
     private val decoder = StoredCardDecoder(repository, settings, resolver)
 
+    /** The card being deleted. It is not saved any more, but must not ask to be saved until the next card is on screen. */
+    private val deletedDump = MutableStateFlow<CardDump?>(null)
+
+    /** The stored card and whether it is saved, always of the same dump, so a new card never shows the last one's offer. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val cardWithStatus: Flow<Pair<StoredCard, CardStatus>> = decoder.storedCard.flatMapLatest { storedCard ->
+        val dump = storedCard.decoded?.dump
+        if (dump == null) flowOf(storedCard to CardStatus.NotEligible) else savedCards.statusOf(dump).map { storedCard to it }
+    }
+
+    private val cardState: Flow<CardUiState> = combine(cardWithStatus, savedCards.cards, deletedDump) { (storedCard, status), saved, deleted ->
+        val content = storedCard.decoded?.toContent() ?: CardContent.Empty
+        CardUiState(
+            selection = storedCard.selection,
+            content = content,
+            saveOffer = if (deleted != null && storedCard.decoded?.dump == deleted) SaveOffer.None else status.toOffer(),
+            cardChoices = choicesFor(content, status, saved),
+        )
+    }
+
     /** Switching the profile re-decodes the stored dump without another tap. */
     val uiState: StateFlow<CardUiState> = combine(
         combine(
             repository.nfcStatus,
-            decoder.storedCard,
+            cardState,
             isReading,
             error,
-        ) { nfcStatus, storedCard, isReading, readError ->
-            CardUiState(
+            settings.settings.map { it.isHistoryOn }.distinctUntilChanged(),
+        ) { nfcStatus, cardState, isReading, readError, isHistoryOn ->
+            cardState.copy(
                 isLoaded = true,
                 nfcStatus = nfcStatus,
                 isReading = isReading,
                 error = readError,
-                selection = storedCard.selection,
-                content = storedCard.decoded?.toContent() ?: CardContent.Empty,
+                isHistoryOn = isHistoryOn,
             )
         },
         keptProfiles,
@@ -112,9 +147,35 @@ class CardViewModel(
     }
 
     override fun onDeleteData() {
-        viewModelScope.launch { repository.clearLastDump() }
+        val dump = currentDump()
+        deletedDump.value = dump
+        viewModelScope.launch {
+            if (dump != null) savedCards.deleteCard(dump)
+            // The one read last takes its place; a copy that cannot be read is passed over.
+            val next = savedCards.cards.first().firstNotNullOfOrNull { savedCards.cardOf(it.id) }
+            if (next != null) repository.show(next) else repository.clearLastDump()
+        }
         keptProfiles.value = emptySet()
         error.value = null
+    }
+
+    override fun onSaveCard() {
+        val dump = currentDump() ?: return
+        viewModelScope.launch { savedCards.save(dump) }
+    }
+
+    override fun onDismissSaveNotice() {
+        val dump = currentDump() ?: return
+        viewModelScope.launch { savedCards.dismissNotice(dump.uid) }
+    }
+
+    override fun onOpenSavedCard(studentId: Long) {
+        if (studentId == uiState.value.cardChoices.shownId) return
+        viewModelScope.launch {
+            val card = savedCards.cardOf(studentId) ?: return@launch
+            repository.show(card)
+            error.value = null
+        }
     }
 
     override fun onDismissError() {
@@ -148,6 +209,36 @@ class CardViewModel(
         )
         is DecodedDump.Unrecognized -> CardContent.Unrecognized(dump, resolution.candidates.map { it.toCandidate() })
     }
+
+    private fun CardStatus.toOffer(): SaveOffer = when (this) {
+        CardStatus.NotEligible, is CardStatus.Saved -> SaveOffer.None
+        is CardStatus.NotSaved -> if (isNoticeDismissed) SaveOffer.Icon else SaveOffer.Notice
+    }
+
+    /** The card on screen first, then the other saved ones, the one read last first. */
+    private fun choicesFor(content: CardContent, status: CardStatus, saved: List<SavedStudent>): CardChoices {
+        if (content !is CardContent.Decoded) return CardChoices()
+        val shownId = (status as? CardStatus.Saved)?.studentId ?: StudentOption.UNSAVED
+        val (shown, others) = saved.partition { it.id == shownId }
+        if (others.isEmpty()) return CardChoices()
+        val shownOption = shown.firstOrNull()?.toOption() ?: content.toOption(shownId)
+        return CardChoices(listOf(shownOption) + others.map { it.toOption() }, shownId)
+    }
+
+    private fun SavedStudent.toOption() = StudentOption(
+        id = id,
+        name = displayName(details.firstName, details.lastName),
+        index = key.index,
+        city = profiles.byId(key.profileId)?.displayName.orEmpty(),
+    )
+
+    /** The city is the detected one, as it is for a saved card, not that of a forced profile. */
+    private fun CardContent.Decoded.toOption(id: Long) = StudentOption(
+        id = id,
+        name = displayName(card.holder?.firstName, card.holder?.lastName),
+        index = card.institution?.studentId.orEmpty(),
+        city = (candidates.firstOrNull()?.profile ?: profile).name,
+    )
 
     private fun CardUiState.withoutKeptSuggestion(kept: Set<Pair<String, String>>): CardUiState {
         val decoded = content as? CardContent.Decoded ?: return this
