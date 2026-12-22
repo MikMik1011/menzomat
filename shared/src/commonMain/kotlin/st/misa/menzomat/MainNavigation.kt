@@ -19,7 +19,15 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.window.core.layout.WindowSizeClass
@@ -35,25 +43,49 @@ enum class MainTab(val label: StringResource, val icon: ImageVector) {
     History(Res.string.nav_history, Icons.Rounded.History),
 }
 
+/** The tab on screen, with what the others saved when they were left, such as their scroll position. */
+@Stable
+class MainTabs(shown: MutableState<MainTab>, internal val savedStates: SaveableStateHolder) {
+    var shown: MainTab by shown
+        private set
+
+    /** The user goes to [tab], which is still as they left it. */
+    fun select(tab: MainTab) {
+        shown = tab
+    }
+
+    /** Something new on [tab] has to be seen, so it starts at the top. A tab that is on screen already stays as it is. */
+    fun showFromTop(tab: MainTab) {
+        if (tab == shown) return
+        savedStates.removeState(tab)
+        shown = tab
+    }
+}
+
+@Composable
+fun rememberMainTabs(): MainTabs {
+    val shown = rememberSaveable { mutableStateOf(MainTab.Card) }
+    val savedStates = rememberSaveableStateHolder()
+    return remember(shown, savedStates) { MainTabs(shown, savedStates) }
+}
+
 /**
- * The selected tab's [content] with the way to the others: a bar under it, or a rail at its start on a wide window.
+ * The shown tab's [content] with the way to the others: a bar under it, or a rail at its start on a wide window.
  * The bar or rail keeps clear of the system's own bars on its side, so [content] is told that side is taken care of.
- * What a tab saves, its scroll position too, is kept while another one is shown.
  */
 @Composable
-fun MainNavigation(selected: MainTab, onSelect: (MainTab) -> Unit, content: @Composable (MainTab) -> Unit) {
+fun MainNavigation(tabs: MainTabs, content: @Composable (MainTab) -> Unit) {
     val isWide = currentWindowAdaptiveInfoV2().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val insets = ScreenInsets.navigation
-    val savedStates = rememberSaveableStateHolder()
     // One layout for both, so turning the phone never moves the content to another place, which would start it anew.
     Row(Modifier.fillMaxSize()) {
         if (isWide) {
             NavigationRail(windowInsets = insets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)) {
                 MainTab.entries.forEach { tab ->
                     NavigationRailItem(
-                        selected = tab == selected,
-                        onClick = { onSelect(tab) },
+                        selected = tab == tabs.shown,
+                        onClick = { tabs.select(tab) },
                         icon = { Icon(tab.icon, contentDescription = null) },
                         label = { Text(stringResource(tab.label)) },
                     )
@@ -63,14 +95,14 @@ fun MainNavigation(selected: MainTab, onSelect: (MainTab) -> Unit, content: @Com
         Column(Modifier.weight(1f)) {
             val takenSide = if (isWide) WindowInsetsSides.Start else WindowInsetsSides.Bottom
             Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(insets.only(takenSide))) {
-                savedStates.SaveableStateProvider(selected) { content(selected) }
+                tabs.savedStates.SaveableStateProvider(tabs.shown) { content(tabs.shown) }
             }
             if (!isWide) {
                 NavigationBar(windowInsets = insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)) {
                     MainTab.entries.forEach { tab ->
                         NavigationBarItem(
-                            selected = tab == selected,
-                            onClick = { onSelect(tab) },
+                            selected = tab == tabs.shown,
+                            onClick = { tabs.select(tab) },
                             icon = { Icon(tab.icon, contentDescription = null) },
                             label = { Text(stringResource(tab.label)) },
                         )

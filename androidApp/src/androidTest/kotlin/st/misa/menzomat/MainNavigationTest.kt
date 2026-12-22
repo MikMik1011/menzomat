@@ -1,19 +1,25 @@
 package st.misa.menzomat
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -23,7 +29,7 @@ import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.nav_card
 import st.misa.menzomat.shared.resources.nav_history
 import st.misa.menzomat.ui.theme.MenzomatTheme
-import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class MainNavigationTest {
     @get:Rule
@@ -31,37 +37,87 @@ class MainNavigationTest {
 
     private fun string(res: StringResource): String = runBlocking { getString(res) }
 
-    @Test
-    fun bothTabsAreShownAndSelectingReportsTheOther() {
-        val selections = mutableListOf<MainTab>()
-        rule.setContent {
-            MenzomatTheme {
-                MainNavigation(selected = MainTab.Card, onSelect = { selections += it }) { Text("content of $it") }
-            }
+    private lateinit var tabs: MainTabs
+
+    private fun show(windowSize: DpSize? = null, content: @Composable (MainTab) -> Unit) = rule.setContent {
+        val navigation = @Composable {
+            tabs = rememberMainTabs()
+            MenzomatTheme { MainNavigation(tabs, content) }
         }
+        if (windowSize == null) {
+            navigation()
+        } else {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(windowSize), navigation)
+        }
+    }
+
+    private fun tab(name: StringResource) = rule.onNodeWithText(string(name))
+
+    @Test
+    fun bothTabsAreShownAndTheOtherCanBeSelected() {
+        show { Text("content of $it") }
 
         rule.onNodeWithText("content of Card").assertIsDisplayed()
-        rule.onNodeWithText(string(Res.string.nav_card)).assertIsDisplayed().assertIsSelected()
-        rule.onNodeWithText(string(Res.string.nav_history)).assertIsDisplayed().assertIsNotSelected().performClick()
-        assertEquals(listOf(MainTab.History), selections)
+        tab(Res.string.nav_card).assertIsDisplayed().assertIsSelected()
+        tab(Res.string.nav_history).assertIsDisplayed().assertIsNotSelected().performClick()
+
+        rule.onNodeWithText("content of History").assertIsDisplayed()
+        tab(Res.string.nav_card).assertIsNotSelected()
+        tab(Res.string.nav_history).assertIsSelected()
+    }
+
+    /** The first line is out of sight once the last one was scrolled to. */
+    @Composable
+    private fun LongPage(tab: MainTab) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text("top of $tab")
+            Spacer(Modifier.height(3000.dp))
+            Text("end of $tab")
+        }
     }
 
     @Test
-    fun aTabKeepsItsStateWhileAnotherIsShown() {
-        var tab by mutableStateOf(MainTab.Card)
-        rule.setContent {
-            MenzomatTheme {
-                MainNavigation(selected = tab, onSelect = { tab = it }) {
-                    var taps by rememberSaveable { mutableIntStateOf(0) }
-                    Text("$it tapped $taps", Modifier.clickable { taps++ })
-                }
-            }
-        }
+    fun aTabTheUserPicksIsWhereTheyLeftIt() {
+        show { LongPage(it) }
+        rule.onNodeWithText("end of Card").performScrollTo()
 
-        rule.onNodeWithText("Card tapped 0").performClick()
-        rule.onNodeWithText(string(Res.string.nav_history)).performClick()
-        rule.onNodeWithText("History tapped 0").assertIsDisplayed()
-        rule.onNodeWithText(string(Res.string.nav_card)).performClick()
-        rule.onNodeWithText("Card tapped 1").assertIsDisplayed()
+        tab(Res.string.nav_history).performClick()
+        rule.onNodeWithText("top of History").assertIsDisplayed()
+        tab(Res.string.nav_card).performClick()
+
+        rule.onNodeWithText("end of Card").assertIsDisplayed()
+    }
+
+    @Test
+    fun aTabWithSomethingNewToSeeStartsAtTheTop() {
+        show { LongPage(it) }
+        rule.onNodeWithText("end of Card").performScrollTo()
+        tab(Res.string.nav_history).performClick()
+
+        rule.runOnIdle { tabs.showFromTop(MainTab.Card) }
+
+        rule.onNodeWithText("top of Card").assertIsDisplayed()
+    }
+
+    @Test
+    fun aNarrowWindowHasTheTabsInABarUnderTheContent() {
+        show(DpSize(400.dp, 800.dp)) { Text("content") }
+
+        val content = rule.onNodeWithText("content").getUnclippedBoundsInRoot()
+        val card = tab(Res.string.nav_card).getUnclippedBoundsInRoot()
+        val history = tab(Res.string.nav_history).getUnclippedBoundsInRoot()
+        assertTrue(card.top >= content.bottom, "$card is not under $content")
+        assertTrue(history.left >= card.right, "$history is not beside $card")
+    }
+
+    @Test
+    fun aWideWindowHasTheTabsInARailBesideTheContent() {
+        show(DpSize(800.dp, 400.dp)) { Text("content") }
+
+        val content = rule.onNodeWithText("content").getUnclippedBoundsInRoot()
+        val card = tab(Res.string.nav_card).getUnclippedBoundsInRoot()
+        val history = tab(Res.string.nav_history).getUnclippedBoundsInRoot()
+        assertTrue(card.right <= content.left, "$card is not beside $content")
+        assertTrue(history.top >= card.bottom, "$history is not under $card")
     }
 }

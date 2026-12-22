@@ -97,15 +97,16 @@ fun MenzomatApp(
  */
 @Composable
 private fun MenzomatNavHost() {
-    var tab by rememberSaveable { mutableStateOf(MainTab.Card) }
+    val tabs = rememberMainTabs()
     var showSettings by rememberSaveable { mutableStateOf(false) }
     // Asked for here and not only on the card screen: it reads the cards, also when Android reopens the app on History.
     val cardViewModel = koinViewModel<CardViewModel>()
-    LaunchedEffect(cardViewModel) { cardViewModel.needsCardScreen.collect { tab = MainTab.Card } }
+    // From the top, where the card screen says why: the read error, or the question whether to save the card.
+    LaunchedEffect(cardViewModel, tabs) { cardViewModel.needsCardScreen.collect { tabs.showFromTop(MainTab.Card) } }
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-        isBackEnabled = tab == MainTab.History && !showSettings,
-        onBackCompleted = { tab = MainTab.Card },
+        isBackEnabled = tabs.shown == MainTab.History && !showSettings,
+        onBackCompleted = { tabs.select(MainTab.Card) },
     )
     val backNavigation = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
     NavigationBackHandler(state = backNavigation, isBackEnabled = showSettings, onBackCompleted = { showSettings = false })
@@ -166,8 +167,8 @@ private fun MenzomatNavHost() {
                 },
         ) {
             CompositionLocalProvider(LocalReducedMotion provides holdTabStill) {
-                MainNavigation(selected = tab, onSelect = { tab = it }) { shownTab ->
-                    when (shownTab) {
+                MainNavigation(tabs) { tab ->
+                    when (tab) {
                         MainTab.Card -> CardRoute(
                             onOpenSettings = { showSettings = true },
                             isCovered = showSettings,
