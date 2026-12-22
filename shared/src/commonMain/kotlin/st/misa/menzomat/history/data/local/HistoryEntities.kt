@@ -1,0 +1,66 @@
+package st.misa.menzomat.history.data.local
+
+import androidx.room3.ColumnInfo
+import androidx.room3.Embedded
+import androidx.room3.Entity
+import androidx.room3.ForeignKey
+import androidx.room3.Index
+import androidx.room3.PrimaryKey
+
+internal data class MealColumns(val breakfast: Int, val lunch: Int, val dinner: Int)
+
+/** Anyone with a saved card, scans or both. The index alone is not unique: two faculties can give out the same one. */
+@Entity(tableName = "students", indices = [Index("profile_id", "faculty_id", "student_index", unique = true)])
+internal data class StudentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo("profile_id") val profileId: String,
+    @ColumnInfo("faculty_id") val facultyId: Int,
+    @ColumnInfo("student_index") val studentIndex: String,
+    @ColumnInfo("first_name") val firstName: String?,
+    @ColumnInfo("last_name") val lastName: String?,
+    @ColumnInfo("study_year") val studyYear: Int?,
+    @ColumnInfo("study_level") val studyLevel: String,
+)
+
+/** What a card showed when it was scanned while history was on. Scans in a row that show the same share one row. */
+@Entity(
+    tableName = "scans",
+    foreignKeys = [ForeignKey(StudentEntity::class, ["id"], ["student_id"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("student_id")],
+)
+internal data class ScanEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo("student_id") val studentId: Long,
+    @ColumnInfo("card_uid") val cardUid: String,
+    /** Epoch milliseconds, like [lastSeen]. */
+    @ColumnInfo("first_seen") val firstSeen: Long,
+    @ColumnInfo("last_seen") val lastSeen: Long,
+    /** `2026-12`. */
+    @ColumnInfo("balance_month") val balanceMonth: String?,
+    /** `2026-12-22`. */
+    @ColumnInfo("last_transaction_date") val lastTransactionDate: String?,
+    val counter: Int,
+    @ColumnInfo("cash_rsd") val cashRsd: Int?,
+    @Embedded("balance_") val balance: MealColumns,
+    @Embedded("left_") val leftToBuy: MealColumns?,
+    @Embedded("next_") val nextMonth: MealColumns?,
+    @Embedded("transaction_") val lastTransaction: MealColumns?,
+    /** The first scan after a deleted history: the meals it already shows are not counted. */
+    @ColumnInfo("starts_empty") val startsEmpty: Boolean = false,
+)
+
+/** A card whose offer to save it was closed. */
+@Entity(tableName = "dismissed_cards")
+internal data class DismissedCardEntity(@PrimaryKey @ColumnInfo("card_uid") val cardUid: String)
+
+/** The student's latest card, as JSON. Having one is what makes a card saved. */
+@Entity(
+    tableName = "saved_cards",
+    foreignKeys = [ForeignKey(StudentEntity::class, ["id"], ["student_id"], onDelete = ForeignKey.CASCADE)],
+)
+internal data class SavedCardEntity(
+    @PrimaryKey @ColumnInfo("student_id") val studentId: Long,
+    /** Epoch milliseconds. */
+    @ColumnInfo("read_at") val readAt: Long,
+    val dump: String,
+)

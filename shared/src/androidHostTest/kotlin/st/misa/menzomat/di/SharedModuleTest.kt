@@ -1,5 +1,7 @@
 package st.misa.menzomat.di
 
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,6 +21,8 @@ import st.misa.menzomat.card.presentation.card.CardViewModel
 import st.misa.menzomat.card.presentation.settings.SettingsViewModel
 import st.misa.menzomat.fake.FakeNfcReader
 import st.misa.menzomat.fake.tempFilePath
+import st.misa.menzomat.history.data.local.HistoryDao
+import st.misa.menzomat.history.data.local.HistoryDatabase
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -31,6 +35,7 @@ class SharedModuleTest {
         single<CoroutineDispatcher>(IO) { Dispatchers.Default }
         single { PreferencesPath(tempFilePath("wiring.preferences_pb").toString()) }
         single<NfcReader> { FakeNfcReader() }
+        single { Room.inMemoryDatabaseBuilder<HistoryDatabase>().setDriver(BundledSQLiteDriver()).build() }
     }
 
     @BeforeTest
@@ -48,6 +53,7 @@ class SharedModuleTest {
         koin.get<ProfileRegistry>()
         koin.get<ProfileResolver>()
         koin.get<StoredCardDecoder>()
+        koin.get<HistoryDao>()
         koin.get<CardViewModel>()
         koin.get<SettingsViewModel>()
     }

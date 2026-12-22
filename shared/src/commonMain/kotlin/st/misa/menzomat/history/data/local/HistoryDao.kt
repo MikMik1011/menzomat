@@ -1,0 +1,142 @@
+package st.misa.menzomat.history.data.local
+
+import androidx.room3.Dao
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
+import androidx.room3.Query
+import androidx.room3.Transaction
+import androidx.room3.Update
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * The saved cards and the scans of the meal history. On Android this runs on the phone's own SQLite, which is 3.18 on
+ * Android 8, while the tests use a newer one: no `ON CONFLICT DO UPDATE`, `RETURNING` or window functions here.
+ */
+@Dao
+internal interface HistoryDao {
+    /** The students with a saved card, the one read last first. */
+    @Query("SELECT students.* FROM students JOIN saved_cards ON student_id = id ORDER BY read_at DESC")
+    fun studentsWithCard(): Flow<List<StudentEntity>>
+
+    /** The students with a history, the one scanned last first. */
+    @Query(
+        "SELECT * FROM students WHERE id IN (SELECT student_id FROM scans) " +
+            "ORDER BY (SELECT MAX(last_seen) FROM scans WHERE student_id = students.id) DESC",
+    )
+    fun studentsWithScans(): Flow<List<StudentEntity>>
+
+    /** In the order they were made, whatever the phone's clock said. */
+    @Query("SELECT * FROM scans WHERE student_id = :studentId ORDER BY id")
+    fun scans(studentId: Long): Flow<List<ScanEntity>>
+
+    @Query("SELECT * FROM saved_cards")
+    suspend fun savedCards(): List<SavedCardEntity>
+
+    @Query("SELECT * FROM saved_cards WHERE student_id = :studentId")
+    suspend fun savedCard(studentId: Long): SavedCardEntity?
+
+    /**
+     * Refreshes the student and their card, and adds [scan], which is null while history is off. Fills in the student
+     * id of both. Does nothing and returns null for a student without a saved card, unless [addCard].
+     */
+    @Transaction
+    suspend fun record(student: StudentEntity, card: SavedCardEntity, scan: ScanEntity?, addCard: Boolean): Long? {
+        val known = findStudent(student.profileId, student.facultyId, student.studentIndex)
+        val isSaved = known != null && savedCard(known.id) != null
+        if (!isSaved && !addCard) return null
+
+        val studentId = if (known == null) {
+            insertStudent(student)
+        } else {
+            updateStudent(student.fillingGapsFrom(known))
+            known.id
+        }
+        putCard(card.copy(studentId = studentId))
+        if (scan != null) addScan(scan.copy(studentId = studentId))
+        return studentId
+    }
+
+    /** Keeps the student's scans; a student without any is removed. */
+    @Transaction
+    suspend fun deleteCard(studentId: Long) {
+        deleteCardRow(studentId)
+        deleteStudentLeftWithNothing(studentId)
+    }
+
+    /** Keeps the student's saved card; a student without one is removed. */
+    @Transaction
+    suspend fun deleteScans(studentId: Long) {
+        deleteScanRows(studentId)
+        deleteStudentLeftWithNothing(studentId)
+    }
+
+    @Query("SELECT card_uid FROM dismissed_cards")
+    fun dismissedCards(): Flow<List<String>>
+
+    /** A second time does nothing. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun dismiss(card: DismissedCardEntity)
+
+    @Query("DELETE FROM dismissed_cards WHERE card_uid = :cardUid")
+    suspend fun undismiss(cardUid: String)
+
+    // The steps of the functions above, not for use on their own.
+
+    @Query("SELECT * FROM students WHERE profile_id = :profileId AND faculty_id = :facultyId AND student_index = :studentIndex")
+    suspend fun findStudent(profileId: String, facultyId: Int, studentIndex: String): StudentEntity?
+
+    @Insert
+    suspend fun insertStudent(student: StudentEntity): Long
+
+    /** Never replace a student instead: deleting the old row would take their card and scans along. */
+    @Update
+    suspend fun updateStudent(student: StudentEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putCard(card: SavedCardEntity)
+
+    /** Adds a row only when a number changed since the last scan of the same card, so date ranges stay short. */
+    @Transaction
+    suspend fun addScan(scan: ScanEntity) {
+        val latest = latestScan(scan.studentId, scan.cardUid)
+        if (latest != null && scan.showsSameAs(latest)) moveLastSeen(latest.id, scan.lastSeen) else insertScan(scan)
+    }
+
+    @Query("SELECT * FROM scans WHERE student_id = :studentId AND card_uid = :cardUid ORDER BY id DESC LIMIT 1")
+    suspend fun latestScan(studentId: Long, cardUid: String): ScanEntity?
+
+    @Insert
+    suspend fun insertScan(scan: ScanEntity)
+
+    @Query("UPDATE scans SET last_seen = :lastSeen WHERE id = :scanId")
+    suspend fun moveLastSeen(scanId: Long, lastSeen: Long)
+
+    @Query("DELETE FROM saved_cards WHERE student_id = :studentId")
+    suspend fun deleteCardRow(studentId: Long)
+
+    @Query("DELETE FROM scans WHERE student_id = :studentId")
+    suspend fun deleteScanRows(studentId: Long)
+
+    @Query(
+        "DELETE FROM students WHERE id = :studentId " +
+            "AND id NOT IN (SELECT student_id FROM saved_cards) AND id NOT IN (SELECT student_id FROM scans)",
+    )
+    suspend fun deleteStudentLeftWithNothing(studentId: Long)
+}
+
+/** What was not read this time stays as [known] has it. The level is only known together with the year. */
+private fun StudentEntity.fillingGapsFrom(known: StudentEntity) = copy(
+    id = known.id,
+    firstName = firstName ?: known.firstName,
+    lastName = lastName ?: known.lastName,
+    studyYear = studyYear ?: known.studyYear,
+    studyLevel = if (studyYear == null) known.studyLevel else studyLevel,
+)
+
+private fun ScanEntity.showsSameAs(other: ScanEntity) = other == copy(
+    id = other.id,
+    studentId = other.studentId,
+    firstSeen = other.firstSeen,
+    lastSeen = other.lastSeen,
+    startsEmpty = other.startsEmpty,
+)

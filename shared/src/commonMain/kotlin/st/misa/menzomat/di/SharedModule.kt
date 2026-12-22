@@ -25,6 +25,7 @@ import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.card.CardViewModel
 import st.misa.menzomat.card.presentation.settings.SettingsViewModel
+import st.misa.menzomat.history.data.local.HistoryDatabase
 
 /** Where the preferences file lives; each platform module provides it. */
 class PreferencesPath(val value: String)
@@ -35,7 +36,8 @@ private val STORAGE_SCOPE = named("storage")
 
 /**
  * Everything that does not depend on the platform. A platform module must additionally provide
- * a [PreferencesPath], a [CoroutineDispatcher] named [IO] and a [st.misa.menzomat.card.domain.nfc.NfcReader].
+ * a [PreferencesPath], a [HistoryDatabase], a [CoroutineDispatcher] named [IO] and a
+ * [st.misa.menzomat.card.domain.nfc.NfcReader].
  */
 val sharedModule = module {
     single<CoroutineScope>(STORAGE_SCOPE) { CoroutineScope(SupervisorJob() + get<CoroutineDispatcher>(IO)) }
@@ -48,6 +50,7 @@ val sharedModule = module {
         )
     }
     single { LastDumpStore(get()) }
+    single { get<HistoryDatabase>().historyDao() }
     single<SettingsRepository> { DataStoreSettingsRepository(get()) }
     single<CardRepository> { DefaultCardRepository(get(), get(), get(), get(IO)) }
 
