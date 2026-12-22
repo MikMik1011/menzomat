@@ -10,4 +10,8 @@ interface SettingsRepository {
     suspend fun setSelection(selection: ProfileSelection)
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setUseDynamicColor(enabled: Boolean)
+
+    /** The reminder to scan after every meal is due exactly when history is turned on. */
+    suspend fun setHistoryOn(isOn: Boolean)
+    suspend fun dismissHistoryReminder()
 }

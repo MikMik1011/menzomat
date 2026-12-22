@@ -43,6 +43,7 @@ class SettingsViewModelTest {
         val dump = MutableStateFlow<CardDump?>(null)
         override val lastDump: Flow<CardDump?> = dump
         override suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit) = Unit
+        override suspend fun show(dump: CardDump) { this.dump.value = dump }
         override suspend fun clearLastDump() { dump.value = null }
     }
 
@@ -52,6 +53,9 @@ class SettingsViewModelTest {
         override suspend fun setSelection(selection: ProfileSelection) = state.update { it.copy(selection = selection) }
         override suspend fun setThemeMode(mode: ThemeMode) = state.update { it.copy(themeMode = mode) }
         override suspend fun setUseDynamicColor(enabled: Boolean) = state.update { it.copy(useDynamicColor = enabled) }
+        override suspend fun setHistoryOn(isOn: Boolean) =
+            state.update { it.copy(isHistoryOn = isOn, isHistoryReminderDue = isOn) }
+        override suspend fun dismissHistoryReminder() = state.update { it.copy(isHistoryReminderDue = false) }
     }
 
     private val cards = FakeCards()

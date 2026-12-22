@@ -94,6 +94,8 @@ internal class DefaultCardRepository(
         return stored.uid == uid && stored.apps.any { it.aid in knownApplications }
     }
 
+    override suspend fun show(dump: CardDump) = lastDumpStore.save(dump)
+
     override suspend fun clearLastDump() = lastDumpStore.clear()
 
     /** Stores what [dump] read and says how it went; null when it left the card alone. */

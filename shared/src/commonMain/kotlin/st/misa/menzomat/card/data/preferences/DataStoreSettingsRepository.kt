@@ -27,6 +27,8 @@ internal class DataStoreSettingsRepository(
                 themeMode = prefs[THEME]?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
                     ?: ThemeMode.System,
                 useDynamicColor = prefs[DYNAMIC_COLOR] ?: false,
+                isHistoryOn = prefs[HISTORY_ON] ?: false,
+                isHistoryReminderDue = prefs[HISTORY_REMINDER_DUE] ?: false,
             )
         }
 
@@ -42,10 +44,23 @@ internal class DataStoreSettingsRepository(
         store.edit { it[DYNAMIC_COLOR] = enabled }
     }
 
+    override suspend fun setHistoryOn(isOn: Boolean) {
+        store.edit {
+            it[HISTORY_ON] = isOn
+            it[HISTORY_REMINDER_DUE] = isOn
+        }
+    }
+
+    override suspend fun dismissHistoryReminder() {
+        store.edit { it[HISTORY_REMINDER_DUE] = false }
+    }
+
     private companion object {
         val SELECTION = stringPreferencesKey("profile_selection")
         val THEME = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val HISTORY_ON = booleanPreferencesKey("history_on")
+        val HISTORY_REMINDER_DUE = booleanPreferencesKey("history_reminder_due")
     }
 }
 
