@@ -62,11 +62,14 @@ internal fun mealHistory(scans: List<SavedScan>, carriesOver: Boolean, zone: Tim
             dated.records.forEach(::count)
             possible += dated.possible
         } else {
+            val firstSeen = scan.dayOf(scan.firstSeen)
             // An old card seen again since then had not changed, so its first scan with these numbers has all its meals.
-            val previousCardLastSeen = readable.take(index).maxOfOrNull {
-                it.dayOf(if (it.lastSeen > scan.firstSeen) it.firstSeen else it.lastSeen)
+            // When even that one is on a later day, the clock was wrong, and only the date on the old card is known.
+            val previousCardLastSeen = readable.take(index).maxOfOrNull { old ->
+                val lastSeen = old.dayOf(if (old.lastSeen > scan.firstSeen) old.firstSeen else old.lastSeen)
+                if (lastSeen > firstSeen) old.numbers.lastTransactionDate ?: lastSeen else lastSeen
             }
-            if (previousCardLastSeen != null) leaveOpen(previousCardLastSeen, scan.dayOf(scan.firstSeen))
+            if (previousCardLastSeen != null) leaveOpen(previousCardLastSeen, firstSeen)
             val record = mealsAtFirstScan(scan, previousCardLastSeen)
             if (record != null) count(record) else possible += scan.mealsNotCounted()
         }

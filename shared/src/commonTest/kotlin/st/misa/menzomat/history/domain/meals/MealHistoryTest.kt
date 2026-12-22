@@ -263,6 +263,28 @@ class MealHistoryTest {
     }
 
     @Test
+    fun `a replacement card adds its meals after a scan of the old one with the clock ahead`() {
+        val history = historyOf(
+            scan(december(18), m(0, 1, 0), seen = december(28)),
+            scan(december(21), m(0, 1, 1), counter = 400, uid = "B"),
+        )
+
+        assertEquals(listOf(on(december(18), m(0, 1, 0)), on(december(21), m(0, 1, 1))), history.records)
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(18)))
+        for (day in 19..21) assertEquals(everyMeal, history.possibleOn(december(day)), "$day December")
+    }
+
+    @Test
+    fun `a replacement card repeats no meals after a scan of the old one with the clock ahead`() {
+        val history = historyOf(
+            scan(december(18), m(0, 1, 0), seen = december(28)),
+            scan(december(18), m(0, 1, 0), counter = 400, seen = december(21), uid = "B"),
+        )
+
+        assertEquals(listOf(on(december(18), m(0, 1, 0))), history.records)
+    }
+
+    @Test
     fun `an old card tapped again takes no meals from its replacement`() {
         val history = historyOf(
             scan(december(14), m(0, 1, 0), lastSeen = december(20)),

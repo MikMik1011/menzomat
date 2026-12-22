@@ -2,6 +2,7 @@ package st.misa.menzomat.history.domain.meals
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.toLocalDateTime
 import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.get
@@ -210,6 +211,34 @@ class MealDatingTest {
     }
 
     @Test
+    fun `the phone clock was ahead by just the days until the next scan`() {
+        val meals = meals(shown = m(0, 1, 0), hidden = m(0, 0, 1))
+        val dated = date(december(22), numbers(21, m(0, 1, 0)), numbers(22, m(0, 1, 0)), meals)
+        assertEquals(listOf(on(22, m(0, 1, 0)), on(21, m(0, 0, 1))), dated.records)
+    }
+
+    @Test
+    fun `with the phone clock ahead by just that the meals counted are those of the last transaction`() {
+        val meals = meals(shown = m(0, 1, 0), hidden = m(0, 1, 0))
+        fun recordsWith(day: Int) = date(
+            seen = december(23),
+            before = numbers(21, m(0, 0, 0)),
+            after = numbers(23, m(0, 1, 0)),
+            meals = meals,
+            counted = mapOf(december(day) to m(0, 0, 1)),
+        ).records
+        assertEquals(listOf(on(23, m(0, 1, 0)), on(22, m(0, 1, 0))), recordsWith(day = 21))
+        assertEquals(listOf(on(23, m(0, 1, 0)), on(21..22, m(0, 1, 0))), recordsWith(day = 23))
+    }
+
+    @Test
+    fun `a scan on the day of the next one with a top-up in between`() {
+        val meals = meals(hidden = m(0, 1, 0), hadTopUp = true)
+        val dated = date(december(22), numbers(21, m(0, 1, 0)), numbers(22, m(0, 0, 0)), meals)
+        assertEquals(listOf(on(22, m(0, 1, 0))), dated.records)
+    }
+
+    @Test
     fun `the phone clock was ahead and several days were forgotten`() {
         val meals = meals(shown = m(0, 1, 0), hidden = m(1, 3, 0))
         val dated = date(december(21), numbers(14, m(0, 1, 0)), numbers(18, m(0, 1, 0)), meals)
@@ -382,10 +411,46 @@ class MealDatingTest {
     }
 
     @Test
+    fun `with the phone clock a few days ahead every order is dated right where the card can tell`() {
+        val once = MealOrders(december(14), lastDay = december(17), topUps = 1)
+        val twice = MealOrders(december(14), lastDay = december(15), topUps = 2, helpings = 2)
+        assertEquals(744_617 to mapOf(1 to 457_803, 2 to 668_061, 3 to 499_913), once.untoldByDaysAhead(1..3))
+        assertEquals(623_381 to mapOf(1 to 490_515), twice.untoldByDaysAhead(1..1))
+    }
+
+    /** How many orders there are, and of how many the card cannot tell the days, for each number of [days] the clock was ahead. */
+    private fun MealOrders.untoldByDaysAhead(days: IntRange): Pair<Int, Map<Int, Int>> {
+        val untold = days.associateWith { 0 }.toMutableMap()
+        val tried = forEach { order ->
+            for (ahead in days) {
+                val shifted = MealOrder(scanOn(december(14 + ahead), order.before.numbers), order.after, order.eaten)
+                val dated = assertCounted(shifted)
+                if (shifted.canTellDays(isComplete = true)) assertDated(shifted, dated) else untold[ahead] = untold.getValue(ahead) + 1
+            }
+        }
+        return tried to untold
+    }
+
+    /**
+     * Whether the days have to come out right although the clock may have been ahead at the first scan. The card cannot
+     * tell when the clock said a day before the next scan's, or that very day with a top-up or something unknown in
+     * between: it looks the same as after a first scan really made that day, so meals eaten before it can get a wrong day.
+     */
+    private fun MealOrder.canTellDays(isComplete: Boolean): Boolean {
+        val seen = before.lastSeen.toLocalDateTime(CARD_TIME_ZONE).date
+        val date = after.numbers.lastTransactionDate!!
+        val hadTopUp = after.numbers.counter - before.numbers.counter > 3 * eaten.size
+        return seen > date || (seen == date && isComplete && !hadTopUp) || eaten.none { it.day < seen }
+    }
+
+    @Test
     fun `every order over a new month is counted right or not at all`() = assertCountedRightOverANewMonth(daysAhead = 0)
 
     @Test
     fun `the same when the phone clock was ahead at the first scan`() = assertCountedRightOverANewMonth(daysAhead = 7)
+
+    @Test
+    fun `the same when the phone clock was a day ahead and the card can tell`() = assertCountedRightOverANewMonth(daysAhead = 1)
 
     private fun assertCountedRightOverANewMonth(daysAhead: Int) {
         val newYear = LocalDate(2027, 1, 1)
@@ -399,17 +464,16 @@ class MealDatingTest {
         }.sumOf { orders ->
             orders.forEach { order ->
                 val meals = order.newMeals()
-                if (meals.isComplete) {
+                val dated = if (meals.isComplete) {
                     complete++
-                    assertCountedAndDated(order)
+                    assertCounted(order)
                 } else {
                     val eaten = order.eaten.sum()
                     val counted = meals.shown + meals.hidden
                     if (Meal.entries.any { counted[it] > eaten[it] }) order.failWith(meals)
-                    val dated = order.date(meals)
-                    assertEatenThen(order, dated)
-                    assertNothingEatenIsCalledSkipped(order, dated)
+                    order.date(meals)
                 }
+                if (daysAhead == 0 || order.canTellDays(meals.isComplete)) assertDated(order, dated)
             }
         }
         assertEquals(467_319, tried)
@@ -417,14 +481,22 @@ class MealDatingTest {
     }
 
     /** The meals are exactly those eaten, each on its day or in a range that holds it. */
-    private fun assertCountedAndDated(order: MealOrder) {
+    private fun assertCountedAndDated(order: MealOrder) = assertDated(order, assertCounted(order))
+
+    /** Every meal is on its day or in a range that holds it, and none is called skipped. */
+    private fun assertDated(order: MealOrder, dated: DatedMeals) {
+        assertEatenThen(order, dated)
+        assertNothingEatenIsCalledSkipped(order, dated)
+    }
+
+    /** The meals are exactly those eaten, on whichever days. */
+    private fun assertCounted(order: MealOrder): DatedMeals {
         val meals = order.newMeals()
         val eaten = order.eaten.sum()
         if (!meals.isComplete || meals.shown + meals.hidden != eaten) order.failWith(meals)
         val dated = order.date(meals)
         if (dated.records.fold(MealBalance.NONE) { sum, record -> sum + record.meals } != eaten) order.failWith(dated)
-        assertEatenThen(order, dated)
-        assertNothingEatenIsCalledSkipped(order, dated)
+        return dated
     }
 
     /** The meals of every record were eaten on its day, or on the days of its range. */

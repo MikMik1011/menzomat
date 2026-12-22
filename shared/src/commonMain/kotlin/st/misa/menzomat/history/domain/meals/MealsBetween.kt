@@ -123,13 +123,15 @@ internal fun dateMeals(
     val mealsAfter = requireNotNull(after.numbers.lastTransactionMeals) { "newMeals leaves such a scan out" }
     val dayBefore = date.minus(1, DateTimeUnit.DAY)
 
+    // Without a top-up only a new day hides a meal, so it was eaten, and [before] seen, before that day.
+    val end = if (meals.hadTopUp || !meals.isComplete) date else dayBefore
+
     // A day outside these two is from a clock that was wrong, so only the card's own date is known.
-    val seen = before.lastSeen.toLocalDateTime(zone).date.takeIf { it in dateBefore..date } ?: minOf(dateBefore, date)
+    val seen = before.lastSeen.toLocalDateTime(zone).date.takeIf { it in dateBefore..end } ?: minOf(dateBefore, date)
     val counted = countedOn(seen)
     val shownBefore = if (seen == dateBefore) mealsBefore else MealBalance.NONE
     val latestKnown = Meal.entries.lastOrNull { maxOf(counted[it], shownBefore[it]) > 0 }
     val firstShown = Meal.entries.firstOrNull { mealsAfter[it] > 0 }
-    val end = if (meals.hadTopUp || !meals.isComplete) date else dayBefore
 
     /** The days the usual order of meals leaves for one that is not shown; empty when it leaves none. */
     fun daysInOrder(meal: Meal): LocalDateRange {

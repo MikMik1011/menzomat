@@ -467,6 +467,7 @@ val CARD_TIME_ZONE: TimeZone // Europe/Belgrade
 | that and a top-up before a breakfast | 21 | 21, 0/0/1 | 22, 1/0/0 | 1/0/0 | 0/1/0 | yes | 22: 1/0/0; 21–22: 0/1/0 |
 | the phone clock was behind | 3 | 20, 0/1/0 | 22, 0/1/0 | 0/1/0 | 0/0/1 | no | 22: 0/1/0; 20–21: 0/0/1 |
 | the phone clock is ahead | 25 | 21, 0/1/0 | 22, 0/1/0 | 0/1/0 | 0/0/1 | no | 22: 0/1/0; 21: 0/0/1 |
+| the phone clock is ahead by just the days until the next scan | 22 | 21, 0/1/0 | 22, 0/1/0 | 0/1/0 | 0/0/1 | no | 22: 0/1/0; 21: 0/0/1 |
 | nothing eaten | 17 | 14, 0/1/0 | 14, 0/1/0 | 0/0/0 | 0/0/0 | no | empty |
 
   And `meals counted from earlier scans matter too`: last seen on the 21st showing only a top-up, after the 22nd showing only a top-up, one lunch hidden. With nothing counted for the 21st it is undated, 21–22; with a dinner counted it is on the 22nd.
@@ -523,11 +524,11 @@ val isComplete = rest in setOf(0, 2, 4) // only top-ups; more can also be a top-
 ```kotlin
 // date is the date of `after`'s last transaction
 val lastSeen = // the day `before` was last seen
-val seen = if (lastSeen in before.date..date) lastSeen else before.date // otherwise the clock was behind or ahead
+val end = if (hadTopUp || !isComplete) date else date - 1 day // without a top-up only a new day hides a meal
+val seen = if (lastSeen in before.date..end) lastSeen else before.date // otherwise the clock was behind or ahead
 // seen == date: all of it on date
 val latest = // the latest meal `counted` for seen or shown by `before` on it, or null
 val firstShown = // the earliest meal `after` shows, or null when it shows only a top-up
-val end = if (hadTopUp || !isComplete) date else date - 1 day
 var first = if (latest != null && type < latest) seen + 1 day else seen
 var last = if (firstShown != null && type > firstShown) date - 1 day else end
 if (first > last) { first = seen; last = end } // not in the usual order, so the order is ignored
