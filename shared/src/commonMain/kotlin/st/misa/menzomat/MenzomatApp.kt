@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -37,11 +38,13 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import st.misa.menzomat.card.domain.model.AppSettings
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.card.CardRoute
 import st.misa.menzomat.card.presentation.settings.SettingsRoute
+import st.misa.menzomat.history.presentation.ScanEveryMealDialog
 import st.misa.menzomat.ui.platform.PlatformServices
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.ui.theme.LocalReducedMotion
@@ -65,6 +68,7 @@ fun MenzomatApp(
     val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
     val dark = isDarkTheme(settings.themeMode)
     LaunchedEffect(dark) { onDarkTheme(dark) }
+    val scope = rememberCoroutineScope()
 
     CompositionLocalProvider(LocalPlatformServices provides platform) {
         MenzomatTheme(
@@ -73,6 +77,10 @@ fun MenzomatApp(
             platform = platform.theme,
         ) {
             key(cardTaps) { MenzomatNavHost() }
+            // Over everything, since history is turned on in Settings and on the History tab.
+            if (settings.isHistoryReminderDue) {
+                ScanEveryMealDialog(onDismiss = { scope.launch { settingsRepository.dismissHistoryReminder() } })
+            }
         }
     }
 }

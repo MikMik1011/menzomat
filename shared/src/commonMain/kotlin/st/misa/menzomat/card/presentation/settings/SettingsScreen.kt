@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Contactless
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LunchDining
 import androidx.compose.material.icons.rounded.PrivacyTip
@@ -61,6 +62,8 @@ import st.misa.menzomat.shared.resources.about_source
 import st.misa.menzomat.shared.resources.about_terms
 import st.misa.menzomat.shared.resources.about_tip
 import st.misa.menzomat.shared.resources.about_version
+import st.misa.menzomat.shared.resources.history_title
+import st.misa.menzomat.shared.resources.nav_history
 import st.misa.menzomat.shared.resources.report_failed
 import st.misa.menzomat.shared.resources.settings_about_section
 import st.misa.menzomat.shared.resources.settings_back
@@ -156,6 +159,7 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             ) {
                 ProfileSection(state, actions)
+                HistorySection(state, actions)
                 QuickAccessSection(snackbarHostState)
                 ThemeSection(state, actions)
                 AboutSection(actions)
@@ -181,6 +185,19 @@ private fun ProfileSection(state: SettingsUiState, actions: SettingsActions) {
                 onClick = { actions.onSelectProfile(ProfileSelection.Manual(profile.id)) },
             )
         }
+    }
+}
+
+@Composable
+private fun HistorySection(state: SettingsUiState, actions: SettingsActions) {
+    SectionTitle(stringResource(Res.string.nav_history))
+    InfoCard {
+        SwitchRow(
+            label = stringResource(Res.string.history_title),
+            icon = Icons.Rounded.History,
+            checked = state.settings.isHistoryOn,
+            onCheckedChange = actions::onToggleHistory,
+        )
     }
 }
 

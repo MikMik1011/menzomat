@@ -25,6 +25,7 @@ import st.misa.menzomat.card.presentation.card.dumpFileName
 import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.AppDump
 import st.misa.menzomat.core.domain.desfire.CardDump
+import st.misa.menzomat.fake.FakeHistoryRepository
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -59,6 +60,7 @@ class SettingsViewModelTest {
     }
 
     private val cards = FakeCards()
+    private val history = FakeHistoryRepository()
     private val dump = CardDump("04AA", 0, listOf(AppDump(Aid(13))))
 
     @BeforeTest
@@ -67,7 +69,7 @@ class SettingsViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = SettingsViewModel(FakeSettings(), cards, ProfileRegistry(emptyList()))
+    private fun viewModel() = SettingsViewModel(FakeSettings(), cards, ProfileRegistry(emptyList()), history)
 
     @Test
     fun `reporting a bug attaches the last card read as a json file`() = runTest {
@@ -80,6 +82,16 @@ class SettingsViewModelTest {
         assertEquals(dumpFileName(dump), attachment.fileName)
         assertEquals("application/json", attachment.mimeType)
         assertTrue("04AA" in attachment.text, attachment.text)
+    }
+
+    @Test
+    fun `the history switch turns history on and off`() = runTest {
+        val vm = viewModel()
+
+        vm.onToggleHistory(true)
+        assertEquals(listOf(true), history.switches)
+        vm.onToggleHistory(false)
+        assertEquals(listOf(true, false), history.switches)
     }
 
     @Test
