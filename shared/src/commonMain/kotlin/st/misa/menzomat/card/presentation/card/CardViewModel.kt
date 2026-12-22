@@ -63,6 +63,7 @@ class CardViewModel(
 
     /** A scan ended that the History tab cannot show: an error, a card that is not saved, or any card while history is off. */
     val needsCardScreen: Flow<Unit> = _needsCardScreen.receiveAsFlow()
+    private var checkingHistory: Job? = null
 
     private val decoder = StoredCardDecoder(repository, settings, resolver)
 
@@ -128,6 +129,8 @@ class CardViewModel(
             repository.scans.collect { event ->
                 when (event) {
                     ScanEvent.Started -> {
+                        // Only the last card decides which screen is needed.
+                        checkingHistory?.cancel()
                         isReading.value = true
                         error.value = null
                     }
@@ -136,7 +139,7 @@ class CardViewModel(
                         // Two reads can overlap when a tap opens the app: a failed first one no longer matters.
                         error.value = null
                         // On its own, so the next card never waits for the database.
-                        launch { if (!isShownInHistory(event.dump)) _needsCardScreen.trySend(Unit) }
+                        checkingHistory = launch { if (!isShownInHistory(event.dump)) _needsCardScreen.trySend(Unit) }
                     }
                     is ScanEvent.Failed -> {
                         isReading.value = false

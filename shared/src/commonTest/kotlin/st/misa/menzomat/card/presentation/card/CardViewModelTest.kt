@@ -403,14 +403,34 @@ class CardViewModelTest {
     @Test
     fun `opening a saved card does not need the card screen`() = runTest {
         save(dump)
+        repository.dump.value = friendsDump
         val vm = viewModel(StubProfile("ns", 100))
         val seen = states(vm)
         var requests = 0
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.needsCardScreen.collect { requests++ } }
 
-        repository.show(dump)
+        vm.onOpenSavedCard(own.id)
 
-        assertEquals(dump, assertIs<CardContent.Decoded>(seen.last().content).dump)
+        assertEquals(dump, seen.last().dumpOnScreen())
+        assertEquals(0, requests)
+    }
+
+    @Test
+    fun `a late answer about a card does not matter once the next one is read`() = runTest {
+        save(friendsDump)
+        settings.setHistoryOn(true)
+        val slow = SlowSavedCards(savedCards)
+        val vm = viewModel(StubProfile("ns", 100), savedCards = slow)
+        var requests = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.needsCardScreen.collect { requests++ } }
+        repository.scanEvents.subscriptionCount.first { it > 0 }
+        repository.scanEvents.emit(ScanEvent.Started)
+        repository.scanEvents.emit(ScanEvent.Completed(dump))
+        repository.scanEvents.emit(ScanEvent.Started)
+        repository.scanEvents.emit(ScanEvent.Completed(friendsDump))
+
+        slow.hasAnswered.value = true
+
         assertEquals(0, requests)
     }
 
