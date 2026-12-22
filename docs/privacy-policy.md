@@ -34,7 +34,7 @@ When you hold your card against the phone, the app reads the data stored on the 
 
 - The trash icon on the Card tab deletes the card on screen and, if it was saved, its saved copy. Its meal history stays, with the name, city, faculty, index number and year of study.
 - The trash icon in History deletes the meal history of the student shown. The saved card stays, and while history is on, a new history starts from its copy, without the meals the copy already shows.
-- To remove a person's card and meals, first delete their saved card and then their history. The chip number of a closed notice and the file of your last bug report stay until you clear the app's data or uninstall it.
+- To remove a person's card and meals, first delete their saved card and then their history. The chip number of a card whose notice you closed stays until you save that card, clear the app's data or uninstall it. The file of your last bug report stays until your next report, or until you clear the data or uninstall.
 - Turning history off deletes nothing. No more scans are added, and saved copies are still updated.
 - Uninstalling the app deletes everything.
 
@@ -107,7 +107,7 @@ Kada karticu prislonite uz telefon, aplikacija čita podatke zapisane na kartici
 
 - Ikonica korpe na ekranu Kartica briše prikazanu karticu i, ako je bila sačuvana, njenu sačuvanu kopiju. Istorija obroka za nju ostaje, zajedno sa imenom i prezimenom, gradom, fakultetom, brojem indeksa i godinom studija.
 - Ikonica korpe na ekranu Istorija briše istoriju obroka prikazanog studenta. Sačuvana kartica ostaje, a dok je istorija uključena, od njene kopije počinje nova istorija, bez obroka koji se na kopiji već vide.
-- Da biste uklonili karticu i obroke jedne osobe, prvo obrišite njenu sačuvanu karticu, pa zatim njenu istoriju. Broj čipa zatvorenog obaveštenja i datoteka poslednje prijave greške ostaju dok ne obrišete podatke aplikacije ili je ne deinstalirate.
+- Da biste uklonili karticu i obroke jedne osobe, prvo obrišite njenu sačuvanu karticu, pa zatim njenu istoriju. Broj čipa kartice čije ste obaveštenje zatvorili ostaje dok tu karticu ne sačuvate, ne obrišete podatke aplikacije ili je ne deinstalirate. Datoteka poslednje prijave greške ostaje do sledeće prijave, odnosno dok ne obrišete podatke aplikacije ili je ne deinstalirate.
 - Isključivanje istorije ne briše ništa. Nova čitanja se više ne dodaju, a sačuvane kopije se i dalje osvežavaju.
 - Deinstalacijom aplikacije briše se sve.
 
