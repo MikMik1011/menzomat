@@ -72,7 +72,6 @@
     <string name="warnings_collapse">Hide the fields</string>
     <string name="warning_line">%1$s: %2$s</string>
     <string name="extra_medical_check">Last medical check-up</string>
-    <string name="extra_medical_check_none">Not done</string>
     <string name="extra_transaction_counter">Menza XP</string>
     <string name="faculty_number">Faculty %1$d</string>
     <string name="faculty_unknown">Unknown faculty</string>
