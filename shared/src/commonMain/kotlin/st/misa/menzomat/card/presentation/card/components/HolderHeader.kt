@@ -99,5 +99,5 @@ internal fun HolderHeader(card: StudentCard, choices: CardChoices, onOpenCard: (
 }
 
 @Composable
-private fun facultyName(faculty: Faculty): String =
+internal fun facultyName(faculty: Faculty): String =
     faculty.key?.let(::knownFacultyName)?.let { stringResource(it) } ?: stringResource(Res.string.faculty_number, faculty.id)

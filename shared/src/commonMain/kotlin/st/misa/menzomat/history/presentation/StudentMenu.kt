@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import org.jetbrains.compose.resources.stringResource
+import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.presentation.card.displayName
 import st.misa.menzomat.history.domain.model.SavedStudent
@@ -41,8 +42,8 @@ import st.misa.menzomat.ui.theme.ScreenInsets
 import st.misa.menzomat.ui.theme.spacing
 
 /** [id] is [UNSAVED] for the card on screen when it is not saved. */
-data class StudentOption(val id: Long, val name: String?, val index: String, val city: String) {
-    /** "index · city", shown under the name. */
+data class StudentOption(val id: Long, val name: String?, val faculty: Faculty?, val index: String, val city: String) {
+    /** "index · city". */
     internal val details: String get() = listOf(index, city).filter { it.isNotBlank() }.joinToString(" · ")
 
     companion object {
@@ -51,13 +52,17 @@ data class StudentOption(val id: Long, val name: String?, val index: String, val
     }
 }
 
-/** [profiles] names the city. */
-internal fun SavedStudent.toOption(profiles: ProfileRegistry) = StudentOption(
-    id = id,
-    name = displayName(details.firstName, details.lastName),
-    index = key.index,
-    city = profiles.byId(key.profileId)?.displayName.orEmpty(),
-)
+/** [profiles] names the city and knows its faculties. */
+internal fun SavedStudent.toOption(profiles: ProfileRegistry): StudentOption {
+    val profile = profiles.byId(key.profileId)
+    return StudentOption(
+        id = id,
+        name = displayName(details.firstName, details.lastName),
+        faculty = profile?.faculty(key.facultyId) ?: Faculty(key.facultyId),
+        index = key.index,
+        city = profile?.displayName.orEmpty(),
+    )
+}
 
 /**
  * A dropdown with one item per student, the name over "index · city", the selected one marked. It is as wide as the

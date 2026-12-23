@@ -22,6 +22,7 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import st.misa.menzomat.card.domain.model.AppSettings
+import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.ScanEvent
 import st.misa.menzomat.card.domain.model.StudyLevel
@@ -96,7 +97,7 @@ class HistoryViewModelTest {
 
         val state = state(viewModel())
 
-        assertEquals(StudentOption(2, "Petar Petrović", "2/24", "University bg"), state.selected)
+        assertEquals(StudentOption(2, "Petar Petrović", Faculty(petar.key.facultyId), "2/24", "University bg"), state.selected)
         assertEquals(listOf(1L, 2L), state.students.map { it.id })
     }
 

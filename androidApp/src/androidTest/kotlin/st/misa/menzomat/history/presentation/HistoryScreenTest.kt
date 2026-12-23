@@ -22,6 +22,7 @@ import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
@@ -49,6 +50,7 @@ import org.jetbrains.compose.resources.getString
 import org.junit.Rule
 import org.junit.Test
 import st.misa.menzomat.assertNoWordIsBroken
+import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.MealRecord
@@ -59,6 +61,8 @@ import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.card_save
 import st.misa.menzomat.shared.resources.card_save_confirm
 import st.misa.menzomat.shared.resources.delete_data_confirm
+import st.misa.menzomat.shared.resources.faculty_ns_pmf
+import st.misa.menzomat.shared.resources.faculty_number
 import st.misa.menzomat.shared.resources.history_about
 import st.misa.menzomat.shared.resources.history_delete
 import st.misa.menzomat.shared.resources.history_delete_title
@@ -93,8 +97,8 @@ class HistoryScreenTest {
 
     private fun string(res: StringResource, vararg args: Any): String = runBlocking { getString(res, *args) }
 
-    private val ana = StudentOption(1, "Ana Anić", "209/22", "Novi Sad")
-    private val marko = StudentOption(2, "Marko Marković", "15/23", "Beograd")
+    private val ana = StudentOption(1, "Ana Anić", Faculty(4, "ns-pmf"), "209/22", "Novi Sad")
+    private val marko = StudentOption(2, "Marko Marković", Faculty(4, "ns-pmf"), "15/23", "Beograd")
     private val today = LocalDate(2026, 12, 22)
     private val december = YearMonth(2026, 12)
 
@@ -354,6 +358,17 @@ class HistoryScreenTest {
     }
 
     @Test
+    fun theFacultyIsUnderTheNameWithTheIndexAndTheCityUnderIt() {
+        val shown = mutableStateOf(state())
+        showAtFixedSize { shown.value }
+
+        rule.onNodeWithText("Ana Anić").assertTextEquals("Ana Anić", string(Res.string.faculty_ns_pmf), "209/22 · Novi Sad")
+
+        shown.value = state().copy(selected = ana.copy(faculty = Faculty(77)))
+        rule.onNodeWithText("Ana Anić").assertTextEquals("Ana Anić", string(Res.string.faculty_number, 77), "209/22 · Novi Sad")
+    }
+
+    @Test
     fun monthAndYearHaveTheSameGapAsTheCards() {
         showAtFixedSize { state() }
 
@@ -385,7 +400,7 @@ class HistoryScreenTest {
 
     @Test
     fun aLongNameIsNotBrokenInsideAWord() {
-        val long = StudentOption(3, "Aleksandra Stojadinović-Petrović", "1234/2022", "Novi Sad")
+        val long = StudentOption(3, "Aleksandra Stojadinović-Petrović", Faculty(4, "ns-pmf"), "1234/2022", "Novi Sad")
         rule.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
                 CompositionLocalProvider(LocalPlatformServices provides testPlatform) {

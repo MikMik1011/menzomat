@@ -281,7 +281,7 @@ The year view replaces the calendar with one row per meal:
 
 The page scrolls when the screen is short.
 
-- **Student picker:** the same header as on the Card tab, with "index · city" under the name, opening a dropdown with everyone who has a history. With only one there is nothing to choose, so the name has no arrow and is not tappable. **(my call)** The student of the last card read is selected first, otherwise the one scanned most recently. **(my call)**
+- **Student picker:** the same header as on the Card tab, with the faculty under the name and "index · city" under that, opening a dropdown with everyone who has a history. With only one there is nothing to choose, so the name has no arrow and is not tappable. **(my call)** The student of the last card read is selected first, otherwise the one scanned most recently. **(my call)**
 - **Deleting:** a trash icon in the top bar, as on the card screen, deletes the history of the student shown, confirmed with a destructive `ConfirmDialog`. The saved card stays. **(my call)**
 - **Period:** opens on the current month. The arrows stop at the first saved scan, or at the last transaction it shows if that is older, and at today. **(my call)**
 - **Month: a calendar**, weeks from Monday. Stacked bars were tried and dropped, since most days have 0 to 3 meals.

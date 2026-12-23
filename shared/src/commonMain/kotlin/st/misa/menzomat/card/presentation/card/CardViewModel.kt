@@ -297,6 +297,7 @@ class CardViewModel(
     private fun CardContent.Decoded.toOption(id: Long) = StudentOption(
         id = id,
         name = displayName(card.holder?.firstName, card.holder?.lastName),
+        faculty = card.institution?.faculty,
         index = card.institution?.studentId.orEmpty(),
         city = (candidates.firstOrNull()?.profile ?: profile).name,
     )

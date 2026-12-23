@@ -500,8 +500,8 @@ class CardScreenTest {
         val actions = RecordingActions()
         val choices = CardChoices(
             listOf(
-                StudentOption(StudentOption.UNSAVED, "Ana Anić", "209/22", "Novi Sad"),
-                StudentOption(7, "Marko Marković", "15/23", "Novi Sad"),
+                StudentOption(StudentOption.UNSAVED, "Ana Anić", Faculty(4, "ns-pmf"), "209/22", "Novi Sad"),
+                StudentOption(7, "Marko Marković", Faculty(4, "ns-pmf"), "15/23", "Novi Sad"),
             ),
             shownId = StudentOption.UNSAVED,
         )

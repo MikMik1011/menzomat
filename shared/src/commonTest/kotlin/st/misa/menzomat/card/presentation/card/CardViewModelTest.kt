@@ -585,11 +585,11 @@ class CardViewModelTest {
     fun `a saved card can be opened after a friend was scanned`() = runTest {
         save(dump)
         repository.dump.value = friendsDump
-        val vm = viewModel(StubProfile("ns", 100, holder = Holder("MARKO", "TEST"), studentId = "2/23"))
+        val vm = viewModel(StubProfile("ns", 100, holder = Holder("MARKO", "TEST"), studentId = "2/23", faculty = Faculty(2)))
         val seen = states(vm)
 
-        val friendsOption = StudentOption(StudentOption.UNSAVED, "Marko Test", "2/23", "University ns")
-        val ownOption = StudentOption(own.id, "Ana Test", "1/23", "University ns")
+        val friendsOption = StudentOption(StudentOption.UNSAVED, "Marko Test", Faculty(2), "2/23", "University ns")
+        val ownOption = StudentOption(own.id, "Ana Test", Faculty(1), "1/23", "University ns")
         assertEquals(CardChoices(listOf(friendsOption, ownOption), StudentOption.UNSAVED), seen.last().cardChoices)
 
         vm.onOpenSavedCard(own.id)

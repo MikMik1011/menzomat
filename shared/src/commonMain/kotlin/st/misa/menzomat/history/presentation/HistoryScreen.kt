@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
+import st.misa.menzomat.card.presentation.card.components.facultyName
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.history.presentation.components.PeriodBar
@@ -198,7 +199,7 @@ private fun Body(state: HistoryUiState, actions: HistoryActions, today: LocalDat
     }
     StudentHeader(
         name = selected.name,
-        lines = listOf(selected.details),
+        lines = listOfNotNull(selected.faculty?.let { facultyName(it) }, selected.details),
         options = state.students.takeIf { it.size > 1 }.orEmpty(),
         selectedId = selected.id,
         onSelect = actions::onSelectStudent,
