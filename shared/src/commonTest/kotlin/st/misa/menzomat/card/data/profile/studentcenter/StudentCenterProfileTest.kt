@@ -132,15 +132,9 @@ class StudentCenterProfileTest {
 
     @Test
     fun `a novi sad card not yet renewed is valid until a year before the card expires`() {
-        val card = decode(
-            currentCard.with(
-                6 to padded("160a18 160a18 00 010100", 24),
-                9 to padded("010100 000101", 128),
-            ),
-        )
+        val card = decode(currentCard.with(6 to padded("160a18 160a18 00 010100", 24)))
         assertEquals(LocalDate(2024, 10, 22), card.validity?.issuedOn)
         assertEquals(LocalDate(2025, 10, 31), card.validity?.validUntil, "file 0x01 holds the card's expiry, 2026")
-        assertEquals(ExtraValue.Absent, card.extras.single { it.key == "medical-check" }.value)
     }
 
     @Test
@@ -398,10 +392,12 @@ class StudentCenterProfileTest {
     }
 
     @Test
-    fun `a belgrade card without a medical check up date leaves the row out`() {
-        val files = currentCard.with(9 to padded("010100 000101", 128)).withCity(0x01)
-        val card = belgrade.decode(cardDump(files))
-        assertTrue(card.extras.none { it.key == "medical-check" }, "Belgrade does not write the check-up date")
+    fun `a card without a medical check up date leaves the row out in every city`() {
+        listOf("010100 000101", "000000 000000").forEach { empty ->
+            val files = currentCard.with(9 to padded(empty, 128))
+            assertTrue(decode(files).extras.none { it.key == "medical-check" }, "Novi Sad, $empty")
+            assertTrue(belgrade.decode(cardDump(files.withCity(0x01))).extras.none { it.key == "medical-check" }, "Belgrade, $empty")
+        }
     }
 
     @Test

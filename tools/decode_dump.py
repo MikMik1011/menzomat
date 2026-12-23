@@ -41,7 +41,6 @@ class Center:
     profile_id: str
     name: str
     faculties: dict  # faculty id -> English name
-    writes_medical_check: bool  # False: an empty check-up date is left out (Belgrade never writes it)
     carries_meals_over: bool  # meals left at the end of a month still count through the next one
     writes_card_expiry: bool  # file 0x01 holds the card's own expiry, so the yearly renewal is a year earlier
 
@@ -66,7 +65,7 @@ CENTERS = [
         32: "Faculty of Mathematics",
         42: "School of Electrical and Computer Engineering of Applied Studies",
         58: "Faculty of Biology",
-    }, writes_medical_check=False, carries_meals_over=False,
+    }, carries_meals_over=False,
        writes_card_expiry=False),
     Center(0x02, "ns", "Novi Sad", {
         1: "Faculty of Technical Sciences",
@@ -80,7 +79,7 @@ CENTERS = [
         15: "Faculty of Economics",
         21: "Higher Education Technical School of Professional Studies",
         24: "Faculty of Sport and Physical Education",
-    }, writes_medical_check=True, carries_meals_over=True,
+    }, carries_meals_over=True,
        writes_card_expiry=True),
 ]
 
@@ -285,8 +284,8 @@ def decode(files, center, read_on):
                     "renewed_until": renewed_until}
 
     extras = []
-    if file_data(files, MEDICAL_CHECK) is not None and (medical_check or center.writes_medical_check):
-        extras.append(("Last medical check-up", fmt_date(medical_check) if medical_check else "Not done"))
+    if medical_check:
+        extras.append(("Last medical check-up", fmt_date(medical_check)))
     counter = file_data(files, COUNTER)
     if counter is not None and len(counter) >= 4:
         extras.append(("Menza XP", str(int.from_bytes(counter[:4], "little"))))

@@ -86,9 +86,6 @@ data class ExtraField(
 sealed interface ExtraValue {
     data class Text(val text: String) : ExtraValue
     data class Date(val date: LocalDate) : ExtraValue
-
-    /** The card says there is nothing, such as a check-up that was never done. */
-    data object Absent : ExtraValue
 }
 
 data class DecodeWarning(
