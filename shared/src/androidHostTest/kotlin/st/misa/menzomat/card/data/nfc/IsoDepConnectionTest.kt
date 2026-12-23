@@ -1,11 +1,13 @@
 package st.misa.menzomat.card.data.nfc
 
+import android.os.DeadObjectException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import okio.IOException
+import st.misa.menzomat.card.domain.nfc.TagLostException
 import st.misa.menzomat.card.domain.nfc.UnsupportedTagException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -109,5 +111,27 @@ class IsoDepConnectionTest {
         assertFailsWith<UnsupportedTagException> {
             withIsoDep<Unit>(Mutex(), { null }) { }
         }
+    }
+
+    @Test
+    fun `a tag that goes stale right after connecting is lost and closed`() = runBlocking<Unit> {
+        val tag = TagState()
+        val link = object : IsoDepLink by FakeLink(tag) {
+            override fun setTimeout(millis: Int) = throw SecurityException("Permission Denial: Tag is out of date")
+        }
+        assertFailsWith<TagLostException> {
+            withIsoDep(Mutex(), { link }) { it.transceive(byteArrayOf(1)) }
+        }
+        assertFalse(tag.connected)
+    }
+
+    @Test
+    fun `an nfc service that dies during a read becomes an io error`() = runBlocking<Unit> {
+        val tag = TagState()
+        val link = FakeLink(tag, onTransceive = { throw RuntimeException(DeadObjectException()) })
+        assertFailsWith<IOException> {
+            withIsoDep(Mutex(), { link }) { it.transceive(byteArrayOf(1)) }
+        }
+        assertFalse(tag.connected)
     }
 }

@@ -39,7 +39,8 @@ internal suspend fun <T> withIsoDep(
     val link = open() ?: throw UnsupportedTagException()
     connect(link)
     try {
-        link.setTimeout(TIMEOUT_MS)
+        // The first call after connecting, so the first to notice a card that has already gone.
+        translatingNfcErrors { link.setTimeout(TIMEOUT_MS) }
         block { apdu -> translatingNfcErrors { link.transceive(apdu) } }
     } finally {
         runCatching { link.close() }
@@ -57,7 +58,8 @@ private fun connect(link: IsoDepLink) {
 
 /**
  * Android reports a vanished card as its own exception, or as a SecurityException for a stale tag, and
- * complains about its own bookkeeping with IllegalStateException. None of them may escape as a crash.
+ * complains about its own bookkeeping with IllegalStateException. A dead NFC service comes as a plain
+ * RuntimeException ([isNfcServiceDeath]). None of them may escape as a crash.
  */
 internal inline fun <T> translatingNfcErrors(action: () -> T): T = try {
     action()
@@ -66,5 +68,8 @@ internal inline fun <T> translatingNfcErrors(action: () -> T): T = try {
 } catch (e: SecurityException) {
     throw TagLostException(e.message)
 } catch (e: IllegalStateException) {
+    throw IOException(e.message)
+} catch (e: RuntimeException) {
+    if (!e.isNfcServiceDeath) throw e
     throw IOException(e.message)
 }
