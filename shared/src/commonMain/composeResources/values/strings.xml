@@ -19,6 +19,7 @@
     <string name="error_tag_lost">Veza sa karticom je prekinuta.</string>
     <string name="error_not_desfire">Ovo nije MIFARE DESFire kartica.</string>
     <string name="error_no_apps">Na kartici nema podataka koji se mogu pročitati.</string>
+    <string name="error_not_stored">Kartica nije sačuvana.</string>
     <string name="error_communication">Greška u komunikaciji sa karticom: %1$s</string>
     <string name="error_communication_unknown">Greška u komunikaciji sa karticom.</string>
     <string name="error_dismiss">Zatvori</string>

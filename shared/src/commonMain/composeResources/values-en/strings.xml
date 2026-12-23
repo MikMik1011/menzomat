@@ -19,6 +19,7 @@
     <string name="error_tag_lost">Lost the connection to the card.</string>
     <string name="error_not_desfire">This is not a MIFARE DESFire card.</string>
     <string name="error_no_apps">The card has no data that can be read.</string>
+    <string name="error_not_stored">Could not save the card.</string>
     <string name="error_communication">Error talking to the card: %1$s</string>
     <string name="error_communication_unknown">Error talking to the card.</string>
     <string name="error_dismiss">Dismiss</string>
