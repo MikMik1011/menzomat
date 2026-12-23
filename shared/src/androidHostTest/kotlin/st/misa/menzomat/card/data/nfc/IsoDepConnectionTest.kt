@@ -26,7 +26,7 @@ class IsoDepConnectionTest {
     private class FakeLink(
         private val tag: TagState,
         private val onTransceive: () -> Unit = {},
-        private val connectError: IOException? = null,
+        private val connectError: Exception? = null,
     ) : IsoDepLink {
         override fun connect() {
             connectError?.let { throw it }
@@ -133,5 +133,13 @@ class IsoDepConnectionTest {
             withIsoDep(Mutex(), { link }) { it.transceive(byteArrayOf(1)) }
         }
         assertFalse(tag.connected)
+    }
+
+    @Test
+    fun `a tag the phone cannot connect to is unsupported`() = runBlocking<Unit> {
+        val link = FakeLink(TagState(), connectError = UnsupportedOperationException("not supported by the NFC adapter"))
+        assertFailsWith<UnsupportedTagException> {
+            withIsoDep(Mutex(), { link }) { it.transceive(byteArrayOf(1)) }
+        }
     }
 }

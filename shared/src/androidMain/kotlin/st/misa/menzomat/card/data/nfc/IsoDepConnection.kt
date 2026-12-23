@@ -59,7 +59,8 @@ private fun connect(link: IsoDepLink) {
 /**
  * Android reports a vanished card as its own exception, or as a SecurityException for a stale tag, and
  * complains about its own bookkeeping with IllegalStateException. A dead NFC service comes as a plain
- * RuntimeException ([isNfcServiceDeath]). None of them may escape as a crash.
+ * RuntimeException ([isNfcServiceDeath]), and a card the phone cannot connect to as an
+ * UnsupportedOperationException. None of them may escape as a crash.
  */
 internal inline fun <T> translatingNfcErrors(action: () -> T): T = try {
     action()
@@ -69,6 +70,8 @@ internal inline fun <T> translatingNfcErrors(action: () -> T): T = try {
     throw TagLostException(e.message)
 } catch (e: IllegalStateException) {
     throw IOException(e.message)
+} catch (e: UnsupportedOperationException) {
+    throw UnsupportedTagException()
 } catch (e: RuntimeException) {
     if (!e.isNfcServiceDeath) throw e
     throw IOException(e.message)
