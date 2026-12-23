@@ -6,7 +6,8 @@ import kotlinx.datetime.YearMonth
 @Stable
 interface HistoryActions {
     fun onTurnOn()
-    fun onSaveCard()
+    /** Only while the card with [cardUid], the one the question was about, is still the last one read. */
+    fun onSaveCard(cardUid: String)
     fun onSelectStudent(id: Long)
     fun onDeleteStudent(id: Long)
     fun onSelectMode(mode: PeriodMode)
@@ -18,7 +19,7 @@ interface HistoryActions {
 /** For previews and tests. */
 object NoHistoryActions : HistoryActions {
     override fun onTurnOn() = Unit
-    override fun onSaveCard() = Unit
+    override fun onSaveCard(cardUid: String) = Unit
     override fun onSelectStudent(id: Long) = Unit
     override fun onDeleteStudent(id: Long) = Unit
     override fun onSelectMode(mode: PeriodMode) = Unit

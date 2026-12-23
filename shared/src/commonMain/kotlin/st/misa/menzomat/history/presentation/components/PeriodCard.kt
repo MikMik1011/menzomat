@@ -22,7 +22,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
@@ -32,9 +31,11 @@ import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.PeriodSummary
 import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.shared.resources.Res
-import st.misa.menzomat.shared.resources.history_meals
+import st.misa.menzomat.shared.resources.history_meals_one
+import st.misa.menzomat.shared.resources.history_meals_other
 import st.misa.menzomat.shared.resources.history_no_meals
 import st.misa.menzomat.shared.resources.history_scan_every_meal
+import st.misa.menzomat.ui.components.countedText
 import st.misa.menzomat.ui.theme.mealColors
 import st.misa.menzomat.ui.theme.spacing
 
@@ -90,7 +91,7 @@ private fun Total(count: Int) {
     ) {
         Text(count.toString(), style = MaterialTheme.typography.displaySmall, modifier = Modifier.alignByBaseline())
         Text(
-            pluralStringResource(Res.plurals.history_meals, count),
+            countedText(Res.string.history_meals_one, Res.string.history_meals_other, count),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.alignByBaseline(),
@@ -108,17 +109,12 @@ private fun Legend(total: MealBalance) {
         verticalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
         Meal.entries.forEach { meal ->
-            val color = when (meal) {
-                Meal.Breakfast -> colors.breakfast
-                Meal.Lunch -> colors.lunch
-                Meal.Dinner -> colors.dinner
-            }
             Row(
                 modifier = Modifier.semantics(mergeDescendants = true) {},
                 horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(10.dp).background(color, CircleShape))
+                Box(Modifier.size(10.dp).background(colors[meal], CircleShape))
                 Text("${mealName(meal)} ${total[meal]}", style = MaterialTheme.typography.bodySmall)
             }
         }

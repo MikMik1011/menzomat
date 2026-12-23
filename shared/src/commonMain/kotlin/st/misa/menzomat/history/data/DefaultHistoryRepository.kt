@@ -1,11 +1,15 @@
 package st.misa.menzomat.history.data
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import st.misa.menzomat.card.domain.repository.CardReadListener
@@ -30,10 +34,11 @@ import st.misa.menzomat.history.domain.repository.CardStatus
 import st.misa.menzomat.history.domain.repository.HistoryRepository
 import st.misa.menzomat.history.domain.repository.SavedCardRepository
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Saved cards and their scans in one class, because one read writes both in one transaction. The error boundary of
- * that storage: when it cannot be read or written, the app goes on as if nothing was saved.
+ * that storage: while it cannot be read or written, the app goes on as if nothing was saved.
  */
 internal class DefaultHistoryRepository(
     private val dao: HistoryDao,
@@ -50,11 +55,11 @@ internal class DefaultHistoryRepository(
 
     override fun scans(studentId: Long): Flow<List<SavedScan>> = dao.scans(studentId)
         .map { scans -> scans.map { it.toSavedScan() } }
-        .catch { emit(emptyList()) }
+        .readAgainAfterFailure()
 
     override fun statusOf(dump: CardDump): Flow<CardStatus> {
         val snapshot = snapshots.snapshotOf(dump) ?: return flowOf(CardStatus.NotEligible)
-        return combine(cards, dao.dismissedCards().catch { emit(emptyList()) }) { cards, dismissed ->
+        return combine(cards, dao.dismissedCards().readAgainAfterFailure()) { cards, dismissed ->
             val saved = cards.firstOrNull { it.key == snapshot.key }
             if (saved != null) {
                 CardStatus.Saved(saved.id)
@@ -79,10 +84,15 @@ internal class DefaultHistoryRepository(
     override suspend fun cardOf(studentId: Long): CardDump? = orNull { dao.savedCard(studentId)?.toCardDump() }
 
     override suspend fun deleteCard(dump: CardDump) = write {
-        val key = snapshots.snapshotOf(dump)?.key ?: return@write
-        val saved = cards.first().firstOrNull { it.key == key } ?: return@write
-        dao.deleteCard(saved.id)
+        val key = snapshots.snapshotOf(dump)?.key
+        val studentId = if (key != null) cards.first().firstOrNull { it.key == key }?.id else studentWithCopyOf(dump.uid)
+        studentId?.let { dao.deleteCard(it) }
     }
+
+    /** For a card that does not say whose it is. Two copies can be of one card, which was then given a new index. */
+    private suspend fun studentWithCopyOf(cardUid: String): Long? = dao.savedCards()
+        .filter { card -> orNull { card.toCardDump() }?.uid == cardUid }
+        .maxByOrNull { it.readAt }?.studentId
 
     // The setting comes last: if the app is closed halfway, history is still off and can be turned on again.
     override suspend fun setOn(isOn: Boolean) = write {
@@ -128,5 +138,24 @@ internal class DefaultHistoryRepository(
     }
 
     private fun Flow<List<StudentEntity>>.toSavedStudents(): Flow<List<SavedStudent>> =
-        map { students -> students.map { it.toSavedStudent() } }.catch { emit(emptyList()) }
+        map { students -> students.map { it.toSavedStudent() } }.readAgainAfterFailure()
+
+    /**
+     * A failure ends a query for good, so it is made again after a while, for as long as someone collects it. Until it
+     * works, what was read last stays, or nothing when it never worked.
+     */
+    private fun <T> Flow<List<T>>.readAgainAfterFailure(): Flow<List<T>> = flow {
+        var hasAnswer = false
+        val query = onEach { hasAnswer = true }.retryWhen { _, _ ->
+            if (!hasAnswer) emit(emptyList())
+            hasAnswer = true
+            delay(READ_AGAIN_AFTER)
+            true
+        }
+        emitAll(query)
+    }
+
+    private companion object {
+        val READ_AGAIN_AFTER = 2.seconds
+    }
 }

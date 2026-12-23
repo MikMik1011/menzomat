@@ -11,6 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import st.misa.menzomat.card.domain.model.Meal
 
 /**
  * ISIC brand palette (brandguide.isic.cz/color). This is the only file that contains color literals.
@@ -278,7 +279,13 @@ val MaterialTheme.errorTint: TintColors
 
 /** The dots of the history calendar: one color for each meal, and one for a meal known not to have been eaten. */
 @Immutable
-class MealColors(val breakfast: Color, val lunch: Color, val dinner: Color, val notEaten: Color)
+class MealColors(val breakfast: Color, val lunch: Color, val dinner: Color, val notEaten: Color) {
+    operator fun get(meal: Meal): Color = when (meal) {
+        Meal.Breakfast -> breakfast
+        Meal.Lunch -> lunch
+        Meal.Dinner -> dinner
+    }
+}
 
 private object MealInk {
     val BreakfastLight = Color(0xFFB08400)
@@ -317,9 +324,25 @@ private val DarkYearShades = listOf(
     CellShade(Isic.Sea300, Neutral.T6),
 )
 
+/** The one shade of each list whose number is too faint for the stronger contrast levels, moved towards a neighbor. */
+private const val FAINT_LIGHT_SHADE = 3
+private val LightShadeAtMedium = Color(0xFF186B6B)
+private val LightShadeAtHigh = Color(0xFF106363)
+private const val FAINT_DARK_SHADE = 2
+private val DarkShadeAtHigh = Color(0xFF275E5E)
+
 /** Five shades, fewest meals first. */
-internal fun yearShades(scheme: ColorScheme): List<CellShade> =
-    if (scheme.surface.luminance() < 0.5f) DarkYearShades else LightYearShades
+internal fun yearShades(scheme: ColorScheme, contrast: ContrastLevel = ContrastLevel.Standard): List<CellShade> {
+    val isDark = scheme.surface.luminance() < 0.5f
+    val shades = if (isDark) DarkYearShades else LightYearShades
+    val clearer = when (contrast) {
+        ContrastLevel.Standard -> null
+        ContrastLevel.Medium -> if (isDark) null else LightShadeAtMedium
+        ContrastLevel.High -> if (isDark) DarkShadeAtHigh else LightShadeAtHigh
+    } ?: return shades
+    val faint = if (isDark) FAINT_DARK_SHADE else FAINT_LIGHT_SHADE
+    return shades.mapIndexed { index, shade -> if (index == faint) CellShade(clearer, shade.content) else shade }
+}
 
 /** Which of the five shades a month's [count] gets when the busiest month of any meal has [highest]. */
 internal fun yearShadeIndex(count: Int, highest: Int): Int =

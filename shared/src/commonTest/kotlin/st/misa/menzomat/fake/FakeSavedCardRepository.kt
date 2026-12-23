@@ -18,6 +18,9 @@ class FakeSavedCardRepository : SavedCardRepository {
     val copies = MutableStateFlow<Map<Long, CardDump>>(emptyMap())
     val dismissed = MutableStateFlow<Set<String>>(emptySet())
 
+    /** Reads that miss something, so nobody knows whose card it is. */
+    val notEligible = mutableSetOf<CardDump>()
+
     /** Students whose copy cannot be read. */
     val damaged = mutableSetOf<Long>()
 
@@ -26,7 +29,7 @@ class FakeSavedCardRepository : SavedCardRepository {
     }
 
     override fun statusOf(dump: CardDump): Flow<CardStatus> = combine(copies, dismissed) { copies, dismissed ->
-        val owner = owners[dump.uid]
+        val owner = owners[dump.uid].takeIf { dump !in notEligible }
         when {
             owner == null -> CardStatus.NotEligible
             owner.id in copies -> CardStatus.Saved(owner.id)
@@ -35,7 +38,7 @@ class FakeSavedCardRepository : SavedCardRepository {
     }
 
     override suspend fun save(dump: CardDump) {
-        val owner = owners[dump.uid] ?: return
+        val owner = owners[dump.uid]?.takeIf { dump !in notEligible } ?: return
         copies.update { it + (owner.id to dump) }
         dismissed.update { it - dump.uid }
     }

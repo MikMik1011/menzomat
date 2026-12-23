@@ -31,6 +31,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import kotlin.test.assertFalse
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -160,6 +161,39 @@ class MainNavigationTest {
 
         rule.onNodeWithText("content of Card").assertIsDisplayed()
         tab(Res.string.nav_card).assertIsSelected()
+    }
+
+    /** The pager keeps the page beside such a swipe, where it could not start anew and would still open its dialogs. */
+    @Test
+    fun aTabIsGoneAfterASwipeToItThatWasLetGoEarly() {
+        show { LongPage(it) }
+        rule.onNodeWithText("end of Card").performScrollTo()
+        rule.onRoot().performTouchInput { swipeLeft() }
+        rule.onNodeWithText("top of History").assertIsDisplayed()
+
+        rule.onRoot().performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(width / 50f, 0f), delayMillis = 50) }
+            advanceEventTime(500)
+            up()
+        }
+        rule.onNodeWithText("end of Card").assertDoesNotExist()
+
+        rule.runOnIdle { tabs.showFromTop(MainTab.Card) }
+        rule.onNodeWithText("top of Card").assertIsDisplayed()
+    }
+
+    @Test
+    fun aTabIsMovingWhileSomethingInsidePassesADragOn() {
+        show { Text("content of $it", Modifier.horizontalScroll(rememberScrollState())) }
+
+        rule.onNodeWithText("content of Card").performTouchInput {
+            down(center)
+            repeat(5) { moveBy(Offset(-40f, 0f)) }
+        }
+        rule.runOnIdle { assertTrue(tabs.isMoving) }
+        rule.onNodeWithText("content of Card").performTouchInput { up() }
+        rule.runOnIdle { assertFalse(tabs.isMoving) }
     }
 
     @Test

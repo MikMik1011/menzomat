@@ -178,17 +178,17 @@ private fun MenzomatNavHost() {
                     when (tab) {
                         MainTab.Card -> CardRoute(
                             onOpenSettings = { showSettings = true },
-                            isCovered = showSettings,
+                            isCovered = showSettings || tabs.isMoving,
                             viewModel = cardViewModel,
                         )
                         MainTab.History -> {
                             val cardState by cardViewModel.uiState.collectAsStateWithLifecycle()
-                            // Next to the card is the month, so a swipe never skips it.
-                            val isSwipedIn = remember { tabs.isMoving }
                             HistoryRoute(
                                 onOpenSettings = { showSettings = true },
                                 isReading = cardState.isReading,
-                                startsAtMonth = isSwipedIn,
+                                nfcStatus = cardState.nfcStatus,
+                                // Next to the card is the month, so a swipe never skips it.
+                                isArriving = { tabs.isMoving || tabs.shown != MainTab.History },
                             )
                         }
                     }

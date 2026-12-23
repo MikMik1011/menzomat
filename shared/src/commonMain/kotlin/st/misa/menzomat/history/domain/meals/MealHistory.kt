@@ -69,14 +69,16 @@ internal fun mealHistory(scans: List<SavedScan>, carriesOver: Boolean, zone: Tim
                 val lastSeen = old.dayOf(if (old.lastSeen > scan.firstSeen) old.firstSeen else old.lastSeen)
                 if (lastSeen > firstSeen) old.numbers.lastTransactionDate ?: lastSeen else lastSeen
             }
-            if (previousCardLastSeen != null) leaveOpen(previousCardLastSeen, firstSeen)
+            // This card can have been in use since the last transaction of the old one, even if that was seen again later.
+            readable.take(index).mapNotNull { it.numbers.lastTransactionDate }.maxOrNull()?.let { leaveOpen(it, firstSeen) }
             val record = mealsAtFirstScan(scan, previousCardLastSeen)
             if (record != null) count(record) else possible += scan.mealsNotCounted()
         }
     }
 
     val lastDay = scans.maxOf { it.dayOf(it.lastSeen) }
-    readable.lastOrNull()?.let { leaveOpen(it.dayOf(it.lastSeen), lastDay) }
+    // The card used last is the one that goes on, also when an older card was scanned after it.
+    latestOfCard.values.sortedBy { it.numbers.lastTransactionDate }.lastOrNull()?.let { leaveOpen(it.dayOf(it.lastSeen), lastDay) }
 
     return MealHistory(
         records = counted.map { (days, meals) -> MealRecord(days, meals) }.sortedBy { it.days.endInclusive },

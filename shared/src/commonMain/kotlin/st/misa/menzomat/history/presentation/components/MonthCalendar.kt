@@ -143,14 +143,9 @@ private fun Dots(day: CalendarDay) {
     val ring = if (day.isUndated) MaterialTheme.colorScheme.surfaceContainerLow else Color.Transparent
     Row {
         Meal.entries.forEach { meal ->
-            val color = when (meal) {
-                Meal.Breakfast -> colors.breakfast
-                Meal.Lunch -> colors.lunch
-                Meal.Dinner -> colors.dinner
-            }
             val eaten = day.meals[meal].coerceAtMost(MOST_DOTS)
             Column(Modifier.width(DOT_COLUMN)) {
-                repeat(eaten) { Dot(color, ring) }
+                repeat(eaten) { Dot(colors[meal], ring) }
                 if (eaten == 0 && meal in day.notEaten) Dot(colors.notEaten, ring)
             }
         }

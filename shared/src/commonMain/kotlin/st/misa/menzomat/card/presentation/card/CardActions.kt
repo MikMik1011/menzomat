@@ -15,8 +15,9 @@ interface CardActions {
     fun onDeleteData(cardUid: String)
     fun onDismissError()
     fun onReportUnknownFaculty()
-    fun onSaveCard()
-    fun onDismissSaveNotice()
+    /** Only while the card with [cardUid], the one the question was about, is still on screen. */
+    fun onSaveCard(cardUid: String)
+    fun onDismissSaveNotice(cardUid: String)
     fun onOpenSavedCard(studentId: Long)
 }
 
@@ -31,7 +32,7 @@ object NoCardActions : CardActions {
     override fun onDeleteData(cardUid: String) = Unit
     override fun onDismissError() = Unit
     override fun onReportUnknownFaculty() = Unit
-    override fun onSaveCard() = Unit
-    override fun onDismissSaveNotice() = Unit
+    override fun onSaveCard(cardUid: String) = Unit
+    override fun onDismissSaveNotice(cardUid: String) = Unit
     override fun onOpenSavedCard(studentId: Long) = Unit
 }

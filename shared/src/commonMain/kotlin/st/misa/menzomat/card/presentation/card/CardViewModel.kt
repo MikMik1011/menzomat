@@ -190,17 +190,19 @@ class CardViewModel(
             // Unless another card is being deleted by now.
             if (!isDone) deletedDump.compareAndSet(dump, null)
         }
-        keptProfiles.value = emptySet()
         error.value = null
     }
 
     /** The saved card read last, except the student of [deleted], who is still there when the delete failed. */
     private suspend fun nextCardAfter(deleted: CardDump): CardDump? {
-        val notDeleted = savedCards.statusOf(deleted).first() as? CardStatus.Saved
+        val status = savedCards.statusOf(deleted).first()
+        val notDeleted = status as? CardStatus.Saved
         return savedCards.cards.first()
             .filter { it.id != notDeleted?.studentId }
-            // A copy that cannot be read is passed over.
-            .firstNotNullOfOrNull { savedCards.cardOf(it.id) }
+            // A copy that cannot be read is passed over, and so is one of the deleted card when only its uid is known.
+            .firstNotNullOfOrNull { student ->
+                savedCards.cardOf(student.id)?.takeUnless { status == CardStatus.NotEligible && it.uid == deleted.uid }
+            }
     }
 
     /** [CardRepository.replaceLastDump], and false also when [by] cannot be stored; the stored card is then left as it is. */
@@ -224,14 +226,13 @@ class CardViewModel(
         }
     }
 
-    override fun onSaveCard() {
-        val dump = currentDump() ?: return
+    override fun onSaveCard(cardUid: String) {
+        val dump = currentDump()?.takeIf { it.uid == cardUid } ?: return
         viewModelScope.launch { savedCards.save(dump) }
     }
 
-    override fun onDismissSaveNotice() {
-        val dump = currentDump() ?: return
-        viewModelScope.launch { savedCards.dismissNotice(dump.uid) }
+    override fun onDismissSaveNotice(cardUid: String) {
+        viewModelScope.launch { savedCards.dismissNotice(cardUid) }
     }
 
     override fun onOpenSavedCard(studentId: Long) {

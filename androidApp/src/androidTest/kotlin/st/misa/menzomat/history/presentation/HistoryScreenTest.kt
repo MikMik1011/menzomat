@@ -1,5 +1,6 @@
 package st.misa.menzomat.history.presentation
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -8,11 +9,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -31,6 +33,8 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -63,6 +67,7 @@ import st.misa.menzomat.MainTab
 import st.misa.menzomat.assertNoWordIsBroken
 import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.MealBalance
+import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.MealRecord
 import st.misa.menzomat.history.domain.meals.MonthSummary
@@ -96,6 +101,8 @@ import st.misa.menzomat.shared.resources.meal_times
 import st.misa.menzomat.shared.resources.meals_dinner
 import st.misa.menzomat.shared.resources.meals_lunch
 import st.misa.menzomat.shared.resources.nav_history
+import st.misa.menzomat.shared.resources.nfc_disabled_action
+import st.misa.menzomat.shared.resources.nfc_disabled_title
 import st.misa.menzomat.shared.resources.prompt_title
 import st.misa.menzomat.testPlatform
 import st.misa.menzomat.ui.platform.LocalPlatformServices
@@ -155,7 +162,7 @@ class HistoryScreenTest {
     private class RecordingActions : HistoryActions {
         val calls = mutableListOf<String>()
         override fun onTurnOn() { calls += "turnOn" }
-        override fun onSaveCard() { calls += "save" }
+        override fun onSaveCard(cardUid: String) { calls += "save $cardUid" }
         override fun onSelectStudent(id: Long) { calls += "select $id" }
         override fun onDeleteStudent(id: Long) { calls += "delete $id" }
         override fun onSelectMode(mode: PeriodMode) { calls += "mode $mode" }
@@ -167,7 +174,8 @@ class HistoryScreenTest {
     private val actions = RecordingActions()
 
     /** The page, not what turns its month and year sideways. */
-    private val scrollsDown = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+    /** The page, not a question on top of it, which can scroll too. */
+    private val scrollsDown = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and !hasAnyAncestor(isDialog())
 
     private fun show(state: HistoryUiState) {
         rule.setContent {
@@ -237,22 +245,42 @@ class HistoryScreenTest {
     }
 
     @Test
+    fun onWithoutHistorySaysThatNfcIsOff() {
+        var opened = 0
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme {
+                    HistoryScreen(
+                        HistoryUiState(isLoaded = true, isOn = true), actions, today, isReading = false, onOpenSettings = {},
+                        nfcStatus = NfcStatus.Disabled, onOpenNfcSettings = { opened++ },
+                    )
+                }
+            }
+        }
+
+        rule.onNodeWithText(string(Res.string.nfc_disabled_title)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.prompt_title)).assertDoesNotExist()
+        tap(string(Res.string.nfc_disabled_action))
+        assertEquals(1, opened)
+    }
+
+    @Test
     fun onWithoutHistoryOffersToSaveTheCardOnScreen() {
-        show(HistoryUiState(isLoaded = true, isOn = true, unsavedCard = UnsavedCard("Ana Anić")))
+        show(HistoryUiState(isLoaded = true, isOn = true, unsavedCard = UnsavedCard("04AA", "Ana Anić")))
 
         rule.onNodeWithText("Ana Anić").assertIsDisplayed()
         tap(string(Res.string.card_save))
-        assertEquals(listOf("save"), actions.calls)
+        assertEquals(listOf("save 04AA"), actions.calls)
     }
 
     @Test
     fun anUnsavedCardAboveAHistoryIsOffered() {
-        show(state(unsavedCard = UnsavedCard("Petar Petrović")))
+        show(state(unsavedCard = UnsavedCard("04AA", "Petar Petrović")))
 
         rule.onNodeWithText(string(Res.string.history_save_name, "Petar Petrović")).assertIsDisplayed()
         rule.onNodeWithText("Ana Anić").assertIsDisplayed()
         tap(string(Res.string.card_save_confirm))
-        assertEquals(listOf("save"), actions.calls)
+        assertEquals(listOf("save 04AA"), actions.calls)
     }
 
     @Test
@@ -488,17 +516,19 @@ class HistoryScreenTest {
     private fun yearButton() = rule.onNodeWithContentDescription(string(Res.string.history_year))
 
     /** The History tab beside another one, as in the app. */
-    private fun showBesideACard(state: HistoryUiState = state()) {
+    private fun showBesideACard(state: HistoryUiState = state(), cardModifier: @Composable () -> Modifier = { Modifier }) {
         rule.setContent {
             CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
                 MenzomatTheme {
                     val tabs = rememberMainTabs()
                     MainNavigation(tabs) { tab ->
                         if (tab == MainTab.Card) {
-                            Text("the card", Modifier.fillMaxSize())
+                            Text("the card", Modifier.fillMaxSize().then(cardModifier()))
                         } else {
-                            val isSwipedIn = remember { tabs.isMoving }
-                            HistoryScreen(state, actions, today, isReading = false, onOpenSettings = {}, startsAtMonth = isSwipedIn)
+                            HistoryScreen(
+                                state, actions, today, isReading = false, onOpenSettings = {},
+                                isArriving = { tabs.isMoving || tabs.shown != MainTab.History },
+                            )
                         }
                     }
                 }
@@ -590,6 +620,34 @@ class HistoryScreenTest {
 
         monthButton().assertIsSelected()
         assertEquals(listOf("mode Month"), actions.calls)
+    }
+
+    /** As the lines of the raw data, which take the drag first and pass on what they do not need. */
+    @Test
+    fun aSwipeThatStartsOnALineThatScrollsComesToTheMonthToo() {
+        showBesideACard(state(summary = year)) { Modifier.horizontalScroll(rememberScrollState()) }
+
+        rule.onNodeWithText("the card").performTouchInput { swipeLeft() }
+
+        monthButton().assertIsSelected()
+        assertEquals(listOf("mode Month"), actions.calls)
+    }
+
+    @Test
+    fun aSwipeLetGoEarlyDoesNotForgetTheYearThatWasLeft() {
+        showBesideACard(state(summary = year))
+
+        rule.onRoot().performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(-width / 50f, 0f), delayMillis = 50) }
+            advanceEventTime(500)
+            up()
+        }
+        rule.onNodeWithText("the card").assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.nav_history)).performClick()
+
+        yearButton().assertIsSelected()
+        assertEquals(emptyList(), actions.calls)
     }
 
     @Test

@@ -47,14 +47,16 @@ import st.misa.menzomat.shared.resources.history_months
 import st.misa.menzomat.shared.resources.history_total
 import st.misa.menzomat.ui.components.ButtonLabel
 import st.misa.menzomat.ui.platform.LocalPlatformServices
+import st.misa.menzomat.ui.theme.LocalContrastLevel
+import st.misa.menzomat.ui.theme.spacing
 import st.misa.menzomat.ui.theme.yearShadeIndex
 import st.misa.menzomat.ui.theme.yearShades
 
 private val LABEL_WIDTH = 62.dp
 private val MEAL_ROW = 36.dp
 private val TOTAL_ROW = 26.dp
+/** Less than any of the theme's gaps, since twelve months share the width. */
 private val COLUMN_GAP = 2.dp
-private val ROW_GAP = 8.dp
 private val LINE = 1.dp
 
 /** The labels share a narrow column, so that the months keep their room; at large font sizes they shrink to fit it. */
@@ -81,10 +83,11 @@ internal fun YearTable(summary: YearSummary, onOpenMonth: (YearMonth) -> Unit, m
     val highest = summary.months.maxOf { month -> Meal.entries.maxOf { month[it] } }
     val initials = stringResource(Res.string.history_months).split(" ")
     val lineColor = MaterialTheme.colorScheme.outlineVariant
+    val rowGap = MaterialTheme.spacing.small
     Row(
         // One line above the totals, across the gaps between the columns, where each column leaves room for it.
         modifier.fillMaxWidth().drawBehind {
-            val y = ((mealRow + ROW_GAP) * Meal.entries.size + LINE / 2).toPx()
+            val y = ((mealRow + rowGap) * Meal.entries.size + LINE / 2).toPx()
             drawLine(lineColor, Offset(0f, y), Offset(size.width, y), LINE.toPx())
         },
         horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
@@ -99,7 +102,7 @@ internal fun YearTable(summary: YearSummary, onOpenMonth: (YearMonth) -> Unit, m
 
 @Composable
 private fun Labels(total: MealBalance, mealRow: Dp, totalRow: Dp, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
         Meal.entries.forEach { meal ->
             Column(
                 Modifier.height(mealRow).semantics(mergeDescendants = true) {},
@@ -151,10 +154,10 @@ private fun MonthColumn(
         // Nothing to say or open, so the month's initial is not read out on its own.
         Modifier.clearAndSetSemantics {}
     }
-    val shades = yearShades(MaterialTheme.colorScheme)
+    val shades = yearShades(MaterialTheme.colorScheme, LocalContrastLevel.current)
     Column(
         modifier.then(button),
-        verticalArrangement = Arrangement.spacedBy(ROW_GAP),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Meal.entries.forEach { meal ->

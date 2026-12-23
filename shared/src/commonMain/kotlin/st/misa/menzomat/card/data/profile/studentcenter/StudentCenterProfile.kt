@@ -43,9 +43,9 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
     override val mealSchedule = center.mealSchedule
     override val carriesMealsOver = center.carriesMealsOver
 
-    /** The layout decides how much this is the card; the city code in file 0x01 decides whose. Another city keeps half. */
     override fun faculty(id: Int) = Faculty(id, center.facultyKeys[id])
 
+    /** The layout decides how much this is the card; the city code in file 0x01 decides whose. Another city keeps half. */
     override fun score(dump: CardDump): Int {
         val app = findApplication(dump) ?: return 0
         val sizedFiles = StudentCenterLayout.expectedSizes.count { (fileId, size) -> app.file(fileId)?.byteSize == size }

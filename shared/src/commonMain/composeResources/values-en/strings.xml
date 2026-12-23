@@ -43,14 +43,12 @@
     <string name="holder_unknown">Unknown cardholder</string>
     <string name="expiry_today">Card expires today</string>
     <string name="expiry_yesterday">Card expired yesterday</string>
-    <plurals name="expiry_ago">
-        <item quantity="one">Card expired %1$d day ago</item>
-        <item quantity="other">Card expired %1$d days ago</item>
-    </plurals>
-    <plurals name="expiry_soon">
-        <item quantity="one">Card expires in %1$d day</item>
-        <item quantity="other">Card expires in %1$d days</item>
-    </plurals>
+    <!-- The language of this file, which decides between the _one and _other texts: the phone's can be another one. -->
+    <string name="plural_rule">en</string>
+    <string name="expiry_ago_one">Card expired %1$d day ago</string>
+    <string name="expiry_ago_other">Card expired %1$d days ago</string>
+    <string name="expiry_soon_one">Card expires in %1$d day</string>
+    <string name="expiry_soon_other">Card expires in %1$d days</string>
     <string name="study_year">Year %1$d</string>
     <string name="study_year_master">Master's year %1$d</string>
 
@@ -186,10 +184,8 @@
     <string name="history_year">Year</string>
     <string name="history_earlier">Earlier</string>
     <string name="history_later">Later</string>
-    <plurals name="history_meals">
-        <item quantity="one">meal</item>
-        <item quantity="other">meals</item>
-    </plurals>
+    <string name="history_meals_one">meal</string>
+    <string name="history_meals_other">meals</string>
     <string name="history_total">Total</string>
     <string name="history_no_meals">No meals</string>
     <string name="history_undated">Undated, %1$s</string>

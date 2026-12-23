@@ -50,7 +50,7 @@ fun Modifier.swipesTurn(pages: PagerState, enabled: Boolean): Modifier {
 /**
  * For a pager with others inside it: a flick that the inner ones pass on turns the page, as a flick on the pager itself
  * does. By default a pager drops that speed and goes by the distance alone. A line of text that is flung to its end
- * still does not turn the page: the default stops such a fling before its speed gets here.
+ * still does not turn the page, which is then at rest.
  */
 @Composable
 fun rememberFlicksFromInside(pages: PagerState): NestedScrollConnection {
@@ -70,19 +70,18 @@ private class SettleOnAPage(
 ) : FlingBehavior {
     override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
         val position = pages.currentPage + pages.currentPageOffsetFraction
-        // Not moved, so the swipe was not for these pages.
-        if (abs(pages.currentPageOffsetFraction) < AT_REST) return initialVelocity
+        val pageSize = pages.layoutInfo.pageSize + pages.layoutInfo.pageSpacing
+        // Not moved by a single pixel, so the swipe was not for these pages.
+        if (abs(pages.currentPageOffsetFraction) * pageSize < 0.5f) return initialVelocity
         val target = when {
             initialVelocity > minVelocity -> ceil(position)
             initialVelocity < -minVelocity -> floor(position)
             else -> pages.currentPage.toFloat()
         }
-        val pageSize = pages.layoutInfo.pageSize + pages.layoutInfo.pageSpacing
         var moved = 0f
         animate(0f, (target - position) * pageSize, initialVelocity, settle) { value, _ -> moved += scrollBy(value - moved) }
         return 0f
     }
 }
 
-private const val AT_REST = 0.001f
 private val MIN_FLING_VELOCITY = 400.dp

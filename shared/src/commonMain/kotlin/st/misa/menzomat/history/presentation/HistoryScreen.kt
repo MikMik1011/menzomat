@@ -42,9 +42,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import org.jetbrains.compose.resources.stringResource
+import st.misa.menzomat.card.domain.model.NfcStatus
+import st.misa.menzomat.card.presentation.card.components.NfcDisabledCard
+import st.misa.menzomat.card.presentation.card.components.NfcUnavailableCard
 import st.misa.menzomat.card.presentation.card.components.facultyName
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.YearSummary
@@ -87,7 +91,10 @@ import st.misa.menzomat.ui.theme.spacing
 import st.misa.menzomat.ui.theme.titleStartingAt
 import st.misa.menzomat.ui.theme.withoutBottom
 
-/** The month and the year are two pages under the student. [startsAtMonth] opens the month whichever was left. */
+/**
+ * The month and the year are two pages under the student. [isArriving] says that a swipe is still bringing the screen in:
+ * it then opens on the month whichever was left, and takes that for the user's choice only once it has arrived.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
@@ -97,7 +104,9 @@ fun HistoryScreen(
     isReading: Boolean,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    startsAtMonth: Boolean = false,
+    isArriving: () -> Boolean = { false },
+    nfcStatus: NfcStatus = NfcStatus.Ready,
+    onOpenNfcSettings: () -> Unit = {},
 ) {
     // The student the question is about, so a scan that selects another one does not change what gets deleted.
     var studentToDelete by rememberUnlessLeft<Long?>(null)
@@ -109,7 +118,7 @@ fun HistoryScreen(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     scrollBehavior.state.FollowScroll(scrollState)
     val hasPeriods = state.period != null
-    val pages = rememberPeriodPages(hasPeriods, state.mode, startsAtMonth, actions::onSelectMode)
+    val pages = rememberPeriodPages(hasPeriods, state.mode, isArriving, actions::onSelectMode)
 
     // Measured, so the title lines up with the centered body at the width the page really has.
     MeasuredPage(modifier) { pageWidth ->
@@ -164,7 +173,7 @@ fun HistoryScreen(
                                 if (hasPeriods) Alignment.Top else Alignment.CenterVertically,
                             ),
                         ) {
-                            Body(state, actions, today, pages)
+                            Body(state, actions, today, pages, nfcStatus, onOpenNfcSettings)
                         }
                     }
                 }
@@ -196,17 +205,20 @@ fun HistoryScreen(
 private fun rememberPeriodPages(
     hasPeriods: Boolean,
     mode: PeriodMode,
-    startsAtMonth: Boolean,
+    isArriving: () -> Boolean,
     onSelectMode: (PeriodMode) -> Unit,
 ): PagerState {
     // Only the first time: when the page loads anew, it is where the user left it.
-    var isMonthDue by remember { mutableStateOf(startsAtMonth) }
+    var isMonthDue by remember { mutableStateOf(isArriving()) }
     val pages = remember(hasPeriods) {
         PagerState(if (isMonthDue) PeriodMode.Month.ordinal else mode.ordinal) { PeriodMode.entries.size }
     }
     val report by rememberUpdatedState(onSelectMode)
+    val hasArrived by rememberUpdatedState { !isArriving() }
     if (hasPeriods) {
         LaunchedEffect(pages) {
+            // A swipe that is let go too early never arrives, and must not change what was left.
+            snapshotFlow { hasArrived() }.first { it }
             isMonthDue = false
             var reported = mode
             snapshotFlow { PeriodMode.entries[pages.settledPage] }.collect {
@@ -219,10 +231,17 @@ private fun rememberPeriodPages(
 }
 
 @Composable
-private fun Body(state: HistoryUiState, actions: HistoryActions, today: LocalDate, pages: PagerState) {
+private fun Body(
+    state: HistoryUiState,
+    actions: HistoryActions,
+    today: LocalDate,
+    pages: PagerState,
+    nfcStatus: NfcStatus,
+    onOpenNfcSettings: () -> Unit,
+) {
     val selected = state.selected
     if (selected == null || state.period == null) {
-        NoHistory(state, actions)
+        NoHistory(state, actions, nfcStatus, onOpenNfcSettings)
         return
     }
     val unsaved = state.unsavedCard
@@ -238,7 +257,7 @@ private fun Body(state: HistoryUiState, actions: HistoryActions, today: LocalDat
             text = stringResource(Res.string.history_save_name, unsaved.name ?: stringResource(Res.string.holder_unknown)),
             icon = Icons.Rounded.History,
             tone = NoticeTone.Neutral,
-            action = { NoticeTextAction(stringResource(Res.string.card_save_confirm), actions::onSaveCard) },
+            action = { NoticeTextAction(stringResource(Res.string.card_save_confirm), onClick = { actions.onSaveCard(unsaved.uid) }) },
         )
     }
     StudentHeader(
@@ -303,7 +322,7 @@ private fun Period(
 
 /** What stands in for a history there is none of yet: how to start one. */
 @Composable
-private fun NoHistory(state: HistoryUiState, actions: HistoryActions) {
+private fun NoHistory(state: HistoryUiState, actions: HistoryActions, nfcStatus: NfcStatus, onOpenNfcSettings: () -> Unit) {
     val spacing = MaterialTheme.spacing
     val card = state.unsavedCard
     Column(
@@ -322,8 +341,11 @@ private fun NoHistory(state: HistoryUiState, actions: HistoryActions) {
             card != null -> {
                 Badge(Icons.Rounded.History)
                 Title(card.name ?: stringResource(Res.string.holder_unknown))
-                Button(onClick = actions::onSaveCard) { Text(stringResource(Res.string.card_save)) }
+                Button(onClick = { actions.onSaveCard(card.uid) }) { Text(stringResource(Res.string.card_save)) }
             }
+            // As on the card screen, where a card cannot be tapped either.
+            nfcStatus == NfcStatus.Disabled -> NfcDisabledCard(hasCard = false, onTurnOn = onOpenNfcSettings)
+            nfcStatus == NfcStatus.Unavailable -> NfcUnavailableCard(hasCard = false)
             else -> {
                 Badge(Icons.Rounded.Nfc)
                 Title(stringResource(Res.string.prompt_title))

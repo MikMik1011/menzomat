@@ -41,7 +41,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.junit.Rule
 import org.junit.Test
@@ -74,8 +73,8 @@ import st.misa.menzomat.shared.resources.delete_data_cancel
 import st.misa.menzomat.shared.resources.delete_data_confirm
 import st.misa.menzomat.shared.resources.delete_data_title
 import st.misa.menzomat.shared.resources.error_dismiss
-import st.misa.menzomat.shared.resources.expiry_ago
-import st.misa.menzomat.shared.resources.expiry_soon
+import st.misa.menzomat.shared.resources.expiry_ago_other
+import st.misa.menzomat.shared.resources.expiry_soon_other
 import st.misa.menzomat.shared.resources.expiry_today
 import st.misa.menzomat.shared.resources.expiry_yesterday
 import st.misa.menzomat.shared.resources.error_tag_lost
@@ -158,8 +157,8 @@ class CardScreenTest {
         var kept = 0
         val deleted = mutableListOf<String>()
         var reportedFaculty = 0
-        var savedCard = 0
-        var dismissedSaveNotice = 0
+        val savedCard = mutableListOf<String>()
+        val dismissedSaveNotice = mutableListOf<String>()
         val opened = mutableListOf<Long>()
         override fun onSelectProfile(selection: ProfileSelection) { selections += selection }
         override fun onOpenNfcSettings() { openedNfcSettings++ }
@@ -170,8 +169,8 @@ class CardScreenTest {
         override fun onDeleteData(cardUid: String) { deleted += cardUid }
         override fun onDismissError() { dismissed++ }
         override fun onReportUnknownFaculty() { reportedFaculty++ }
-        override fun onSaveCard() { savedCard++ }
-        override fun onDismissSaveNotice() { dismissedSaveNotice++ }
+        override fun onSaveCard(cardUid: String) { savedCard += cardUid }
+        override fun onDismissSaveNotice(cardUid: String) { dismissedSaveNotice += cardUid }
         override fun onOpenSavedCard(studentId: Long) { opened += studentId }
     }
 
@@ -468,8 +467,8 @@ class CardScreenTest {
         rule.onNodeWithContentDescription(string(Res.string.card_save)).assertDoesNotExist()
         rule.onNodeWithText(string(Res.string.card_save_confirm)).performClick()
 
-        assertEquals(1, actions.savedCard)
-        assertEquals(0, actions.dismissedSaveNotice)
+        assertEquals(listOf(dump.uid), actions.savedCard)
+        assertEquals(emptyList(), actions.dismissedSaveNotice)
     }
 
     @Test
@@ -480,8 +479,8 @@ class CardScreenTest {
         rule.onNodeWithText(string(Res.string.card_save_question_meals)).assertIsDisplayed()
         rule.onNodeWithContentDescription(string(Res.string.error_dismiss)).performClick()
 
-        assertEquals(1, actions.dismissedSaveNotice)
-        assertEquals(0, actions.savedCard)
+        assertEquals(listOf(dump.uid), actions.dismissedSaveNotice)
+        assertEquals(emptyList(), actions.savedCard)
     }
 
     @Test
@@ -492,7 +491,7 @@ class CardScreenTest {
         rule.onNodeWithText(string(Res.string.card_save_question)).assertDoesNotExist()
         rule.onNodeWithContentDescription(string(Res.string.card_save)).performClick()
 
-        assertEquals(1, actions.savedCard)
+        assertEquals(listOf(dump.uid), actions.savedCard)
     }
 
     @Test
@@ -531,15 +530,13 @@ class CardScreenTest {
     @Test
     fun aCardThatExpiredEarlierSaysHowLongAgo() {
         show(CardUiState(isLoaded = true, content = decoded(card = validUntil(-5))))
-        val message = runBlocking { getPluralString(Res.plurals.expiry_ago, 5, 5) }
-        rule.onNodeWithText(message).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.expiry_ago_other, 5)).assertIsDisplayed()
     }
 
     @Test
     fun aCardAboutToExpireSaysHowSoon() {
         show(CardUiState(isLoaded = true, content = decoded(card = validUntil(10))))
-        val message = runBlocking { getPluralString(Res.plurals.expiry_soon, 10, 10) }
-        rule.onNodeWithText(message).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.expiry_soon_other, 10)).assertIsDisplayed()
     }
 
     @Test

@@ -74,6 +74,7 @@ class HistoryViewModel(
     ) { (card, status), students, picked ->
         val current = picked.during(card)
         Selection(
+            cardUid = card.dump?.uid,
             status = status,
             students = students,
             student = students.firstOrNull { it.id == current.studentId }
@@ -123,8 +124,9 @@ class HistoryViewModel(
         viewModelScope.launch { history.setOn(true) }
     }
 
-    override fun onSaveCard() {
-        val dump = lastCard.value?.dump ?: return
+    override fun onSaveCard(cardUid: String) {
+        // Another card can have been read since the question was asked.
+        val dump = lastCard.value?.dump?.takeIf { it.uid == cardUid } ?: return
         viewModelScope.launch {
             savedCards.save(dump)
             // Its student is shown now, whoever was picked before.
@@ -135,6 +137,8 @@ class HistoryViewModel(
     override fun onSelectStudent(id: Long) = pick { Picked(it.turn, studentId = id) }
 
     override fun onDeleteStudent(id: Long) {
+        // Whoever is shown next starts on the current month.
+        pick { it.copy(month = null) }
         viewModelScope.launch { history.deleteHistory(id) }
     }
 
@@ -189,7 +193,7 @@ class HistoryViewModel(
         val state = HistoryUiState(
             isLoaded = true,
             isOn = isOn,
-            unsavedCard = (selection.status as? CardStatus.NotSaved)?.takeIf { isOn }?.let { UnsavedCard(displayName(it.details.firstName, it.details.lastName)) },
+            unsavedCard = selection.unsavedCard?.takeIf { isOn },
             students = selection.students.map { it.toOption(profiles) },
             selected = selection.student?.takeIf { history != null }?.toOption(profiles),
             mode = mode,
@@ -225,12 +229,20 @@ class HistoryViewModel(
         fun during(card: LastCard) = if (turn == card.turn) this else Picked(card.turn)
     }
 
+    /** [status] is that of the card with [cardUid]. */
     private data class Selection(
+        val cardUid: String?,
         val status: CardStatus?,
         val students: List<SavedStudent>,
         val student: SavedStudent?,
         val month: YearMonth?,
-    )
+    ) {
+        val unsavedCard: UnsavedCard?
+            get() {
+                val details = (status as? CardStatus.NotSaved)?.details ?: return null
+                return cardUid?.let { UnsavedCard(it, displayName(details.firstName, details.lastName)) }
+            }
+    }
 
     /** [month] is the place in both modes: the month shown, or the one the year goes back to. */
     private data class Shown(val state: HistoryUiState, val month: YearMonth)

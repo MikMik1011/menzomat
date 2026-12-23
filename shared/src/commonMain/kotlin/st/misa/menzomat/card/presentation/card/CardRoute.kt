@@ -39,7 +39,8 @@ fun CardRoute(
     val saveFailedMessage = stringResource(Res.string.dump_save_failed)
     val reportDraft = rememberBugReportDraft()
     val reportFailedMessage = stringResource(Res.string.report_failed)
-    // Not part of the effect loop below: the save dialog stops this activity, which would cancel that loop.
+    // For what takes a while and must not hold up the effect loop below: what waits in it when the tab is left happens on
+    // the next visit, unasked. The save dialog also stops this activity, which would cancel that loop.
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(viewModel, lifecycle) {
@@ -50,7 +51,7 @@ fun CardRoute(
                     is CardEffect.ShareText -> platform.shareSheet.shareText(effect.text)
                     is CardEffect.CopyText -> {
                         platform.clipboard.copyText(effect.text)
-                        snackbarHostState.showSnackbar(copiedMessage)
+                        scope.launch { snackbarHostState.showSnackbar(copiedMessage) }
                     }
                     is CardEffect.SaveText -> scope.launch {
                         val message = try {
@@ -62,7 +63,7 @@ fun CardRoute(
                     }
                     is CardEffect.ReportUnknownFaculty ->
                         if (!reportDraft.open(effect.attachment, effect.university, effect.facultyId)) {
-                            snackbarHostState.showSnackbar(reportFailedMessage)
+                            scope.launch { snackbarHostState.showSnackbar(reportFailedMessage) }
                         }
                 }
             }

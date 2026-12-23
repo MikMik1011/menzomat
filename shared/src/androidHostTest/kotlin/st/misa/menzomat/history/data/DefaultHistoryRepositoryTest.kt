@@ -11,8 +11,11 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -226,6 +229,36 @@ class DefaultHistoryRepositoryTest {
 
         assertEquals(listOf(kept), savedIds())
         assertNull(repository.cardOf(deleted))
+    }
+
+    @Test
+    fun `a card that was not read whole is deleted with its copy all the same`() = runTest {
+        val others = saveNew(card(uid = "04BB", index = "15/23"))
+        saveNew(card())
+
+        repository.deleteCard(card(counter = null, readAt = 2_000))
+
+        assertEquals(listOf(others), savedIds())
+    }
+
+    /** A card that was given another index is another student, so two copies can have the same uid. */
+    @Test
+    fun `a card that was not read whole is deleted with its latest copy only`() = runTest {
+        val before = saveNew(card(index = "1/20"))
+        saveNew(card(readAt = 2_000))
+
+        repository.deleteCard(card(counter = null, readAt = 3_000))
+
+        assertEquals(listOf(before), savedIds())
+    }
+
+    @Test
+    fun `deleting an incomplete read of a card that is not saved deletes nothing`() = runTest {
+        val id = saveNew(card())
+
+        repository.deleteCard(card(uid = "04BB", counter = null))
+
+        assertEquals(listOf(id), savedIds())
     }
 
     @Test
@@ -494,6 +527,56 @@ class DefaultHistoryRepositoryTest {
         assertEquals(emptyList(), failing.students.first())
         assertEquals(emptyList(), failing.scans(1).first())
         assertEquals(CardStatus.NotSaved(anasKey, ana, false), failing.statusOf(card()).first())
+    }
+
+    /** Each query fails the first [failures] times it is collected, after [first] of its answers. */
+    private fun shakyDao(failures: Int, first: Int): HistoryDao = object : HistoryDao by dao {
+        private fun <T> shaky(query: Flow<T>): Flow<T> {
+            var collected = 0
+            return flow {
+                if (collected++ < failures) {
+                    if (first > 0) emitAll(query.take(first))
+                    error("The disk is busy")
+                }
+                emitAll(query)
+            }
+        }
+
+        override fun studentsWithCard() = shaky(dao.studentsWithCard())
+        override fun studentsWithScans() = shaky(dao.studentsWithScans())
+        override fun scans(studentId: Long) = shaky(dao.scans(studentId))
+        override fun dismissedCards() = shaky(dao.dismissedCards())
+    }
+
+    @Test
+    fun `reads that fail for a while are made again`() = runTest {
+        settings.setHistoryOn(true)
+        val id = saveNew(card())
+        val friend = card(uid = "04BB", index = "15/23")
+        repository.dismissNotice("04BB")
+        val shaky = repository(shakyDao(failures = 3, first = 0))
+
+        assertEquals(listOf(id), shaky.cards.first { it.isNotEmpty() }.map { it.id })
+        assertEquals(listOf(id), shaky.students.first { it.isNotEmpty() }.map { it.id })
+        assertEquals(1, shaky.scans(id).first { it.isNotEmpty() }.size)
+        assertEquals(CardStatus.Saved(id), shaky.statusOf(card()).first { it is CardStatus.Saved })
+        shaky.statusOf(friend).first { it is CardStatus.NotSaved && it.isNoticeDismissed }
+    }
+
+    @Test
+    fun `a failed read keeps what was shown and later changes still arrive`() = runTest {
+        val id = saveNew(card())
+        val seen = mutableListOf<Int>()
+        val shaky = repository(shakyDao(failures = 1, first = 1))
+
+        shaky.cards.onEach { cards ->
+            seen += cards.size
+            // The second answer comes from the query made anew.
+            if (seen.size == 2) repository.save(card(uid = "04BB", index = "15/23"))
+        }.first { it.size == 2 }
+
+        assertFalse(0 in seen, "seen $seen")
+        assertEquals(id, shaky.cards.first().first { it.key == anasKey }.id)
     }
 
     @Test

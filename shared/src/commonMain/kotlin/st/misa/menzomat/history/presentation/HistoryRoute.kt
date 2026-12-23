@@ -10,17 +10,21 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.datetime.todayIn
 import org.koin.compose.viewmodel.koinViewModel
+import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.history.domain.meals.CARD_TIME_ZONE
+import st.misa.menzomat.ui.platform.LocalPlatformServices
 import kotlin.time.Clock
 
 @Composable
 fun HistoryRoute(
     onOpenSettings: () -> Unit,
     isReading: Boolean,
-    startsAtMonth: Boolean,
+    nfcStatus: NfcStatus,
+    isArriving: () -> Boolean,
     modifier: Modifier = Modifier,
     viewModel: HistoryViewModel = koinViewModel(),
 ) {
+    val platform = LocalPlatformServices.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var today by remember { mutableStateOf(Clock.System.todayIn(CARD_TIME_ZONE)) }
     // Asked again each time the app comes back, since it can stay open over midnight.
@@ -36,6 +40,8 @@ fun HistoryRoute(
         isReading = isReading,
         onOpenSettings = onOpenSettings,
         modifier = modifier,
-        startsAtMonth = startsAtMonth,
+        isArriving = isArriving,
+        nfcStatus = nfcStatus,
+        onOpenNfcSettings = platform.nfcSettings::open,
     )
 }

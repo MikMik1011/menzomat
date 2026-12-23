@@ -160,7 +160,7 @@ A history starts with the meals of the card's last transaction, on their date, a
 
 - A last transaction without meals (a top-up) adds nothing.
 - **A replacement card** adds the meals its own first scan shows only if they are dated after the old card's last scan. Otherwise they could be counted twice. If the old card's scan is on a later day than the new card's, the phone's clock was wrong, and the date of the old card's last transaction counts instead. **(my call)**
-- **After a history was deleted,** the new one starts empty.
+- **After a history was deleted** while history is on, the new one starts empty. With history off nothing is started, so turning it on again starts from the copy, meals included.
 - A scan whose last transaction or its date cannot be read is left out, and its neighbours are compared with each other.
 
 **1. How many**
@@ -294,6 +294,7 @@ The page scrolls when the screen is short.
   - **When a place is gray:** the meals before the last one of a day are over, since after a dinner there is no breakfast or lunch. **(decided with the user)** So on the day of the latest scan, which may not be over, only the places after its last meal are blank.
   - **When a place is blank:** that meal could have been eaten that day without the app knowing. It is undated over that day, or some meals between two scans could not be told. This is decided for each meal, on the days it could be from: inside a range of undated dinners a breakfast can still be gray.
   - On the first day of a history, a top-up before the first scan can have hidden an earlier meal. It is not counted, and its place is gray. **(my call)**
+  - A replacement card can have been in use since the old card's last transaction, so the days from that one to the new card's first scan are not known. The card with the latest transaction is the one that goes on, also when an older one was scanned after it. **(my call)**
   - The legend carries each meal's total. Today is marked. Days after today are dimmed.
   - An undated range is a shaded band over its days. Ranges that overlap share one band. Under the calendar each range is written out with its meals. **(my call)**
 - **Year: a row per meal and a total row**, with a count for each month in a cell shaded by that count, on one teal scale shared by all three rows. The row's label carries its total. A month without that meal is blank. A last row, under a thin line, gives each month's total in bold and without shading, since totals would not fit the meals' scale. Its label has no number, because the year's total already stands on top. Tapping a month opens it in the month view. **(my call)**
@@ -305,7 +306,7 @@ The page scrolls when the screen is short.
 |---|---|
 | Off, no history yet | icon, "Meal history", what it does, "Turn on" |
 | Off, history exists | the history, with a "Turn on" notice above it **(my call)** |
-| On, no history yet | icon and "Tap your card", or "Save card" if one is on screen, also after its notice was closed **(my call)** |
+| On, no history yet | icon and "Tap your card" (or, as on the Card tab, that NFC is off or missing), or "Save card" if one is on screen, also after its notice was closed **(my call)** |
 | On, the card on screen is not saved | the history of someone else, with a "Save (name)?" notice above it |
 | No meals counted yet | the period header and "Scan your card after every meal" |
 | Period without meals | the period header and "No meals" **(my call)** |

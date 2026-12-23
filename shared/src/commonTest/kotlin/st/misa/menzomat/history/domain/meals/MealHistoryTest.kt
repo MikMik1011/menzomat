@@ -377,4 +377,61 @@ class MealHistoryTest {
         assertEquals(listOf(on(december(22), m(0, 0, 1))), history.records)
         assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(22)))
     }
+
+    @Test
+    fun `a replacement card can have been used since the last meal with the old one`() {
+        val history = historyOf(
+            scan(december(10), m(0, 1, 0)),
+            scan(december(11), m(0, 1, 0), counter = 103, balance = m(10, 19, 15), seen = december(12)),
+            scan(december(13), m(1, 0, 0), counter = 400, uid = "B"),
+        )
+
+        assertEquals(
+            listOf(on(december(10), m(0, 1, 0)), on(december(11), m(0, 1, 0)), on(december(13), m(1, 0, 0))),
+            history.records,
+        )
+        assertEquals(emptySet(), history.possibleOn(december(10)))
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(11)))
+        for (day in 12..13) assertEquals(everyMeal, history.possibleOn(december(day)), "$day December")
+    }
+
+    /** Whether the replacement was in use on that day already, no scan says. */
+    @Test
+    fun `the last day of an old card that was seen again later stays open`() {
+        val history = historyOf(
+            scan(december(10), m(0, 1, 0), lastSeen = december(12)),
+            scan(december(15), m(0, 1, 0), counter = 400, uid = "B"),
+        )
+
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(10)))
+    }
+
+    @Test
+    fun `an old card scanned last leaves the day of its replacement open`() {
+        val history = historyOf(
+            scan(december(10), m(0, 1, 0)),
+            scan(december(13), m(0, 1, 0), counter = 400, uid = "B"),
+            scan(december(15), m(0, 1, 0), counter = 403, balance = m(10, 19, 15), uid = "B"),
+            scan(december(12), m(0, 1, 0), counter = 103, balance = m(10, 19, 15), seen = december(16)),
+        )
+
+        assertEquals(listOf(10, 12, 13, 15).map { on(december(it), m(0, 1, 0)) }, history.records)
+        assertEquals(emptySet(), history.possibleOn(december(14)))
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(15)))
+        assertEquals(everyMeal, history.possibleOn(december(16)))
+    }
+
+    @Test
+    fun `an old card first scanned after its replacement leaves no later days open`() {
+        val history = historyOf(
+            scan(december(15), m(0, 1, 0), counter = 400, uid = "B"),
+            scan(december(5), m(0, 1, 0), seen = december(16)),
+            scan(december(17), m(0, 1, 0), counter = 403, balance = m(10, 19, 15), uid = "B"),
+            scan(december(18), m(0, 1, 0), counter = 406, balance = m(10, 18, 15), uid = "B"),
+        )
+
+        assertEquals(listOf(15, 17, 18).map { on(december(it), m(0, 1, 0)) }, history.records)
+        assertEquals(emptySet(), history.possibleOn(december(17)))
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(18)))
+    }
 }

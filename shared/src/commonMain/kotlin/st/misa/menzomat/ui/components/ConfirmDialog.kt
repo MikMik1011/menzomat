@@ -2,12 +2,13 @@ package st.misa.menzomat.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
@@ -55,7 +56,7 @@ fun ConfirmDialog(
     } else {
         colors.secondaryContainer to colors.onSecondaryContainer
     }
-    DialogFrame(icon, title, badgeColors, onDismiss, modifier) {
+    DialogFrame(icon, title, badgeColors, onDismiss, modifier, text = null) {
         Row(Modifier.fillMaxWidth().padding(top = spacing.large), horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
             OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                 ButtonLabel(dismissText)
@@ -78,21 +79,18 @@ fun ConfirmDialog(
 fun MessageDialog(icon: ImageVector, title: String, text: String, buttonText: String, onDismiss: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val spacing = MaterialTheme.spacing
-    DialogFrame(icon, title, colors.secondaryContainer to colors.onSecondaryContainer, onDismiss) {
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = AlertDialogDefaults.textContentColor,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = spacing.small),
-        )
+    val badgeColors = colors.secondaryContainer to colors.onSecondaryContainer
+    DialogFrame(icon, title, badgeColors, onDismiss, text = text) {
         Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = spacing.large).heightIn(min = 48.dp)) {
             ButtonLabel(buttonText)
         }
     }
 }
 
-/** What the dialogs share: the icon in its badge, the title centered under it and, below them, [content]. */
+/**
+ * What the dialogs share: the icon in its badge, the title and the [text] centered under it and, below them, [buttons].
+ * Where all that does not fit, such as large text on a phone on its side, the buttons stay and the rest scrolls.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DialogFrame(
@@ -101,7 +99,8 @@ private fun DialogFrame(
     badgeColors: Pair<Color, Color>,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+    text: String?,
+    buttons: @Composable () -> Unit,
 ) {
     val spacing = MaterialTheme.spacing
     BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier.width(DIALOG_WIDTH)) {
@@ -116,15 +115,29 @@ private fun DialogFrame(
                     .semantics { paneTitle = title },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                IconBadge(icon, containerColor = badgeColors.first, contentColor = badgeColors.second, size = 64.dp, glyphSize = 32.dp)
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = AlertDialogDefaults.titleContentColor,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = spacing.medium),
-                )
-                content()
+                Column(
+                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    IconBadge(icon, containerColor = badgeColors.first, contentColor = badgeColors.second, size = 64.dp, glyphSize = 32.dp)
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = AlertDialogDefaults.titleContentColor,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = spacing.medium),
+                    )
+                    if (text != null) {
+                        Text(
+                            text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = AlertDialogDefaults.textContentColor,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = spacing.small),
+                        )
+                    }
+                }
+                buttons()
             }
         }
     }

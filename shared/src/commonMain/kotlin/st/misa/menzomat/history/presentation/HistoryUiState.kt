@@ -4,7 +4,7 @@ import st.misa.menzomat.history.domain.meals.PeriodSummary
 
 enum class PeriodMode { Month, Year }
 
-data class UnsavedCard(val name: String?)
+data class UnsavedCard(val uid: String, val name: String?)
 
 data class ShownPeriod(
     val summary: PeriodSummary,

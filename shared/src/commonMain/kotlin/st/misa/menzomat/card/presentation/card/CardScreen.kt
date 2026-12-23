@@ -96,8 +96,8 @@ fun CardScreen(
                     windowInsets = ScreenInsets.topBar,
                     scrollBehavior = scrollBehavior,
                     actions = {
-                        if (state.saveOffer == SaveOffer.Icon) {
-                            IconButton(onClick = actions::onSaveCard) {
+                        if (shownUid != null && state.saveOffer == SaveOffer.Icon) {
+                            IconButton(onClick = { actions.onSaveCard(shownUid) }) {
                                 Icon(Icons.Rounded.BookmarkBorder, contentDescription = stringResource(Res.string.card_save))
                             }
                         }
@@ -143,7 +143,7 @@ fun CardScreen(
         )
     }
 
-    // Settings, open on top, is where the profile is changed: the question waits until it is closed.
+    // Settings, open on top, is where the profile is changed, and a swipe can still go back: the question waits.
     (state.content as? CardContent.Decoded)?.betterMatch?.takeUnless { isCovered }?.let { match ->
         BetterMatchDialog(
             profileName = match.profile.name,

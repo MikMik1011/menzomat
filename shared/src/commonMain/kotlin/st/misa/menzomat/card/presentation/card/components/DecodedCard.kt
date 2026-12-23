@@ -25,7 +25,12 @@ internal fun DecodedCard(content: CardContent.Decoded, state: CardUiState, actio
         HolderHeader(card, state.cardChoices, actions::onOpenSavedCard)
         if (content.unknownFaculty != null) UnknownFacultyNotice(actions::onReportUnknownFaculty)
         if (state.saveOffer == SaveOffer.Notice) {
-            SaveCardNotice(withMeals = state.isHistoryOn, onSave = actions::onSaveCard, onDismiss = actions::onDismissSaveNotice)
+            val uid = content.dump.uid
+            SaveCardNotice(
+                withMeals = state.isHistoryOn,
+                onSave = { actions.onSaveCard(uid) },
+                onDismiss = { actions.onDismissSaveNotice(uid) },
+            )
         }
         ExpiryBanner(card.validity, today)
         meals?.let { MealsNotice(it) }

@@ -274,6 +274,23 @@ class CardViewModelTest {
     }
 
     @Test
+    fun `deleting a card does not forget which other cards keep the profile`() = runTest {
+        save(dump, friendsDump)
+        repository.dump.value = dump
+        val vm = viewModel(StubProfile("ns", 100), StubProfile("bg", 40))
+        val seen = states(vm)
+        vm.onSelectProfile(ProfileSelection.Manual("bg"))
+        vm.onKeepProfile()
+        repository.dump.value = friendsDump
+        vm.onKeepProfile()
+
+        vm.onDeleteData(friendsDump.uid)
+
+        assertEquals(dump, seen.last().dumpOnScreen())
+        assertNull(assertIs<CardContent.Decoded>(seen.last().content).betterMatch)
+    }
+
+    @Test
     fun `deleting the data empties the screen`() = runTest {
         repository.dump.value = dump
         val vm = viewModel(StubProfile("ns", 100))
@@ -534,10 +551,22 @@ class CardViewModelTest {
         assertEquals(SaveOffer.Notice, seen.last().saveOffer)
         assertFalse(seen.last().isHistoryOn)
 
-        vm.onSaveCard()
+        vm.onSaveCard(dump.uid)
 
         assertEquals(SaveOffer.None, seen.last().saveOffer)
         assertEquals(mapOf(own.id to dump), savedCards.copies.value)
+    }
+
+    @Test
+    fun `only the card on screen can be saved`() = runTest {
+        save()
+        repository.dump.value = friendsDump
+        val vm = viewModel(StubProfile("ns", 100))
+        states(vm)
+
+        vm.onSaveCard(dump.uid)
+
+        assertEquals(emptyMap(), savedCards.copies.value)
     }
 
     @Test
@@ -547,7 +576,7 @@ class CardViewModelTest {
         val vm = viewModel(StubProfile("ns", 100))
         val seen = states(vm)
 
-        vm.onDismissSaveNotice()
+        vm.onDismissSaveNotice(dump.uid)
         assertEquals(SaveOffer.Icon, seen.last().saveOffer)
         assertEquals(emptyMap(), savedCards.copies.value)
 
@@ -556,7 +585,7 @@ class CardViewModelTest {
 
         repository.dump.value = dump
         assertEquals(SaveOffer.Icon, seen.last().saveOffer)
-        vm.onSaveCard()
+        vm.onSaveCard(dump.uid)
         assertEquals(SaveOffer.None, seen.last().saveOffer)
         assertEquals(mapOf(own.id to dump), savedCards.copies.value)
     }
@@ -1080,5 +1109,22 @@ class CardViewModelTest {
         vm.onDeleteData(thirdDump.uid)
 
         assertEquals(friendsDump, seen.last().dumpOnScreen())
+    }
+
+    @Test
+    fun `a card that was not read whole does not bring its own copy back when deleted`() = runTest {
+        save(dump, friendsDump)
+        val notWhole = friendsDump.copy(readAtEpochMillis = 9)
+        savedCards.notEligible += notWhole
+        repository.dump.value = notWhole
+        val stubborn = object : SavedCardRepository by savedCards {
+            override suspend fun deleteCard(dump: CardDump) = Unit
+        }
+        val vm = viewModel(StubProfile("ns", 100), savedCards = stubborn)
+        val seen = states(vm)
+
+        vm.onDeleteData(notWhole.uid)
+
+        assertEquals(dump, seen.last().dumpOnScreen())
     }
 }

@@ -121,7 +121,7 @@ class HistoryViewModelTest {
         val state = state(viewModel())
 
         assertEquals(petar.id, state.selected?.id)
-        assertEquals(UnsavedCard("Petar Petrović"), state.unsavedCard)
+        assertEquals(UnsavedCard(uidOf(petar), "Petar Petrović"), state.unsavedCard)
     }
 
     @Test
@@ -217,6 +217,20 @@ class HistoryViewModelTest {
 
         viewModel.onDeleteStudent(ana.id)
         assertEquals(HistoryUiState(isLoaded = true, isOn = true), state(viewModel))
+    }
+
+    @Test
+    fun `the student shown after a deleted history starts on the current month`() = runTest {
+        histories(ana, petar, firstDay = LocalDate(2026, 10, 6))
+        val viewModel = viewModel()
+        viewModel.onSelectStudent(petar.id)
+        viewModel.onOpenMonth(YearMonth(2026, 10))
+        assertEquals(YearMonth(2026, 10), state(viewModel).month)
+
+        viewModel.onDeleteStudent(petar.id)
+
+        assertEquals(ana.id, state(viewModel).selected?.id)
+        assertEquals(YearMonth(2026, 12), state(viewModel).month)
     }
 
     @Test
@@ -485,12 +499,28 @@ class HistoryViewModelTest {
         val viewModel = viewModel()
 
         val offered = state(viewModel)
-        assertEquals(UnsavedCard("Petar Petrović"), offered.unsavedCard)
+        assertEquals(UnsavedCard(dump.uid, "Petar Petrović"), offered.unsavedCard)
         assertEquals(ana.id, offered.selected?.id)
 
-        viewModel.onSaveCard()
+        viewModel.onSaveCard(dump.uid)
         assertNull(state(viewModel).unsavedCard)
         assertEquals(mapOf(petar.id to dump), savedCards.copies.value)
+    }
+
+    @Test
+    fun `only the card that was asked about is saved`() = runTest {
+        val petars = read(petar, isSaved = false)
+        val viewModel = viewModel()
+        val asked = assertNotNull(state(viewModel).unsavedCard)
+        assertEquals(petars.uid, asked.uid)
+
+        // Read before the question about the first card is gone.
+        read(maja, isSaved = false)
+        assertEquals(asked, viewModel.uiState.value.unsavedCard)
+        viewModel.onSaveCard(asked.uid)
+        runCurrent()
+
+        assertEquals(emptyMap(), savedCards.copies.value)
     }
 
     @Test
@@ -502,7 +532,7 @@ class HistoryViewModelTest {
         viewModel.onOpenMonth(YearMonth(2026, 11))
         assertEquals(YearMonth(2026, 11), state(viewModel).month)
 
-        viewModel.onSaveCard()
+        viewModel.onSaveCard(uidOf(petar))
 
         assertEquals(petar.id, state(viewModel).selected?.id)
         assertEquals(YearMonth(2026, 12), state(viewModel).month)
@@ -514,7 +544,7 @@ class HistoryViewModelTest {
         savedCards.owners[uidOf(petar)] = nameless
         read(petar, isSaved = false)
 
-        assertEquals(UnsavedCard(name = null), state(viewModel()).unsavedCard)
+        assertEquals(UnsavedCard(uidOf(petar), name = null), state(viewModel()).unsavedCard)
     }
 
     @Test

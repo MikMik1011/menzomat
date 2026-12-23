@@ -23,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +40,7 @@ import st.misa.menzomat.shared.resources.nav_history
 import st.misa.menzomat.ui.components.pageSettleSpec
 import st.misa.menzomat.ui.components.rememberFlicksFromInside
 import st.misa.menzomat.ui.theme.ScreenInsets
+import kotlin.math.abs
 
 enum class MainTab(val label: StringResource, val icon: ImageVector) {
     Card(Res.string.nav_card, Icons.Rounded.CreditCard),
@@ -52,18 +55,25 @@ class MainTabs(first: MainTab, internal val savedStates: SaveableStateHolder) {
     /** During a swipe, the one that takes up more of the screen. */
     val shown: MainTab get() = MainTab.entries[pages.currentPage]
 
-    /** While a swipe shows two tabs, until one of them came to rest. */
-    val isMoving: Boolean get() = pages.isScrollInProgress
+    /**
+     * While a swipe shows two tabs, until one of them came to rest. The place counts too, because the pager does not call
+     * it a scroll while something inside passes a drag on.
+     */
+    val isMoving: Boolean by derivedStateOf { pages.isScrollInProgress || abs(pages.currentPageOffsetFraction) > AT_REST }
 
     /** The user goes to [tab], which is still as they left it. */
     fun select(tab: MainTab) = pages.requestScrollToPage(tab.ordinal)
 
     /** Something new on [tab] has to be seen, so it starts at the top. A tab that is on screen already stays as it is. */
     fun showFromTop(tab: MainTab) {
-        if (tab != shown) savedStates.removeState(tab)
+        // On a tab that is on screen this would not start it anew, only keep it from being saved the next time.
+        if (tab != shown && !isMoving) savedStates.removeState(tab)
         select(tab)
     }
 }
+
+/** Far less than a pixel: the pager can be off by a rounding error. */
+private const val AT_REST = 1e-6f
 
 @Composable
 fun rememberMainTabs(): MainTabs {
@@ -104,7 +114,11 @@ fun MainNavigation(tabs: MainTabs, content: @Composable (MainTab) -> Unit) {
                 pageNestedScrollConnection = rememberFlicksFromInside(tabs.pages),
             ) { page ->
                 val tab = MainTab.entries[page]
-                tabs.savedStates.SaveableStateProvider(tab) { Box(Modifier.fillMaxSize()) { content(tab) } }
+                // The pager keeps the other page after a swipe that was let go early. Out of sight it would still open its
+                // dialogs, and could not start at the top.
+                if (tab == tabs.shown || tabs.isMoving) {
+                    tabs.savedStates.SaveableStateProvider(tab) { Box(Modifier.fillMaxSize()) { content(tab) } }
+                }
             }
             if (!isWide) {
                 NavigationBar(windowInsets = insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)) {
