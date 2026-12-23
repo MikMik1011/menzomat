@@ -30,6 +30,6 @@ interface CardRepository {
      */
     suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit)
 
-    /** Forgets the stored card; the settings stay. */
+    /** Forgets the stored card; the settings stay. A card that cannot be removed from storage stays in [lastDump]. */
     suspend fun clearLastDump()
 }

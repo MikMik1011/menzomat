@@ -21,6 +21,7 @@ import st.misa.menzomat.core.domain.desfire.AppDump
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.core.domain.desfire.FileType
 import st.misa.menzomat.core.domain.desfire.RawFile
+import st.misa.menzomat.fake.FullStorage
 import st.misa.menzomat.fake.tempFilePath
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -137,5 +138,14 @@ class StoresTest {
         assertEquals(ProfileSelection.Auto, decodeSelection("manual:"))
         assertEquals(ProfileSelection.Auto, decodeSelection("whatever"))
         assertEquals(ProfileSelection.Manual("bg"), decodeSelection(encodeSelection(ProfileSelection.Manual("bg"))))
+    }
+
+    @Test
+    fun `settings that cannot be written stay as they were`() = runTest {
+        val repo = DataStoreSettingsRepository(FullStorage())
+        repo.setSelection(ProfileSelection.Manual("ns"))
+        repo.setThemeMode(ThemeMode.Dark)
+        repo.setUseDynamicColor(true)
+        assertEquals(AppSettings(), repo.settings.first())
     }
 }

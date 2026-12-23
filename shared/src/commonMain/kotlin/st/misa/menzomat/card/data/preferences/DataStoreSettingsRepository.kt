@@ -1,6 +1,7 @@
 package st.misa.menzomat.card.data.preferences
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -31,15 +32,23 @@ internal class DataStoreSettingsRepository(
         }
 
     override suspend fun setSelection(selection: ProfileSelection) {
-        store.edit { it[SELECTION] = encodeSelection(selection) }
+        write { it[SELECTION] = encodeSelection(selection) }
     }
 
     override suspend fun setThemeMode(mode: ThemeMode) {
-        store.edit { it[THEME] = mode.name }
+        write { it[THEME] = mode.name }
     }
 
     override suspend fun setUseDynamicColor(enabled: Boolean) {
-        store.edit { it[DYNAMIC_COLOR] = enabled }
+        write { it[DYNAMIC_COLOR] = enabled }
+    }
+
+    private suspend fun write(change: (MutablePreferences) -> Unit) {
+        try {
+            store.edit { change(it) }
+        } catch (e: IOException) {
+            // As when the phone's storage is full. The setting stays as it was, and the screen shows that.
+        }
     }
 
     private companion object {

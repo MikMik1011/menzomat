@@ -1,11 +1,13 @@
 package st.misa.menzomat.card.data.nfc
 
+import android.os.DeadObjectException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import okio.IOException
+import st.misa.menzomat.card.domain.nfc.TagLostException
 import st.misa.menzomat.card.domain.nfc.UnsupportedTagException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -24,7 +26,7 @@ class IsoDepConnectionTest {
     private class FakeLink(
         private val tag: TagState,
         private val onTransceive: () -> Unit = {},
-        private val connectError: IOException? = null,
+        private val connectError: Exception? = null,
     ) : IsoDepLink {
         override fun connect() {
             connectError?.let { throw it }
@@ -108,6 +110,36 @@ class IsoDepConnectionTest {
     fun `a tag without iso dep is unsupported`() = runBlocking<Unit> {
         assertFailsWith<UnsupportedTagException> {
             withIsoDep<Unit>(Mutex(), { null }) { }
+        }
+    }
+
+    @Test
+    fun `a tag that goes stale right after connecting is lost and closed`() = runBlocking<Unit> {
+        val tag = TagState()
+        val link = object : IsoDepLink by FakeLink(tag) {
+            override fun setTimeout(millis: Int) = throw SecurityException("Permission Denial: Tag is out of date")
+        }
+        assertFailsWith<TagLostException> {
+            withIsoDep(Mutex(), { link }) { it.transceive(byteArrayOf(1)) }
+        }
+        assertFalse(tag.connected)
+    }
+
+    @Test
+    fun `an nfc service that dies during a read becomes an io error`() = runBlocking<Unit> {
+        val tag = TagState()
+        val link = FakeLink(tag, onTransceive = { throw RuntimeException(DeadObjectException()) })
+        assertFailsWith<IOException> {
+            withIsoDep(Mutex(), { link }) { it.transceive(byteArrayOf(1)) }
+        }
+        assertFalse(tag.connected)
+    }
+
+    @Test
+    fun `a tag the phone cannot connect to is unsupported`() = runBlocking<Unit> {
+        val link = FakeLink(TagState(), connectError = UnsupportedOperationException("not supported by the NFC adapter"))
+        assertFailsWith<UnsupportedTagException> {
+            withIsoDep(Mutex(), { link }) { it.transceive(byteArrayOf(1)) }
         }
     }
 }

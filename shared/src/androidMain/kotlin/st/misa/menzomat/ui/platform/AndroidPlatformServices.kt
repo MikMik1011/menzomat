@@ -185,17 +185,18 @@ private class AndroidCardTapOpening(private val activity: Activity, cardTapActiv
         Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || runCatching { adapter?.isTagIntentAllowed }.getOrNull() ?: true
 }
 
-private class AndroidWidgetPinner(
+internal class AndroidWidgetPinner(
     private val activity: Activity,
     private val receiver: (PinnableWidget) -> Class<out AppWidgetProvider>,
 ) : WidgetPinner {
-    private val manager = AppWidgetManager.getInstance(activity)
+    /** Android has none on a phone without home-screen widgets. */
+    private val manager: AppWidgetManager? = AppWidgetManager.getInstance(activity)
 
     // Asked each time: it is the current launcher that answers, and the user can change it.
-    override val isSupported: Boolean get() = manager.isRequestPinAppWidgetSupported
+    override val isSupported: Boolean get() = manager?.isRequestPinAppWidgetSupported == true
 
     override fun pin(widget: PinnableWidget): Boolean = try {
-        manager.requestPinAppWidget(ComponentName(activity, receiver(widget)), null, null)
+        manager?.requestPinAppWidget(ComponentName(activity, receiver(widget)), null, null) == true
     } catch (e: IllegalStateException) {
         // The app has just left the foreground, as when the tap lands while it is being closed.
         false

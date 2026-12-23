@@ -1,6 +1,8 @@
 package st.misa.menzomat.card.data
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +25,7 @@ import st.misa.menzomat.core.domain.desfire.DesfireError
 import st.misa.menzomat.fake.FakeDesfireCard
 import st.misa.menzomat.fake.FakeNfcReader
 import st.misa.menzomat.fake.FakeTag
+import st.misa.menzomat.fake.FullStorage
 import st.misa.menzomat.fake.StubProfile
 import st.misa.menzomat.fake.tempFilePath
 import st.misa.menzomat.fake.canteenAid
@@ -41,10 +44,10 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultCardRepositoryTest {
 
-    private class Harness(private val scope: TestScope, isListening: Boolean = true) {
+    private class Harness(private val scope: TestScope, isListening: Boolean = true, preferences: DataStore<Preferences>? = null) {
         val reader = FakeNfcReader()
         val store = LastDumpStore(
-            PreferenceDataStoreFactory.createWithPath(
+            preferences ?: PreferenceDataStoreFactory.createWithPath(
                 scope = scope.backgroundScope,
                 produceFile = { tempFilePath("last.preferences_pb") },
             ),
@@ -293,5 +296,17 @@ class DefaultCardRepositoryTest {
         assertEquals(3, h.events.size)
         assertEquals(listOf<ScanEvent>(ScanEvent.Started, ScanEvent.Started), h.events.take(2))
         assertIs<ScanEvent.Completed>(h.events.last())
+    }
+
+    @Test
+    fun `a card that cannot be stored is not blamed on the connection`() = runTest {
+        val h = Harness(this, preferences = FullStorage())
+        h.tap(FakeTag.withCard(canteenCard()))
+        assertEquals(ScanEvent.Failed(CardReadError.NotStored), h.events.last())
+    }
+
+    @Test
+    fun `clearing the last dump survives storage that cannot be written`() = runTest {
+        Harness(this, preferences = FullStorage()).repository.clearLastDump()
     }
 }
