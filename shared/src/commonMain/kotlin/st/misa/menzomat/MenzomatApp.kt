@@ -183,7 +183,13 @@ private fun MenzomatNavHost() {
                         )
                         MainTab.History -> {
                             val cardState by cardViewModel.uiState.collectAsStateWithLifecycle()
-                            HistoryRoute(onOpenSettings = { showSettings = true }, isReading = cardState.isReading)
+                            // Next to the card is the month, so a swipe never skips it.
+                            val isSwipedIn = remember { tabs.isMoving }
+                            HistoryRoute(
+                                onOpenSettings = { showSettings = true },
+                                isReading = cardState.isReading,
+                                startsAtMonth = isSwipedIn,
+                            )
                         }
                     }
                 }

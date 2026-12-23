@@ -192,7 +192,9 @@ class HistoryViewModel(
             unsavedCard = (selection.status as? CardStatus.NotSaved)?.takeIf { isOn }?.let { UnsavedCard(displayName(it.details.firstName, it.details.lastName)) },
             students = selection.students.map { it.toOption(profiles) },
             selected = selection.student?.takeIf { history != null }?.toOption(profiles),
-            period = history?.periodOf(month, mode, first, current),
+            mode = mode,
+            monthPeriod = history?.periodOf(month, PeriodMode.Month, first, current),
+            yearPeriod = history?.periodOf(month, PeriodMode.Year, first, current),
         )
         return Shown(state, month)
     }

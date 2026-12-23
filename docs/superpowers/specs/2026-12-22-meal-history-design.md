@@ -233,6 +233,8 @@ Clickable mockup of every screen, in light and dark: `docs/superpowers/specs/202
 
 Two destinations, **Card** and **History**, always shown. On wide windows it is a navigation rail.
 
+- Swiping sideways goes from Card to the month to the year and back, one at a time. Coming from Card a swipe always lands on the month, while the bar goes back to the one that was left. **(my call)** A swipe slides; the bar and the Month and Year buttons switch at once.
+- In History a swipe works anywhere on the screen, also on the name and the top bar. Only the period slides, the rest stays in place. Without a history to show, it goes back to Card.
 - Each has its own top bar with the Settings icon. Settings still opens on top of everything, bar included.
 - Back from History goes to Card. **(my call)**
 - Opening the app by tapping a card always lands on Card.

@@ -1,7 +1,6 @@
 package st.misa.menzomat
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,7 +16,7 @@ class MainTabsTest {
 
     private val savedStates = FakeSavedStates()
 
-    private fun tabs(shown: MainTab) = MainTabs(mutableStateOf(shown), savedStates)
+    private fun tabs(shown: MainTab) = MainTabs(shown, savedStates)
 
     @Test
     fun `a tab the user picks is as they left it`() {

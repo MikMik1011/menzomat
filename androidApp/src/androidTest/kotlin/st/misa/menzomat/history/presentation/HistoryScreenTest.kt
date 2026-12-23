@@ -3,15 +3,19 @@ package st.misa.menzomat.history.presentation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -19,22 +23,27 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -49,6 +58,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.junit.Rule
 import org.junit.Test
+import st.misa.menzomat.MainNavigation
+import st.misa.menzomat.MainTab
 import st.misa.menzomat.assertNoWordIsBroken
 import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.MealBalance
@@ -57,6 +68,7 @@ import st.misa.menzomat.history.domain.meals.MealRecord
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.PeriodSummary
 import st.misa.menzomat.history.domain.meals.YearSummary
+import st.misa.menzomat.rememberMainTabs
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.card_save
 import st.misa.menzomat.shared.resources.card_save_confirm
@@ -135,7 +147,9 @@ class HistoryScreenTest {
         unsavedCard = unsavedCard,
         students = students,
         selected = students.first(),
-        period = ShownPeriod(summary, canGoEarlier, canGoLater, hasMealsEver),
+        mode = if (summary is YearSummary) PeriodMode.Year else PeriodMode.Month,
+        monthPeriod = ShownPeriod(summary as? MonthSummary ?: month(), canGoEarlier, canGoLater, hasMealsEver),
+        yearPeriod = ShownPeriod(summary as? YearSummary ?: year, canGoEarlier, canGoLater, hasMealsEver),
     )
 
     private class RecordingActions : HistoryActions {
@@ -151,6 +165,9 @@ class HistoryScreenTest {
     }
 
     private val actions = RecordingActions()
+
+    /** The page, not what turns its month and year sideways. */
+    private val scrollsDown = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
 
     private fun show(state: HistoryUiState) {
         rule.setContent {
@@ -310,8 +327,8 @@ class HistoryScreenTest {
                 }
             }
         }
-        fun position() = rule.onNode(hasScrollAction()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
-        rule.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100f) }
+        fun position() = rule.onNode(scrollsDown).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        rule.onNode(scrollsDown).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100f) }
         rule.waitForIdle()
         val scrolled = position()
         assertNotEquals(0f, scrolled)
@@ -390,7 +407,7 @@ class HistoryScreenTest {
             return screen.toPixelMap()[screen.width / 2, screen.height / 20]
         }
         val plain = barColor()
-        rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        rule.onNode(scrollsDown).performTouchInput { swipeUp() }
         assertNotEquals(plain, barColor())
 
         shown.value = HistoryUiState(isLoaded = true, isOn = true)
@@ -462,7 +479,137 @@ class HistoryScreenTest {
 
         val description = string(Res.string.history_description, "2026-12", meals(lunch = 1, dinner = 2))
         rule.onNodeWithContentDescription(description).performScrollTo().performClick()
-        assertEquals(listOf("open 2026-12"), actions.calls)
+        rule.waitForIdle()
+        assertEquals(listOf("open 2026-12", "mode Month"), actions.calls)
+        rule.onNodeWithText("2026-12").assertIsDisplayed()
+    }
+
+    private fun monthButton() = rule.onNodeWithContentDescription(string(Res.string.history_month))
+    private fun yearButton() = rule.onNodeWithContentDescription(string(Res.string.history_year))
+
+    /** The History tab beside another one, as in the app. */
+    private fun showBesideACard(state: HistoryUiState = state()) {
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme {
+                    val tabs = rememberMainTabs()
+                    MainNavigation(tabs) { tab ->
+                        if (tab == MainTab.Card) {
+                            Text("the card", Modifier.fillMaxSize())
+                        } else {
+                            val isSwipedIn = remember { tabs.isMoving }
+                            HistoryScreen(state, actions, today, isReading = false, onOpenSettings = {}, startsAtMonth = isSwipedIn)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun swipeLeft() = rule.onRoot().performTouchInput { swipeLeft() }
+    private fun swipeRight() = rule.onRoot().performTouchInput { swipeRight() }
+
+    @Test
+    fun swipesGoFromTheCardToTheMonthToTheYearAndBack() {
+        showBesideACard()
+        rule.onNodeWithText("the card").assertIsDisplayed()
+
+        swipeLeft()
+        monthButton().assertIsSelected()
+        rule.onNodeWithText("the card").assertDoesNotExist()
+        swipeLeft()
+        yearButton().assertIsSelected()
+        rule.onNodeWithText("2026").assertIsDisplayed()
+        rule.onNodeWithText("2026-12").assertDoesNotExist()
+        // Nothing comes after the year.
+        swipeLeft()
+        yearButton().assertIsSelected()
+
+        swipeRight()
+        monthButton().assertIsSelected()
+        rule.onNodeWithText("the card").assertDoesNotExist()
+        swipeRight()
+        rule.onNodeWithText("the card").assertIsDisplayed()
+        assertEquals(listOf("mode Year", "mode Month"), actions.calls)
+    }
+
+    private fun flick(by: Float) = rule.onRoot().performTouchInput {
+        swipe(center - Offset(by * width / 2, 0f), center + Offset(by * width / 2, 0f), durationMillis = 100)
+    }
+
+    @Test
+    fun aFlickPastAnEndDoesNotCostTheNextOne() {
+        showBesideACard()
+        repeat(3) { round ->
+            flick(0.3f)
+            rule.onNodeWithText("the card").assertExists("round $round")
+            flick(-0.3f)
+            monthButton().assertIsSelected()
+            flick(-0.3f)
+            yearButton().assertIsSelected()
+            flick(-0.3f)
+            yearButton().assertIsSelected()
+            flick(0.3f)
+            monthButton().assertIsSelected()
+            flick(0.3f)
+            rule.onNodeWithText("the card").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun aShortFlickIsEnoughEachWay() {
+        showBesideACard()
+
+        flick(-0.3f)
+        monthButton().assertIsSelected()
+        flick(-0.3f)
+        yearButton().assertIsSelected()
+        flick(0.3f)
+        monthButton().assertIsSelected()
+        flick(0.3f)
+        rule.onNodeWithText("the card").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSwipeOnTheNameOrTheTopBarGoesToTheYearToo() {
+        showBesideACard()
+        swipeLeft()
+
+        rule.onNodeWithText("Ana Anić").performTouchInput { swipeLeft(startX = centerX, endX = centerX - 600) }
+        yearButton().assertIsSelected()
+        rule.onNodeWithContentDescription(string(Res.string.history_delete)).performTouchInput { swipeRight(startX = centerX - 600, endX = centerX) }
+        monthButton().assertIsSelected()
+        rule.onNodeWithText("the card").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSwipeFromTheCardComesToTheMonthEvenIfTheYearWasLeft() {
+        showBesideACard(state(summary = year))
+
+        swipeLeft()
+
+        monthButton().assertIsSelected()
+        assertEquals(listOf("mode Month"), actions.calls)
+    }
+
+    @Test
+    fun theBarGoesBackToTheYearThatWasLeft() {
+        showBesideACard(state(summary = year))
+
+        rule.onNodeWithText(string(Res.string.nav_history)).performClick()
+
+        yearButton().assertIsSelected()
+    }
+
+    @Test
+    fun withoutAHistoryASwipeGoesBackToTheCard() {
+        showBesideACard(HistoryUiState(isLoaded = true))
+        swipeLeft()
+        rule.onNodeWithText(string(Res.string.history_title)).assertIsDisplayed()
+
+        swipeRight()
+
+        rule.onNodeWithText("the card").assertIsDisplayed()
     }
 
     @Test
@@ -472,6 +619,7 @@ class HistoryScreenTest {
         rule.onNodeWithContentDescription(string(Res.string.history_earlier)).performClick()
         rule.onNodeWithContentDescription(string(Res.string.history_later)).performClick()
         rule.onNodeWithContentDescription(string(Res.string.history_year)).performClick()
+        rule.waitForIdle()
         assertEquals(listOf("earlier", "later", "mode Year"), actions.calls)
     }
 

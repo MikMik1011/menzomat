@@ -1,13 +1,17 @@
 package st.misa.menzomat
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,9 +19,16 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
@@ -97,6 +108,75 @@ class MainNavigationTest {
         rule.runOnIdle { tabs.showFromTop(MainTab.Card) }
 
         rule.onNodeWithText("top of Card").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSwipeGoesToTheTabBesideAndBack() {
+        show { LongPage(it) }
+        rule.onNodeWithText("end of Card").performScrollTo()
+
+        rule.onRoot().performTouchInput { swipeLeft() }
+        rule.onNodeWithText("top of History").assertIsDisplayed()
+        rule.onNodeWithText("end of Card").assertDoesNotExist()
+        tab(Res.string.nav_history).assertIsSelected()
+
+        // Past the last tab there is nothing to go to.
+        rule.onRoot().performTouchInput { swipeLeft() }
+        tab(Res.string.nav_history).assertIsSelected()
+
+        rule.onRoot().performTouchInput { swipeRight() }
+        rule.onNodeWithText("end of Card").assertIsDisplayed()
+        tab(Res.string.nav_card).assertIsSelected()
+    }
+
+    @Test
+    fun aFlickPastTheLastTabDoesNotCostTheNextOne() {
+        show { Text("content of $it") }
+        fun flick(by: Float) = rule.onRoot().performTouchInput {
+            swipe(center - Offset(by * width / 2, 0f), center + Offset(by * width / 2, 0f), durationMillis = 100)
+        }
+
+        repeat(3) {
+            flick(0.3f)
+            flick(-0.3f)
+            tab(Res.string.nav_history).assertIsSelected()
+            flick(-0.3f)
+            flick(0.3f)
+            tab(Res.string.nav_card).assertIsSelected()
+        }
+    }
+
+    @Test
+    fun aShortDragLeavesTheTabAsItIs() {
+        show { Text("content of $it") }
+
+        rule.onRoot().performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(-width / 50f, 0f), delayMillis = 50) }
+            // At rest before it is let go, so it is no fling.
+            advanceEventTime(500)
+            up()
+        }
+
+        rule.onNodeWithText("content of Card").assertIsDisplayed()
+        tab(Res.string.nav_card).assertIsSelected()
+    }
+
+    @Test
+    fun flingingALineToItsEndDoesNotLeaveTheTab() {
+        show { tab ->
+            Row(Modifier.testTag("line of $tab").horizontalScroll(rememberScrollState())) {
+                Text("start of $tab")
+                Spacer(Modifier.width(600.dp))
+                Text("end of $tab")
+            }
+        }
+
+        // More than enough speed to reach the end, let go before it.
+        rule.onNodeWithTag("line of Card").performTouchInput { swipeLeft(startX = centerX, endX = centerX - 200f, durationMillis = 60) }
+
+        rule.onNodeWithText("end of Card").assertIsDisplayed()
+        tab(Res.string.nav_card).assertIsSelected()
     }
 
     @Test

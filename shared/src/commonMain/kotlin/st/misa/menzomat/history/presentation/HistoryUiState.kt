@@ -21,6 +21,15 @@ data class HistoryUiState(
     val unsavedCard: UnsavedCard? = null,
     val students: List<StudentOption> = emptyList(),
     val selected: StudentOption? = null,
-    /** Null exactly when nobody is selected. */
-    val period: ShownPeriod? = null,
-)
+    val mode: PeriodMode = PeriodMode.Month,
+    /** The month and its year, both at hand since a swipe shows the two side by side. Null exactly when nobody is selected. */
+    val monthPeriod: ShownPeriod? = null,
+    val yearPeriod: ShownPeriod? = null,
+) {
+    val period: ShownPeriod? get() = periodIn(mode)
+
+    fun periodIn(mode: PeriodMode): ShownPeriod? = when (mode) {
+        PeriodMode.Month -> monthPeriod
+        PeriodMode.Year -> yearPeriod
+    }
+}

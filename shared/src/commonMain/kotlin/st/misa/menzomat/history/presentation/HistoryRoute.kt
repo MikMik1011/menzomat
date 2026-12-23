@@ -17,6 +17,7 @@ import kotlin.time.Clock
 fun HistoryRoute(
     onOpenSettings: () -> Unit,
     isReading: Boolean,
+    startsAtMonth: Boolean,
     modifier: Modifier = Modifier,
     viewModel: HistoryViewModel = koinViewModel(),
 ) {
@@ -35,5 +36,6 @@ fun HistoryRoute(
         isReading = isReading,
         onOpenSettings = onOpenSettings,
         modifier = modifier,
+        startsAtMonth = startsAtMonth,
     )
 }

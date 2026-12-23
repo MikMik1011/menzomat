@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.History
@@ -19,15 +22,11 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.window.core.layout.WindowSizeClass
@@ -36,6 +35,8 @@ import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.nav_card
 import st.misa.menzomat.shared.resources.nav_history
+import st.misa.menzomat.ui.components.pageSettleSpec
+import st.misa.menzomat.ui.components.rememberFlicksFromInside
 import st.misa.menzomat.ui.theme.ScreenInsets
 
 enum class MainTab(val label: StringResource, val icon: ImageVector) {
@@ -45,32 +46,34 @@ enum class MainTab(val label: StringResource, val icon: ImageVector) {
 
 /** The tab on screen, with what the others saved when they were left, such as their scroll position. */
 @Stable
-class MainTabs(shown: MutableState<MainTab>, internal val savedStates: SaveableStateHolder) {
-    var shown: MainTab by shown
-        private set
+class MainTabs(first: MainTab, internal val savedStates: SaveableStateHolder) {
+    internal val pages = PagerState(first.ordinal) { MainTab.entries.size }
+
+    /** During a swipe, the one that takes up more of the screen. */
+    val shown: MainTab get() = MainTab.entries[pages.currentPage]
+
+    /** While a swipe shows two tabs, until one of them came to rest. */
+    val isMoving: Boolean get() = pages.isScrollInProgress
 
     /** The user goes to [tab], which is still as they left it. */
-    fun select(tab: MainTab) {
-        shown = tab
-    }
+    fun select(tab: MainTab) = pages.requestScrollToPage(tab.ordinal)
 
     /** Something new on [tab] has to be seen, so it starts at the top. A tab that is on screen already stays as it is. */
     fun showFromTop(tab: MainTab) {
-        if (tab == shown) return
-        savedStates.removeState(tab)
-        shown = tab
+        if (tab != shown) savedStates.removeState(tab)
+        select(tab)
     }
 }
 
 @Composable
 fun rememberMainTabs(): MainTabs {
-    val shown = rememberSaveable { mutableStateOf(MainTab.Card) }
     val savedStates = rememberSaveableStateHolder()
-    return remember(shown, savedStates) { MainTabs(shown, savedStates) }
+    return rememberSaveable(saver = Saver({ it.shown }, { MainTabs(it, savedStates) })) { MainTabs(MainTab.Card, savedStates) }
 }
 
 /**
- * The shown tab's [content] with the way to the others: a bar under it, or a rail at its start on a wide window.
+ * The shown tab's [content] with the way to the others: a swipe, and a bar under it, or a rail at its start on a wide
+ * window. Only a swipe slides; a tab picked in the bar is there at once.
  * The bar or rail keeps clear of the system's own bars on its side, so [content] is told that side is taken care of.
  */
 @Composable
@@ -94,8 +97,14 @@ fun MainNavigation(tabs: MainTabs, content: @Composable (MainTab) -> Unit) {
         }
         Column(Modifier.weight(1f)) {
             val takenSide = if (isWide) WindowInsetsSides.Start else WindowInsetsSides.Bottom
-            Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(insets.only(takenSide))) {
-                tabs.savedStates.SaveableStateProvider(tabs.shown) { content(tabs.shown) }
+            HorizontalPager(
+                state = tabs.pages,
+                modifier = Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(insets.only(takenSide)),
+                flingBehavior = PagerDefaults.flingBehavior(tabs.pages, snapAnimationSpec = pageSettleSpec()),
+                pageNestedScrollConnection = rememberFlicksFromInside(tabs.pages),
+            ) { page ->
+                val tab = MainTab.entries[page]
+                tabs.savedStates.SaveableStateProvider(tab) { Box(Modifier.fillMaxSize()) { content(tab) } }
             }
             if (!isWide) {
                 NavigationBar(windowInsets = insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)) {

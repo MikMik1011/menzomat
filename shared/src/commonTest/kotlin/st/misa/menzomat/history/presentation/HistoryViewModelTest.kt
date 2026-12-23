@@ -344,6 +344,21 @@ class HistoryViewModelTest {
     }
 
     @Test
+    fun `the month and its year are both ready whichever is shown`() = runTest {
+        histories(ana, firstDay = LocalDate(2025, 3, 3))
+        val viewModel = viewModel()
+        viewModel.onOpenMonth(YearMonth(2025, 5))
+
+        PeriodMode.entries.forEach { mode ->
+            viewModel.onSelectMode(mode)
+            val state = state(viewModel)
+            assertEquals(mode, state.mode)
+            assertEquals(YearMonth(2025, 5), (state.monthPeriod?.summary as MonthSummary).month)
+            assertEquals(2025, (state.yearPeriod?.summary as YearSummary).year)
+        }
+    }
+
+    @Test
     fun `switching between month and year keeps the place`() = runTest {
         histories(ana, firstDay = LocalDate(2025, 3, 3))
         val viewModel = viewModel()

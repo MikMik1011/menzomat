@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,8 +27,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -36,12 +43,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.presentation.card.components.facultyName
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.YearSummary
+import st.misa.menzomat.history.presentation.components.ModeSwitch
 import st.misa.menzomat.history.presentation.components.PeriodBar
 import st.misa.menzomat.history.presentation.components.PeriodCard
+import st.misa.menzomat.history.presentation.components.overlapping
 import st.misa.menzomat.history.presentation.components.rememberUnlessLeft
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.action_settings
@@ -66,6 +76,7 @@ import st.misa.menzomat.ui.components.IconBadge
 import st.misa.menzomat.ui.components.Notice
 import st.misa.menzomat.ui.components.NoticeTextAction
 import st.misa.menzomat.ui.components.NoticeTone
+import st.misa.menzomat.ui.components.swipesTurn
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.ui.theme.MeasuredPage
 import st.misa.menzomat.ui.theme.ScreenInsets
@@ -76,6 +87,7 @@ import st.misa.menzomat.ui.theme.spacing
 import st.misa.menzomat.ui.theme.titleStartingAt
 import st.misa.menzomat.ui.theme.withoutBottom
 
+/** The month and the year are two pages under the student. [startsAtMonth] opens the month whichever was left. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
@@ -85,6 +97,7 @@ fun HistoryScreen(
     isReading: Boolean,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    startsAtMonth: Boolean = false,
 ) {
     // The student the question is about, so a scan that selects another one does not change what gets deleted.
     var studentToDelete by rememberUnlessLeft<Long?>(null)
@@ -95,12 +108,14 @@ fun HistoryScreen(
     val margin = screenMargin()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     scrollBehavior.state.FollowScroll(scrollState)
+    val hasPeriods = state.period != null
+    val pages = rememberPeriodPages(hasPeriods, state.mode, startsAtMonth, actions::onSelectMode)
 
     // Measured, so the title lines up with the centered body at the width the page really has.
     MeasuredPage(modifier) { pageWidth ->
         val titleInset = centeredContentInset(pageWidth)
         Scaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).swipesTurn(pages, enabled = hasPeriods),
             contentWindowInsets = ScreenInsets.scaffold,
             topBar = {
                 TopAppBar(
@@ -146,10 +161,10 @@ fun HistoryScreen(
                             // What stands in for a history is in the middle of the page.
                             verticalArrangement = Arrangement.spacedBy(
                                 MaterialTheme.spacing.medium,
-                                if (state.period != null) Alignment.Top else Alignment.CenterVertically,
+                                if (hasPeriods) Alignment.Top else Alignment.CenterVertically,
                             ),
                         ) {
-                            Body(state, actions, today)
+                            Body(state, actions, today, pages)
                         }
                     }
                 }
@@ -173,11 +188,40 @@ fun HistoryScreen(
     }
 }
 
+/**
+ * One page for each [PeriodMode], which are what the screen goes by: what they came to rest on is reported to
+ * [onSelectMode], and [mode] only says where they start.
+ */
 @Composable
-private fun Body(state: HistoryUiState, actions: HistoryActions, today: LocalDate) {
+private fun rememberPeriodPages(
+    hasPeriods: Boolean,
+    mode: PeriodMode,
+    startsAtMonth: Boolean,
+    onSelectMode: (PeriodMode) -> Unit,
+): PagerState {
+    // Only the first time: when the page loads anew, it is where the user left it.
+    var isMonthDue by remember { mutableStateOf(startsAtMonth) }
+    val pages = remember(hasPeriods) {
+        PagerState(if (isMonthDue) PeriodMode.Month.ordinal else mode.ordinal) { PeriodMode.entries.size }
+    }
+    val report by rememberUpdatedState(onSelectMode)
+    if (hasPeriods) {
+        LaunchedEffect(pages) {
+            isMonthDue = false
+            var reported = mode
+            snapshotFlow { PeriodMode.entries[pages.settledPage] }.collect {
+                if (it != reported) report(it)
+                reported = it
+            }
+        }
+    }
+    return pages
+}
+
+@Composable
+private fun Body(state: HistoryUiState, actions: HistoryActions, today: LocalDate, pages: PagerState) {
     val selected = state.selected
-    val period = state.period
-    if (selected == null || period == null) {
+    if (selected == null || state.period == null) {
         NoHistory(state, actions)
         return
     }
@@ -204,20 +248,57 @@ private fun Body(state: HistoryUiState, actions: HistoryActions, today: LocalDat
         selectedId = selected.id,
         onSelect = actions::onSelectStudent,
     )
-    val summary = period.summary
-    PeriodBar(
-        isYear = summary is YearSummary,
-        label = when (summary) {
-            is MonthSummary -> LocalPlatformServices.current.dateFormatter.monthAndYear(summary.month)
-            is YearSummary -> summary.year.toString()
-        },
-        hasEarlier = period.canGoEarlier,
-        hasLater = period.canGoLater,
-        onSelectYear = { actions.onSelectMode(if (it) PeriodMode.Year else PeriodMode.Month) },
-        onEarlier = actions::onEarlier,
-        onLater = actions::onLater,
+    ModeSwitch(
+        isYear = pages.currentPage == PeriodMode.Year.ordinal,
+        onSelectYear = { pages.requestScrollToPage((if (it) PeriodMode.Year else PeriodMode.Month).ordinal) },
     )
-    PeriodCard(summary, period.hasMealsEver, today, onOpenMonth = actions::onOpenMonth)
+    val margin = screenMargin()
+    // As wide as the page, so a period slides out at its edge and not at the margin.
+    HorizontalPager(
+        state = pages,
+        modifier = Modifier.overlapping(sides = margin),
+        verticalAlignment = Alignment.Top,
+        // The whole screen turns them, not only this part.
+        userScrollEnabled = false,
+    ) { page ->
+        state.periodIn(PeriodMode.entries[page])?.let { period ->
+            Period(
+                period,
+                actions,
+                today,
+                onOpenMonth = {
+                    actions.onOpenMonth(it)
+                    pages.requestScrollToPage(PeriodMode.Month.ordinal)
+                },
+                // Not the pager's own padding, with which it keeps the page before the last one at hand, out of sight.
+                modifier = Modifier.padding(horizontal = margin),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Period(
+    period: ShownPeriod,
+    actions: HistoryActions,
+    today: LocalDate,
+    onOpenMonth: (YearMonth) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val summary = period.summary
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+        PeriodBar(
+            label = when (summary) {
+                is MonthSummary -> LocalPlatformServices.current.dateFormatter.monthAndYear(summary.month)
+                is YearSummary -> summary.year.toString()
+            },
+            hasEarlier = period.canGoEarlier,
+            hasLater = period.canGoLater,
+            onEarlier = actions::onEarlier,
+            onLater = actions::onLater,
+        )
+        PeriodCard(summary, period.hasMealsEver, today, onOpenMonth = onOpenMonth)
+    }
 }
 
 /** What stands in for a history there is none of yet: how to start one. */
