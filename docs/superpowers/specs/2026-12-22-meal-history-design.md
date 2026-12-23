@@ -73,7 +73,7 @@ Storage is a Room 3 database (`androidx.room3`). It has its own package, so it c
 
 ### Going back to a saved card
 
-- **From the name** on the Card tab: with another saved card to go to, the name has an arrow, and the whole header (name, faculty, year and index) opens a dropdown with the saved cards and the card on screen. The rest of the card screen stays as it is. **(my call)**
+- **From the name** on the Card tab: with another saved card to go to, the name has an arrow, and the whole header (name, faculty, year and index) opens a dropdown with the saved cards and the card on screen. The rest of the card screen stays as it is. A card the app does not recognize has no name, so with a saved card to go to it gets the same header, as "Unknown cardholder". **(my call)**
 - **Opening one makes it the current card,** exactly as if it had just been read, but without a scan: nothing is added to history, and the widget, History's selection and "Report a bug" follow it. The numbers are those of its last scan. **(my call)**
 - A card that is not saved is not kept: after switching away, it has to be scanned again.
 
@@ -98,7 +98,7 @@ The trash icon on the Card tab deletes only the card on screen, with its copy if
 
 - **Turning it on** starts a history for every saved card at once, with its copy as the starting point. The meals its last transaction shows are in it from the start, and a meal eaten after that is added with the very next scan.
 - It does not save a card that was not saved: the notice, the bookmark and the History tab offer that.
-- **Turning it off** stops adding scans and keeps existing history and all saved cards, whose copies are still updated.
+- **Turning it off** stops adding scans and keeps existing history and all saved cards, whose copies are still updated. It works also while the database hangs.
 - Turned on again, it compares with the last scan it has, so meals eaten while it was off are counted, usually without a date. **(my call)**
 
 **Right after history is turned on**, from the History tab or Settings: a popup, because history depends on scanning after every meal.

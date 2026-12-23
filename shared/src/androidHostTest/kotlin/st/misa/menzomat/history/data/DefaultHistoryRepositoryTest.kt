@@ -7,8 +7,10 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteException
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -209,6 +212,27 @@ class DefaultHistoryRepositoryTest {
 
         assertEquals(CardStatus.NotSaved(anasKey, ana, false), repository.statusOf(card()).first())
     }
+
+    /** Saving also forgets that the notice was closed, which must not bring it back for a moment. */
+    @Test
+    fun `saving a card whose notice was closed never offers it anew`() = runTest {
+        repeat(30) { number ->
+            val card = card(uid = "04A$number", index = "$number/22")
+            repository.dismissNotice(card.uid)
+            val seen = mutableListOf<CardStatus>()
+            val isWatching = CompletableDeferred<Unit>()
+            val watching = launch(Dispatchers.Default) {
+                repository.statusOf(card).onEach { seen += it; isWatching.complete(Unit) }.first { it is CardStatus.Saved }
+            }
+            isWatching.await()
+            repository.save(card)
+            watching.join()
+
+            assertFalse(CardStatus.NotSaved(anasKey.copy(index = card.indexNumber()), ana, false) in seen, "seen $seen")
+        }
+    }
+
+    private fun CardDump.indexNumber() = assertNotNull(snapshots.snapshotOf(this)).key.index
 
     @Test
     fun `a card is not saved when its closed notice cannot be forgotten`() = runTest {
@@ -439,6 +463,56 @@ class DefaultHistoryRepositoryTest {
         assertTrue(scan.startsEmpty)
     }
 
+    /** The database is stuck in a write that never ends. */
+    @Test
+    fun `history is turned off while a write hangs`() = runTest {
+        saveNew(card())
+        repository.setOn(true)
+        val isStuck = CompletableDeferred<Unit>()
+        val stuck = repository(
+            object : HistoryDao by dao {
+                override suspend fun dismiss(card: DismissedCardEntity) {
+                    isStuck.complete(Unit)
+                    awaitCancellation()
+                }
+            },
+        )
+        val write = launch { stuck.dismissNotice("04BB") }
+        isStuck.await()
+
+        withContext(Dispatchers.Default) { withTimeoutOrNull(2.seconds) { stuck.setOn(false) } }
+
+        assertFalse(settings.state.value.isHistoryOn)
+        write.cancelAndJoin()
+    }
+
+    @Test
+    fun `history turned off while it is being turned on stays off`() = runTest {
+        saveNew(card())
+        val isStarting = CompletableDeferred<Unit>()
+        val goOn = CompletableDeferred<Unit>()
+        val waiting = repository(
+            object : HistoryDao by dao {
+                override suspend fun savedCards(): List<SavedCardEntity> {
+                    isStarting.complete(Unit)
+                    goOn.await()
+                    return dao.savedCards()
+                }
+            },
+        )
+
+        val turningOn = launch { waiting.setOn(true) }
+        isStarting.await()
+        val turningOff = launch { waiting.setOn(false) }
+        runCurrent()
+        goOn.complete(Unit)
+        joinAll(turningOn, turningOff)
+        assertFalse(settings.state.value.isHistoryOn)
+
+        waiting.setOn(true)
+        assertTrue(settings.state.value.isHistoryOn)
+    }
+
     @Test
     fun `a student whose history starts anew is never missing in between`() = runTest {
         repository.setOn(true)
@@ -545,7 +619,8 @@ class DefaultHistoryRepositoryTest {
         override fun studentsWithCard() = shaky(dao.studentsWithCard())
         override fun studentsWithScans() = shaky(dao.studentsWithScans())
         override fun scans(studentId: Long) = shaky(dao.scans(studentId))
-        override fun dismissedCards() = shaky(dao.dismissedCards())
+        override fun cardStatus(profileId: String, facultyId: Int, studentIndex: String, cardUid: String) =
+            shaky(dao.cardStatus(profileId, facultyId, studentIndex, cardUid))
     }
 
     @Test

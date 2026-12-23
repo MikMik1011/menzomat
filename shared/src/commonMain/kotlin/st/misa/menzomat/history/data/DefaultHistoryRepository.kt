@@ -2,7 +2,6 @@ package st.misa.menzomat.history.data
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -15,6 +14,7 @@ import kotlinx.coroutines.sync.withLock
 import st.misa.menzomat.card.domain.repository.CardReadListener
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.core.domain.desfire.CardDump
+import st.misa.menzomat.history.data.local.CardStatusRow
 import st.misa.menzomat.history.data.local.DismissedCardEntity
 import st.misa.menzomat.history.data.local.HistoryDao
 import st.misa.menzomat.history.data.local.SavedCardEntity
@@ -49,24 +49,28 @@ internal class DefaultHistoryRepository(
     /** One write at a time, so a card read while history is being turned on is not overwritten by its older copy. */
     private val writes = Mutex()
 
+    /** Guards [lastTurn] together with the setting. Never held while the database is asked. */
+    private val switching = Mutex()
+
+    /** Counts how often history was turned on or off, so the last one wins. */
+    private var lastTurn = 0
+
     override val cards: Flow<List<SavedStudent>> = dao.studentsWithCard().toSavedStudents()
 
     override val students: Flow<List<SavedStudent>> = dao.studentsWithScans().toSavedStudents()
 
     override fun scans(studentId: Long): Flow<List<SavedScan>> = dao.scans(studentId)
         .map { scans -> scans.map { it.toSavedScan() } }
-        .readAgainAfterFailure()
+        .readAgainAfterFailure(untilThen = emptyList())
 
     override fun statusOf(dump: CardDump): Flow<CardStatus> {
         val snapshot = snapshots.snapshotOf(dump) ?: return flowOf(CardStatus.NotEligible)
-        return combine(cards, dao.dismissedCards().readAgainAfterFailure()) { cards, dismissed ->
-            val saved = cards.firstOrNull { it.key == snapshot.key }
-            if (saved != null) {
-                CardStatus.Saved(saved.id)
-            } else {
-                CardStatus.NotSaved(snapshot.key, snapshot.details, isNoticeDismissed = dump.uid in dismissed)
+        val key = snapshot.key
+        return dao.cardStatus(key.profileId, key.facultyId, key.index, dump.uid)
+            .readAgainAfterFailure(untilThen = CardStatusRow(savedId = null, isDismissed = false))
+            .map { row ->
+                row.savedId?.let(CardStatus::Saved) ?: CardStatus.NotSaved(key, snapshot.details, row.isDismissed)
             }
-        }
     }
 
     override suspend fun onCardRead(dump: CardDump) = write {
@@ -94,12 +98,20 @@ internal class DefaultHistoryRepository(
         .filter { card -> orNull { card.toCardDump() }?.uid == cardUid }
         .maxByOrNull { it.readAt }?.studentId
 
-    // The setting comes last: if the app is closed halfway, history is still off and can be turned on again.
-    override suspend fun setOn(isOn: Boolean) = write {
-        if (isOn) {
-            for (card in orNull { dao.savedCards() }.orEmpty()) orNull { startHistory(card) }
+    override suspend fun setOn(isOn: Boolean) {
+        val turn = switching.withLock {
+            // Nothing in the database changes, so a write that hangs there does not hold this up.
+            if (!isOn) orNull { settings.setHistoryOn(false) }
+            ++lastTurn
         }
-        settings.setHistoryOn(isOn)
+        if (isOn) turnOn(turn)
+    }
+
+    // The setting comes last: if the app is closed halfway, history is still off and can be turned on again.
+    private suspend fun turnOn(turn: Int) = write {
+        for (card in orNull { dao.savedCards() }.orEmpty()) orNull { startHistory(card) }
+        // Unless it was turned off meanwhile.
+        switching.withLock { if (turn == lastTurn) settings.setHistoryOn(true) }
     }
 
     override suspend fun deleteHistory(studentId: Long) = write {
@@ -138,16 +150,16 @@ internal class DefaultHistoryRepository(
     }
 
     private fun Flow<List<StudentEntity>>.toSavedStudents(): Flow<List<SavedStudent>> =
-        map { students -> students.map { it.toSavedStudent() } }.readAgainAfterFailure()
+        map { students -> students.map { it.toSavedStudent() } }.readAgainAfterFailure(untilThen = emptyList())
 
     /**
      * A failure ends a query for good, so it is made again after a while, for as long as someone collects it. Until it
-     * works, what was read last stays, or nothing when it never worked.
+     * works, what was read last stays, or [untilThen] when it never worked.
      */
-    private fun <T> Flow<List<T>>.readAgainAfterFailure(): Flow<List<T>> = flow {
+    private fun <T> Flow<T>.readAgainAfterFailure(untilThen: T): Flow<T> = flow {
         var hasAnswer = false
         val query = onEach { hasAnswer = true }.retryWhen { _, _ ->
-            if (!hasAnswer) emit(emptyList())
+            if (!hasAnswer) emit(untilThen)
             hasAnswer = true
             delay(READ_AGAIN_AFTER)
             true

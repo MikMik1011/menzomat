@@ -1,5 +1,6 @@
 package st.misa.menzomat.history.presentation
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -53,6 +54,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import st.misa.menzomat.history.domain.repository.HistoryRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HistoryViewModelTest {
@@ -589,6 +591,48 @@ class HistoryViewModelTest {
         assertEquals(emptyMap(), savedCards.copies.value)
     }
 
+    /** Like the real one, which starts the histories first and is only then on. */
+    private fun startingFirst(isStarted: CompletableDeferred<Unit>) = object : HistoryRepository by history {
+        override suspend fun setOn(isOn: Boolean) {
+            histories(ana)
+            isStarted.await()
+            history.setOn(isOn)
+        }
+    }
+
+    @Test
+    fun `while history is being turned on the screen stays as it was`() = runTest {
+        settings.setHistoryOn(false)
+        val isStarted = CompletableDeferred<Unit>()
+        val viewModel = viewModel(history = startingFirst(isStarted))
+        val before = state(viewModel)
+        assertNull(before.selected)
+
+        viewModel.onTurnOn()
+        assertEquals(before, state(viewModel))
+
+        isStarted.complete(Unit)
+        val after = state(viewModel)
+        assertTrue(after.isOn)
+        assertEquals(ana.id, after.selected?.id)
+
+        settings.setHistoryOn(false)
+        assertFalse(state(viewModel).isOn)
+    }
+
+    @Test
+    fun `a database that hangs while turning on does not hold up the screen`() = runTest {
+        settings.setHistoryOn(false)
+        val viewModel = viewModel(history = startingFirst(CompletableDeferred()))
+
+        viewModel.onTurnOn()
+        runCurrent()
+        advanceTimeBy(3.seconds)
+
+        assertEquals(ana.id, state(viewModel).selected?.id)
+        assertFalse(state(viewModel).isOn)
+    }
+
     @Test
     fun `reading cards is left to the card screen`() = runTest {
         val withoutScans = object : CardRepository by cards {
@@ -615,7 +659,10 @@ class HistoryViewModelTest {
         assertEquals(ana.id, state(viewModel).selected?.id)
     }
 
-    private fun TestScope.viewModel(today: LocalDate? = this@HistoryViewModelTest.today): HistoryViewModel {
+    private fun TestScope.viewModel(
+        today: LocalDate? = this@HistoryViewModelTest.today,
+        history: HistoryRepository = this@HistoryViewModelTest.history,
+    ): HistoryViewModel {
         val viewModel = HistoryViewModel(history, savedCards, settings, cards, profiles, io)
         today?.let(viewModel::onToday)
         show(viewModel)

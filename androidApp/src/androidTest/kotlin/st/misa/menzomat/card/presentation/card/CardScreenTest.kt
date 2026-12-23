@@ -80,6 +80,7 @@ import st.misa.menzomat.shared.resources.expiry_yesterday
 import st.misa.menzomat.shared.resources.error_tag_lost
 import st.misa.menzomat.shared.resources.faculty_report
 import st.misa.menzomat.shared.resources.faculty_unknown
+import st.misa.menzomat.shared.resources.holder_unknown
 import st.misa.menzomat.shared.resources.meals_breakfast
 import st.misa.menzomat.shared.resources.meals_dinner
 import st.misa.menzomat.shared.resources.meals_left_to_buy
@@ -513,6 +514,32 @@ class CardScreenTest {
 
         assertEquals(listOf(7L), actions.opened)
         rule.onNodeWithText("Marko Marković").assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnrecognizedCardCanBeLeftForASavedOne() {
+        val actions = RecordingActions()
+        val choices = CardChoices(
+            listOf(
+                StudentOption(StudentOption.UNSAVED, name = null, faculty = null, index = "", city = ""),
+                StudentOption(7, "Marko Marković", Faculty(4, "ns-pmf"), "15/23", "Novi Sad"),
+            ),
+            shownId = StudentOption.UNSAVED,
+        )
+        show(CardUiState(isLoaded = true, content = CardContent.Unrecognized(dump, candidates), cardChoices = choices), actions)
+
+        rule.onNodeWithText(string(Res.string.unrecognized_title)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.holder_unknown)).performClick()
+        rule.onNode(isSelected()).assertTextEquals(string(Res.string.holder_unknown))
+        rule.onNodeWithText("Marko Marković").performClick()
+
+        assertEquals(listOf(7L), actions.opened)
+    }
+
+    @Test
+    fun anUnrecognizedCardWithoutSavedOnesHasNoName() {
+        show(CardUiState(isLoaded = true, content = CardContent.Unrecognized(dump, candidates)))
+        rule.onNodeWithText(string(Res.string.holder_unknown)).assertDoesNotExist()
     }
 
     @Test

@@ -669,6 +669,26 @@ class CardViewModelTest {
     }
 
     @Test
+    fun `a card no profile recognizes can be left for a saved one`() = runTest {
+        save(dump)
+        val unknown = CardDump("04DD", 3, listOf(AppDump(Aid(99))))
+        repository.dump.value = unknown
+        val onlyThirteen = object : CardProfile by StubProfile("ns", 100) {
+            override fun score(dump: CardDump) = if (dump.uid == unknown.uid) 0 else 100
+        }
+        val vm = viewModel(onlyThirteen)
+        val seen = states(vm)
+        assertIs<CardContent.Unrecognized>(seen.last().content)
+        val unknownOption = StudentOption(StudentOption.UNSAVED, name = null, faculty = null, index = "", city = "")
+        assertEquals(unknownOption, seen.last().cardChoices.options.first())
+        assertEquals(listOf(StudentOption.UNSAVED, own.id), seen.last().cardChoices.options.map { it.id })
+
+        vm.onOpenSavedCard(own.id)
+
+        assertEquals(dump, seen.last().dumpOnScreen())
+    }
+
+    @Test
     fun `with only the shown card saved there is nothing to choose`() = runTest {
         save(dump)
         repository.dump.value = dump

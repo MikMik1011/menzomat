@@ -84,8 +84,16 @@ internal interface HistoryDao {
         insertScan(first.copy(studentId = studentId))
     }
 
-    @Query("SELECT card_uid FROM dismissed_cards")
-    fun dismissedCards(): Flow<List<String>>
+    /**
+     * What is known of a student's card, always one row. One query and not two, whose answers come one after the other:
+     * a [save] changes both, and half of it would offer the card anew for a moment.
+     */
+    @Query(
+        "SELECT (SELECT id FROM students JOIN saved_cards ON student_id = id " +
+            "WHERE profile_id = :profileId AND faculty_id = :facultyId AND student_index = :studentIndex) AS saved_id, " +
+            "EXISTS (SELECT 1 FROM dismissed_cards WHERE card_uid = :cardUid) AS is_dismissed",
+    )
+    fun cardStatus(profileId: String, facultyId: Int, studentIndex: String, cardUid: String): Flow<CardStatusRow>
 
     /** A second time does nothing. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)

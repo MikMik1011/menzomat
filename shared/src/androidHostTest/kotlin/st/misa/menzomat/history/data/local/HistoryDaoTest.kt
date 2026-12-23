@@ -230,11 +230,13 @@ class HistoryDaoTest {
         dao.dismiss(DismissedCardEntity("04AA"))
         dao.dismiss(DismissedCardEntity("04AA"))
         dao.dismiss(DismissedCardEntity("04BB"))
-        assertEquals(setOf("04AA", "04BB"), dao.dismissedCards().first().toSet())
+        assertEquals(listOf(true, true, false), listOf("04AA", "04BB", "04CC").map { isDismissed(it) })
 
         dao.undismiss("04AA")
-        assertEquals(listOf("04BB"), dao.dismissedCards().first())
+        assertEquals(listOf(false, true, false), listOf("04AA", "04BB", "04CC").map { isDismissed(it) })
     }
+
+    private suspend fun isDismissed(cardUid: String) = dao.cardStatus("ns", 1, "1/22", cardUid).first().isDismissed
 
     /** Each raises one meal, so every meal column is tried on its own. */
     private val eachMeal = listOf<(MealColumns) -> MealColumns>(

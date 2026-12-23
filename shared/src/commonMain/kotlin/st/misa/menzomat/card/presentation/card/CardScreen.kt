@@ -220,7 +220,7 @@ private fun Body(
             when (val content = state.content) {
                 CardContent.Empty -> if (state.nfcStatus == NfcStatus.Ready) IdlePrompt(state.isReading)
                 is CardContent.Decoded -> DecodedCard(content, state, actions, isWide)
-                is CardContent.Unrecognized -> UnrecognizedCard(content, actions, onPickProfile)
+                is CardContent.Unrecognized -> UnrecognizedCard(content, state.cardChoices, actions, onPickProfile)
             }
         }
     }

@@ -173,8 +173,7 @@ class HistoryScreenTest {
 
     private val actions = RecordingActions()
 
-    /** The page, not what turns its month and year sideways. */
-    /** The page, not a question on top of it, which can scroll too. */
+    /** The page, not what turns its month and year sideways, nor a question on top of it, which can scroll too. */
     private val scrollsDown = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and !hasAnyAncestor(isDialog())
 
     private fun show(state: HistoryUiState) {
@@ -509,6 +508,29 @@ class HistoryScreenTest {
         rule.onNodeWithContentDescription(description).performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(listOf("open 2026-12", "mode Month"), actions.calls)
+        rule.onNodeWithText("2026-12").assertIsDisplayed()
+    }
+
+    /** The state comes a moment after the tap. Until then the page would show the month from before. */
+    @Test
+    fun aTappedMonthOpensOnceItIsTheOneShown() {
+        val november = state(summary = year).let { it.copy(monthPeriod = it.monthPeriod?.copy(summary = month().copy(month = YearMonth(2026, 11)))) }
+        val shown = mutableStateOf(november)
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme { HistoryScreen(shown.value, actions, today, isReading = false, onOpenSettings = {}) }
+            }
+        }
+
+        val description = string(Res.string.history_description, "2026-12", meals(lunch = 1, dinner = 2))
+        rule.onNodeWithContentDescription(description).performScrollTo().performClick()
+        rule.waitForIdle()
+        yearButton().assertIsSelected()
+        rule.onNodeWithText("2026-11").assertDoesNotExist()
+
+        shown.value = state(summary = year)
+        rule.waitForIdle()
+        monthButton().assertIsSelected()
         rule.onNodeWithText("2026-12").assertIsDisplayed()
     }
 

@@ -164,10 +164,12 @@ private fun StudentRow(option: StudentOption, selected: Boolean, onClick: () -> 
             style = MaterialTheme.typography.titleMedium,
             color = if (selected) colors.onSecondaryContainer else colors.onSurface,
         )
-        Text(
-            option.details,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
-        )
+        if (option.details.isNotEmpty()) {
+            Text(
+                option.details,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+            )
+        }
     }
 }

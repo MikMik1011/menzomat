@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import org.jetbrains.compose.resources.stringResource
@@ -90,6 +91,7 @@ import st.misa.menzomat.ui.theme.screenMargin
 import st.misa.menzomat.ui.theme.spacing
 import st.misa.menzomat.ui.theme.titleStartingAt
 import st.misa.menzomat.ui.theme.withoutBottom
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The month and the year are two pages under the student. [isArriving] says that a swipe is still bringing the screen in:
@@ -230,6 +232,8 @@ private fun rememberPeriodPages(
     return pages
 }
 
+private val MONTH_TIMEOUT = 300.milliseconds
+
 @Composable
 private fun Body(
     state: HistoryUiState,
@@ -271,6 +275,16 @@ private fun Body(
         isYear = pages.currentPage == PeriodMode.Year.ordinal,
         onSelectYear = { pages.requestScrollToPage((if (it) PeriodMode.Year else PeriodMode.Month).ordinal) },
     )
+    var monthToOpen by remember { mutableStateOf<YearMonth?>(null) }
+    val monthAtHand by rememberUpdatedState((state.monthPeriod?.summary as? MonthSummary)?.month)
+    LaunchedEffect(monthToOpen) {
+        val month = monthToOpen ?: return@LaunchedEffect
+        // The state comes a moment after the tap, and the page would show the month from before until then. A month
+        // the phone's clock puts in the future never comes: the current one is shown for it.
+        withTimeoutOrNull(MONTH_TIMEOUT) { snapshotFlow { monthAtHand }.first { it == month } }
+        pages.requestScrollToPage(PeriodMode.Month.ordinal)
+        monthToOpen = null
+    }
     val margin = screenMargin()
     // As wide as the page, so a period slides out at its edge and not at the margin.
     HorizontalPager(
@@ -287,7 +301,7 @@ private fun Body(
                 today,
                 onOpenMonth = {
                     actions.onOpenMonth(it)
-                    pages.requestScrollToPage(PeriodMode.Month.ordinal)
+                    monthToOpen = it
                 },
                 // Not the pager's own padding, with which it keeps the page before the last one at hand, out of sight.
                 modifier = Modifier.padding(horizontal = margin),

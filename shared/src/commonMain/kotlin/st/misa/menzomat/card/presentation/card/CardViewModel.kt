@@ -284,13 +284,13 @@ class CardViewModel(
 
     /** The card on screen first, then the other saved ones, the one read last first. */
     private fun choicesFor(content: CardContent, status: CardStatus, saved: List<SavedStudent>): CardChoices {
-        if (content !is CardContent.Decoded) return CardChoices()
+        if (content == CardContent.Empty) return CardChoices()
         val shownId = (status as? CardStatus.Saved)?.studentId ?: StudentOption.UNSAVED
         val (shown, notShown) = saved.partition { it.id == shownId }
         // Right after a save the list can be ahead of the status: this student is the one on screen too.
         val others = notShown.filter { it.key != (status as? CardStatus.NotSaved)?.key }
         if (others.isEmpty()) return CardChoices()
-        val shownOption = shown.firstOrNull()?.toOption(profiles) ?: content.toOption(shownId)
+        val shownOption = shown.firstOrNull()?.toOption(profiles) ?: (content as? CardContent.Decoded)?.toOption(shownId) ?: unknownOption(shownId)
         return CardChoices(listOf(shownOption) + others.map { it.toOption(profiles) }, shownId)
     }
 
@@ -302,6 +302,9 @@ class CardViewModel(
         index = card.institution?.studentId.orEmpty(),
         city = (candidates.firstOrNull()?.profile ?: profile).name,
     )
+
+    /** A card no profile recognizes says nothing of whose it is. */
+    private fun unknownOption(id: Long) = StudentOption(id, name = null, faculty = null, index = "", city = "")
 
     private fun CardUiState.withoutKeptSuggestion(kept: Set<Pair<String, String>>): CardUiState {
         val decoded = content as? CardContent.Decoded ?: return this

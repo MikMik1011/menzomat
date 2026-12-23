@@ -50,6 +50,12 @@ internal data class ScanEntity(
 )
 
 /** A card whose offer to save it was closed. */
+/** [savedId] is the student whose card is saved, null when it is not; [isDismissed] that its notice was closed. */
+internal data class CardStatusRow(
+    @ColumnInfo("saved_id") val savedId: Long?,
+    @ColumnInfo("is_dismissed") val isDismissed: Boolean,
+)
+
 @Entity(tableName = "dismissed_cards")
 internal data class DismissedCardEntity(@PrimaryKey @ColumnInfo("card_uid") val cardUid: String)
 

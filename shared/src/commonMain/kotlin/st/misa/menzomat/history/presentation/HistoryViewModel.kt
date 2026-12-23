@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -38,6 +39,7 @@ import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.repository.CardStatus
 import st.misa.menzomat.history.domain.repository.HistoryRepository
 import st.misa.menzomat.history.domain.repository.SavedCardRepository
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Never collects [CardRepository.scans]: a second collector would start a second NFC read. [io] is where the meals
@@ -90,16 +92,25 @@ class HistoryViewModel(
         .distinctUntilChanged()
         .flatMapLatest { student -> student?.let { (id, carriesOver) -> mealsOf(id, carriesOver) } ?: flowOf(StudentMeals()) }
 
+    /** The histories are there before history is on, and would show as off for a moment, so the screen stays as it was. */
+    private val isTurningOn = MutableStateFlow(false)
+
+    /** Null while it is being turned on, and followed anew afterwards, so it never goes on from the answer before. */
+    private val isOn: Flow<Boolean?> = isTurningOn
+        .flatMapLatest { isTurningOn -> if (isTurningOn) flowOf(null) else settings.settings.map { it.isHistoryOn } }
+        .distinctUntilChanged()
+
     /** Off the main thread, which would otherwise go through every scan. */
     private val shown: StateFlow<Shown?> = combine(
         selection,
         meals,
-        settings.settings.map { it.isHistoryOn }.distinctUntilChanged(),
+        isOn,
         today.filterNotNull(),
         mode,
     ) { selection, meals, isOn, today, mode ->
         // The meals of a student just selected come a moment later.
-        if (meals.studentId == selection.student?.id) shown(selection, meals.history, isOn, today, mode) else null
+        val isReady = !isTurningOn.value && meals.studentId == selection.student?.id
+        if (isOn != null && isReady) shown(selection, meals.history, isOn, today, mode) else null
     }
         .filterNotNull()
         .flowOn(io)
@@ -121,7 +132,13 @@ class HistoryViewModel(
     }
 
     override fun onTurnOn() {
-        viewModelScope.launch { history.setOn(true) }
+        isTurningOn.value = true
+        viewModelScope.launch {
+            // On its own, so that it still goes through when it takes longer than the screen waits for it.
+            val turningOn = viewModelScope.launch { history.setOn(true) }
+            withTimeoutOrNull(TURNING_ON_TIMEOUT) { turningOn.join() }
+            isTurningOn.value = false
+        }
     }
 
     override fun onSaveCard(cardUid: String) {
@@ -251,5 +268,6 @@ class HistoryViewModel(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        val TURNING_ON_TIMEOUT = 2.seconds
     }
 }
