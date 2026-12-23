@@ -159,8 +159,10 @@
     <string name="settings_about_section">About</string>
     <string name="about_version">Version</string>
     <string name="about_source">Source code</string>
-    <string name="about_license">License</string>
-    <string name="about_privacy">Privacy policy</string>
-    <string name="about_terms">Terms of service</string>
     <string name="about_tip">Buy the author a canteen lunch</string>
+
+    <string name="settings_legal_section">Legal</string>
+    <string name="legal_privacy">Privacy policy</string>
+    <string name="legal_terms">Terms of service</string>
+    <string name="legal_license">License</string>
 </resources>

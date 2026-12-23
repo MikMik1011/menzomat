@@ -161,8 +161,10 @@
     <string name="settings_about_section">O aplikaciji</string>
     <string name="about_version">Verzija</string>
     <string name="about_source">Izvorni kod</string>
-    <string name="about_license">Licenca</string>
-    <string name="about_privacy">Politika privatnosti</string>
-    <string name="about_terms">Uslovi korišćenja</string>
     <string name="about_tip">Časti autora ručkom u menzi</string>
+
+    <string name="settings_legal_section">Pravne informacije</string>
+    <string name="legal_privacy">Politika privatnosti</string>
+    <string name="legal_terms">Uslovi korišćenja</string>
+    <string name="legal_license">Licenca</string>
 </resources>
