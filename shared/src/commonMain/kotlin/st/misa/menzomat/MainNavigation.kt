@@ -1,5 +1,6 @@
 package st.misa.menzomat
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,14 +23,19 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.window.core.layout.WindowSizeClass
 import org.jetbrains.compose.resources.StringResource
@@ -39,7 +45,9 @@ import st.misa.menzomat.shared.resources.nav_card
 import st.misa.menzomat.shared.resources.nav_history
 import st.misa.menzomat.ui.components.pageSettleSpec
 import st.misa.menzomat.ui.components.rememberFlicksFromInside
+import st.misa.menzomat.ui.theme.LocalReducedMotion
 import st.misa.menzomat.ui.theme.ScreenInsets
+import st.misa.menzomat.ui.theme.effectsSpec
 import kotlin.math.abs
 
 enum class MainTab(val label: StringResource, val icon: ImageVector) {
@@ -61,8 +69,15 @@ class MainTabs(first: MainTab, internal val savedStates: SaveableStateHolder) {
      */
     val isMoving: Boolean by derivedStateOf { pages.isScrollInProgress || abs(pages.currentPageOffsetFraction) > AT_REST }
 
+    /** How many times another tab was put on screen without a swipe: each one fades in. */
+    internal var jumps by mutableIntStateOf(0)
+        private set
+
     /** The user goes to [tab], which is still as they left it. */
-    fun select(tab: MainTab) = pages.requestScrollToPage(tab.ordinal)
+    fun select(tab: MainTab) {
+        if (tab != shown) jumps++
+        pages.requestScrollToPage(tab.ordinal)
+    }
 
     /** Something new on [tab] has to be seen, so it starts at the top. A tab that is on screen already stays as it is. */
     fun showFromTop(tab: MainTab) {
@@ -83,7 +98,7 @@ fun rememberMainTabs(): MainTabs {
 
 /**
  * The shown tab's [content] with the way to the others: a swipe, and a bar under it, or a rail at its start on a wide
- * window. Only a swipe slides; a tab picked in the bar is there at once.
+ * window. Only a swipe slides; a tab picked in the bar fades in where it is.
  * The bar or rail keeps clear of the system's own bars on its side, so [content] is told that side is taken care of.
  */
 @Composable
@@ -109,7 +124,7 @@ fun MainNavigation(tabs: MainTabs, content: @Composable (MainTab) -> Unit) {
             val takenSide = if (isWide) WindowInsetsSides.Start else WindowInsetsSides.Bottom
             HorizontalPager(
                 state = tabs.pages,
-                modifier = Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(insets.only(takenSide)),
+                modifier = Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(insets.only(takenSide)).fadesInAfterAJump(tabs),
                 flingBehavior = PagerDefaults.flingBehavior(tabs.pages, snapAnimationSpec = pageSettleSpec()),
                 pageNestedScrollConnection = rememberFlicksFromInside(tabs.pages),
             ) { page ->
@@ -134,4 +149,24 @@ fun MainNavigation(tabs: MainTabs, content: @Composable (MainTab) -> Unit) {
             }
         }
     }
+}
+
+/** As Material moves between top-level screens. A swipe is a move of its own and does not fade. */
+@Composable
+private fun Modifier.fadesInAfterAJump(tabs: MainTabs): Modifier {
+    val alpha = remember { Animatable(1f) }
+    // Read once: a jump during the effect starts the next one, which has to see that this fade is still due.
+    val jumps = tabs.jumps
+    var faded by remember { mutableIntStateOf(jumps) }
+    val spec = effectsSpec<Float>()
+    LaunchedEffect(jumps) {
+        if (faded != jumps) {
+            alpha.snapTo(0f)
+            faded = jumps
+            alpha.animateTo(1f, spec)
+        }
+    }
+    val isInstant = LocalReducedMotion.current
+    // The pager can draw the other tab before the fade starts, and that tab would flash.
+    return graphicsLayer { this.alpha = if (isInstant) 1f else if (faded != tabs.jumps) 0f else alpha.value }
 }
