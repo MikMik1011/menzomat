@@ -1,0 +1,8 @@
+- Ispravljeno: aplikacija se rušila kad se kartica prerano skloni, kad NFC prestane da radi, kad je memorija puna i u podešavanjima na telefonima bez vidžeta.
+- Novi Sad: dodat Fakultet sporta i fizičkog vaspitanja.
+- Beograd: dodat Fizički fakultet.
+- Master i doktorske studije sada imaju istu oznaku, jer ih kartica ne razlikuje.
+- Sistematski pregled se prikazuje samo ako je upisan na karticu.
+- Istekli obroci su čitljiviji.
+- Bolja podrška za čitače ekrana.
+- Dodati uslovi korišćenja.
