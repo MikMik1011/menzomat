@@ -11,6 +11,12 @@ interface SavedCardRepository {
     /** The one read last first. */
     val cards: Flow<List<SavedStudent>>
 
+    /**
+     * The latest copy of the saved card read last, without the national id; opening a saved card is not a read. A copy
+     * that is damaged is passed over. Null when there is none.
+     */
+    val lastRead: Flow<CardDump?>
+
     fun statusOf(dump: CardDump): Flow<CardStatus>
 
     /** Saves the card; while history is on, this scan also starts its history. Does nothing for a card that is not eligible. */
