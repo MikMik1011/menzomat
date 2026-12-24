@@ -2,6 +2,7 @@ package st.misa.menzomat.history.presentation.components
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -23,6 +24,7 @@ import st.misa.menzomat.shared.resources.history_later
 import st.misa.menzomat.shared.resources.history_month
 import st.misa.menzomat.shared.resources.history_year
 import st.misa.menzomat.ui.components.ChoiceGroup
+import st.misa.menzomat.ui.theme.spacing
 
 /** The space an arrow's touch target has around its icon; the gaps next to the arrows are counted to the icon. */
 private val ARROW_INSET = 12.dp
@@ -41,12 +43,15 @@ internal fun ModeSwitch(isYear: Boolean, onSelectYear: (Boolean) -> Unit) {
     }
 }
 
-/** Which month or year: [label], with an arrow on each side that stops at the history's limits. */
+/**
+ * Which month or year: [label], with an arrow on each side that stops at the history's limits. It has more room above and
+ * below than the cards have between them.
+ */
 @Composable
 internal fun PeriodBar(label: String, hasEarlier: Boolean, hasLater: Boolean, onEarlier: () -> Unit, onLater: () -> Unit) {
     val arrow = Modifier.overlapping(top = ARROW_INSET, bottom = ARROW_INSET)
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onEarlier, modifier = arrow, enabled = hasEarlier) {
