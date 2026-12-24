@@ -3,6 +3,7 @@ package st.misa.menzomat.history.presentation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -41,6 +42,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -95,7 +97,7 @@ import st.misa.menzomat.ui.theme.withoutBottom
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * The month and the year are two pages under the student. [isArriving] says that a swipe is still bringing the screen in:
+ * The month and the year are two pages under the student, or beside them on a wide page. [isArriving] says that a swipe is still bringing the screen in:
  * it then opens on the month whichever was left, and takes that for the user's choice only once it has arrived.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -180,7 +182,7 @@ fun HistoryScreen(
                                 if (hasPeriods) Alignment.Top else Alignment.CenterVertically,
                             ),
                         ) {
-                            Body(state, actions, today, pages, nfcStatus, onOpenNfcSettings)
+                            Body(state, actions, today, pages, hasRoomBesideAPeriod(pageWidth), nfcStatus, onOpenNfcSettings)
                         }
                     }
                     // Over the page, so it neither scrolls away nor moves what is under it.
@@ -241,12 +243,21 @@ private fun rememberPeriodPages(
 
 private val MONTH_TIMEOUT = 300.milliseconds
 
+/** What a period has on a narrow phone. With less, its days and months would be too small. */
+private val NARROWEST_PERIOD = 328.dp
+
+/** Room for the student and the period next to each other. It takes a wider page than the cards of the Card tab. */
+@Composable
+private fun hasRoomBesideAPeriod(pageWidth: Dp): Boolean =
+    pageWidth - screenMargin() * 2 - MaterialTheme.spacing.medium >= NARROWEST_PERIOD * 2
+
 @Composable
 private fun Body(
     state: HistoryUiState,
     actions: HistoryActions,
     today: LocalDate,
     pages: PagerState,
+    isWide: Boolean,
     nfcStatus: NfcStatus,
     onOpenNfcSettings: () -> Unit,
 ) {
@@ -271,6 +282,24 @@ private fun Body(
             action = { NoticeTextAction(stringResource(Res.string.card_save_confirm), onClick = { actions.onSaveCard(unsaved.uid) }) },
         )
     }
+    if (isWide) {
+        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+                Student(state, selected, actions, today, pages)
+            }
+            // Slides out in the gap, not over the student.
+            Periods(state, actions, today, pages, sides = MaterialTheme.spacing.medium, Modifier.weight(1f))
+        }
+    } else {
+        Student(state, selected, actions, today, pages)
+        // As wide as the page, so a period slides out at its edge and not at the margin.
+        Periods(state, actions, today, pages, sides = screenMargin())
+    }
+}
+
+/** What stays while the periods are turned: who it is, their streak, and the switch between month and year. */
+@Composable
+private fun Student(state: HistoryUiState, selected: StudentOption, actions: HistoryActions, today: LocalDate, pages: PagerState) {
     StudentHeader(
         name = selected.name,
         lines = listOfNotNull(selected.faculty?.let { facultyName(it) }, selected.details),
@@ -278,12 +307,24 @@ private fun Body(
         selectedId = selected.id,
         onSelect = actions::onSelectStudent,
     )
-    // The student's, not the period's: above the periods, whose heights differ, it stays where it is.
+    // The student's, not the period's: never under the periods, whose heights differ, so it stays where it is.
     state.streak?.let { StreakCard(it, today) }
     ModeSwitch(
         isYear = pages.currentPage == PeriodMode.Year.ordinal,
         onSelectYear = { pages.requestScrollToPage((if (it) PeriodMode.Year else PeriodMode.Month).ordinal) },
     )
+}
+
+/** The month and the year, one of them at a time. They slide out over [sides], the free space next to them. */
+@Composable
+private fun Periods(
+    state: HistoryUiState,
+    actions: HistoryActions,
+    today: LocalDate,
+    pages: PagerState,
+    sides: Dp,
+    modifier: Modifier = Modifier,
+) {
     var monthToOpen by remember { mutableStateOf<YearMonth?>(null) }
     val monthAtHand by rememberUpdatedState((state.monthPeriod?.summary as? MonthSummary)?.month)
     LaunchedEffect(monthToOpen) {
@@ -294,11 +335,9 @@ private fun Body(
         pages.requestScrollToPage(PeriodMode.Month.ordinal)
         monthToOpen = null
     }
-    val margin = screenMargin()
-    // As wide as the page, so a period slides out at its edge and not at the margin.
     HorizontalPager(
         state = pages,
-        modifier = Modifier.overlapping(sides = margin),
+        modifier = modifier.overlapping(sides = sides),
         verticalAlignment = Alignment.Top,
         // The whole screen turns them, not only this part.
         userScrollEnabled = false,
@@ -313,7 +352,7 @@ private fun Body(
                     monthToOpen = it
                 },
                 // Not the pager's own padding, with which it keeps the page before the last one at hand, out of sight.
-                modifier = Modifier.padding(horizontal = margin),
+                modifier = Modifier.padding(horizontal = sides),
             )
         }
     }

@@ -542,6 +542,43 @@ class HistoryScreenTest {
         }
     }
 
+    @Test
+    fun aWidePageHasThePeriodBesideTheStudent() {
+        showAtFixedSize(width = 800.dp) { state(streak = streak(12, 23)) }
+
+        val student = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+        val streak = placeOfTheStreak()
+        val switch = yearButton().getUnclippedBoundsInRoot()
+        val period = rule.onNodeWithText("2026-12").getUnclippedBoundsInRoot()
+        assertTrue(period.left >= switch.right, "$period is not beside $switch")
+        assertTrue(period.top < student.bottom, "$period is under $student")
+        assertTrue(student.bottom <= streak.top && streak.bottom <= switch.top, "$student, $streak and $switch are not under each other")
+    }
+
+    /** A period beside the student would be narrower there than on any phone. */
+    @Test
+    fun aPageThatIsNotWideEnoughHasThePeriodUnderTheStudent() {
+        showAtFixedSize(width = 640.dp) { state() }
+
+        val switch = yearButton().getUnclippedBoundsInRoot()
+        val period = rule.onNodeWithText("2026-12").getUnclippedBoundsInRoot()
+        assertTrue(period.top >= switch.bottom, "$period is not under $switch")
+    }
+
+    @Test
+    fun onAWidePageTheStreakStaysInPlaceWhileThePeriodsAreSwiped() {
+        showAtFixedSize(width = 800.dp) { state(streak = streak(12, 23)) }
+        val atRest = placeOfTheStreak()
+
+        // On the student, which is not on the pages that turn.
+        rule.onNodeWithText("Ana Anić").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+
+        yearButton().assertIsSelected()
+        rule.onNodeWithText("2026-12").assertDoesNotExist()
+        assertEquals(atRest, placeOfTheStreak())
+    }
+
     private val fullYear = YearSummary(2026, List(12) { MealBalance(it, 10, 20) }, MealBalance(66, 120, 240))
 
     private fun monthOfTheYear(number: Int): SemanticsNodeInteraction {
