@@ -106,17 +106,27 @@ class StudentCenterProfileTest {
     }
 
     @Test
-    fun `a first year master student is stored as year 10`() {
+    fun `a first year postgraduate is stored as year 10`() {
         val card = decode(currentCard.with(6 to padded("160a18 160a18 00 010100", 24), 7 to padded("040a06 3230392f3232", 22)))
         assertEquals(1, card.institution?.studyYear)
-        assertEquals(StudyLevel.Master, card.institution?.studyLevel)
+        assertEquals(StudyLevel.Postgraduate, card.institution?.studyLevel)
     }
 
     @Test
-    fun `a renewed first year master card is in the second year of master studies`() {
+    fun `a renewed first year postgraduate card is in the second year`() {
         val card = decode(currentCard.with(7 to padded("040a06 3230392f3232", 22)))
         assertEquals(2, card.institution?.studyYear)
-        assertEquals(StudyLevel.Master, card.institution?.studyLevel)
+        assertEquals(StudyLevel.Postgraduate, card.institution?.studyLevel)
+    }
+
+    @Test
+    fun `a new card with year 11 is a second year postgraduate whatever its index says`() {
+        listOf("12d/25", "12m/25").forEach { index ->
+            val card = decode(currentCard.with(6 to padded("160a18 160a18 00 010100", 24), 7 to padded("040b" + text(index), 22)))
+            assertEquals(2, card.institution?.studyYear)
+            assertEquals(StudyLevel.Postgraduate, card.institution?.studyLevel)
+            assertEquals(index, card.institution?.studentId)
+        }
     }
 
     @Test
