@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,7 +29,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,34 +73,20 @@ private val SMALLEST_NUMBER = 4.sp
  * to the busiest month of any meal. A month with meals is one button, which calls [onOpenMonth].
  *
  * Built by columns, so that each month is one thing to tap. The rows have fixed heights to line up with the labels;
- * they grow with the font size, and those of the meals share what a taller table leaves.
+ * they grow with the font size.
  */
 @Composable
 internal fun YearTable(summary: YearSummary, onOpenMonth: (YearMonth) -> Unit, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier) {
-        val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val totalRow = TOTAL_ROW * scale
-        val rowGap = MaterialTheme.spacing.small
-        // Measured, since line heights do not grow evenly with the font size.
-        val initial = rememberTextMeasurer().measure("M", MaterialTheme.typography.labelSmall).size.height
-        val mealRow = with(LocalDensity.current) {
-            val rest = rowGap.roundToPx() * 5 + LINE.roundToPx() + totalRow.roundToPx() + initial
-            // Whole pixels, rounded down: a table that is a pixel too tall would move what is under its card.
-            ((constraints.minHeight - rest) / Meal.entries.size).toDp()
-        }
-        Rows(summary, mealRow.coerceAtLeast(MEAL_ROW * scale), totalRow, onOpenMonth)
-    }
-}
-
-@Composable
-private fun Rows(summary: YearSummary, mealRow: Dp, totalRow: Dp, onOpenMonth: (YearMonth) -> Unit) {
+    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val mealRow = MEAL_ROW * scale
+    val totalRow = TOTAL_ROW * scale
     val highest = summary.months.maxOf { month -> Meal.entries.maxOf { month[it] } }
     val initials = stringResource(Res.string.history_months).split(" ")
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val rowGap = MaterialTheme.spacing.small
     Row(
         // One line above the totals, across the gaps between the columns, where each column leaves room for it.
-        Modifier.fillMaxWidth().drawBehind {
+        modifier.fillMaxWidth().drawBehind {
             val y = ((mealRow + rowGap) * Meal.entries.size + LINE / 2).toPx()
             drawLine(lineColor, Offset(0f, y), Offset(size.width, y), LINE.toPx())
         },

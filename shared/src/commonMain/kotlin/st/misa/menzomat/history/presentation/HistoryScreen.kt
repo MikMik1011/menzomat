@@ -41,7 +41,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -58,7 +57,6 @@ import st.misa.menzomat.history.presentation.components.ModeSwitch
 import st.misa.menzomat.history.presentation.components.PeriodBar
 import st.misa.menzomat.history.presentation.components.PeriodCard
 import st.misa.menzomat.history.presentation.components.StreakCard
-import st.misa.menzomat.history.presentation.components.WithPeriodCardHeight
 import st.misa.menzomat.history.presentation.components.overlapping
 import st.misa.menzomat.history.presentation.components.rememberUnlessLeft
 import st.misa.menzomat.shared.resources.Res
@@ -274,6 +272,8 @@ private fun Body(
         selectedId = selected.id,
         onSelect = actions::onSelectStudent,
     )
+    // The student's, not the period's: above the periods, whose heights differ, it stays where it is.
+    state.streak?.let { StreakCard(it) }
     ModeSwitch(
         isYear = pages.currentPage == PeriodMode.Year.ordinal,
         onSelectYear = { pages.requestScrollToPage((if (it) PeriodMode.Year else PeriodMode.Month).ordinal) },
@@ -289,35 +289,28 @@ private fun Body(
         monthToOpen = null
     }
     val margin = screenMargin()
-    val month = state.monthPeriod?.summary as? MonthSummary ?: return
-    WithPeriodCardHeight(month) { cardHeight ->
-        // As wide as the page, so a period slides out at its edge and not at the margin.
-        HorizontalPager(
-            state = pages,
-            modifier = Modifier.overlapping(sides = margin),
-            verticalAlignment = Alignment.Top,
-            // The whole screen turns them, not only this part.
-            userScrollEnabled = false,
-        ) { page ->
-            state.periodIn(PeriodMode.entries[page])?.let { period ->
-                Period(
-                    period,
-                    actions,
-                    today,
-                    // Without any meal there is no streak under the card to keep in place.
-                    cardHeight = if (period.hasMealsEver) cardHeight else 0.dp,
-                    onOpenMonth = {
-                        actions.onOpenMonth(it)
-                        monthToOpen = it
-                    },
-                    // Not the pager's own padding, with which it keeps the page before the last one at hand, out of sight.
-                    modifier = Modifier.padding(horizontal = margin),
-                )
-            }
+    // As wide as the page, so a period slides out at its edge and not at the margin.
+    HorizontalPager(
+        state = pages,
+        modifier = Modifier.overlapping(sides = margin),
+        verticalAlignment = Alignment.Top,
+        // The whole screen turns them, not only this part.
+        userScrollEnabled = false,
+    ) { page ->
+        state.periodIn(PeriodMode.entries[page])?.let { period ->
+            Period(
+                period,
+                actions,
+                today,
+                onOpenMonth = {
+                    actions.onOpenMonth(it)
+                    monthToOpen = it
+                },
+                // Not the pager's own padding, with which it keeps the page before the last one at hand, out of sight.
+                modifier = Modifier.padding(horizontal = margin),
+            )
         }
     }
-    // The student's, not the period's, so it does not slide with them.
-    state.streak?.let { StreakCard(it) }
 }
 
 @Composable
@@ -325,7 +318,6 @@ private fun Period(
     period: ShownPeriod,
     actions: HistoryActions,
     today: LocalDate,
-    cardHeight: Dp,
     onOpenMonth: (YearMonth) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -341,7 +333,7 @@ private fun Period(
             onEarlier = actions::onEarlier,
             onLater = actions::onLater,
         )
-        PeriodCard(summary, period.hasMealsEver, today, cardHeight, onOpenMonth)
+        PeriodCard(summary, period.hasMealsEver, today, onOpenMonth = onOpenMonth)
     }
 }
 

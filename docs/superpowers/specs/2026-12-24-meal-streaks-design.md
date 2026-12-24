@@ -6,11 +6,11 @@ Items marked **(my call)** were proposed in this document and approved with it. 
 
 ## Intent
 
-A streak in the History tab: how many days in a row a student has eaten in the canteen, and their best run so far. It should give students a reason to scan and open the app every day, be fun, and be something to compare with friends next to Menza XP. It also fills the empty space under the month and the year.
+A streak in the History tab: how many days in a row a student has eaten in the canteen, and their best run so far. It should give students a reason to scan and open the app every day, be fun, and be something to compare with friends next to Menza XP.
 
 ## Goals
 
-- The current streak and the best streak, under both the calendar and the year table.
+- The current streak and the best streak, above both the calendar and the year table.
 - A number that only real meals can raise.
 
 ## Non-goals
@@ -47,7 +47,7 @@ Examples, with today a Thursday:
 
 ## Screen
 
-A card of its own under the calendar or year card, with two halves:
+A card of its own between the student and the switch between month and year, with two halves:
 
 ```
  (flame) Current streak  (medal) Best streak
@@ -55,8 +55,8 @@ A card of its own under the calendar or year card, with two halves:
 ```
 
 - It is the same in both views and for every month and year, since it belongs to the student and not to the period. **(my call)**
-- It stays where it is: a swipe moves only the month and the year above it, and their cards are equally tall. Both are as tall as a month of six weeks with a row of dots in each. The weeks of a shorter month are further apart, the meal rows of the year are taller, and "No meals" is in the middle.
-- A month that needs more, with undated meals or with six weeks and stacked dots, makes its card and the year's taller. Only then does the streak sit lower than under other months.
+- It stays where it is, whatever is shown below it, and a swipe moves only the month and the year. **(decided with the user)**
+- The calendar and the year table are as tall as they need. Under them the streak moved up and down with their height, and one height for both stretched the year next to a month with undated meals and pushed the streak off the screen.
 - The flame is a drawing of our own in two colors, chosen over Material's `LocalFireDepartment` and `Whatshot`: a Tomato flame with a Khaki one inside, on a light Tomato badge. At 0 the flame is gray, on a badge in the theme's surface tone (a pale teal in the light theme). It is the only two-color icon in the app, on purpose. The colors come from `Color.kt`, also in dark mode.
 - The best streak has a medal, since Menza XP already uses the trophy. **(my call)**
 - A history without any dated meal has no streak card. **(my call)**
@@ -87,7 +87,7 @@ How it is kept:
 
 - A pure function in `history/domain/meals` takes a `MealHistory` and `today` and returns the current and the best streak. It reads only dated records, never the clock and never `possible`.
 - `HistoryViewModel` puts the result in `HistoryUiState`, next to the two periods. It is worked out where they are, off the main thread. A new day recalculates it, as `today` already comes in through `onToday`.
-- A small composable in `history/presentation/components` shows it, using `IconBadge` for the medal, a badge of the same size for the flame, and colors from the theme. `HistoryScreen` places it under `PeriodCard`.
+- A small composable in `history/presentation/components` shows it, using `IconBadge` for the medal, a badge of the same size for the flame, and colors from the theme. `HistoryScreen` places it above `ModeSwitch`, outside the pager.
 - Everything is in `commonMain`, so iOS gets it too. A later Card tab, widget or shared picture can use the same function.
 
 ## Tests

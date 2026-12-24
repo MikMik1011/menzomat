@@ -29,7 +29,7 @@ import st.misa.menzomat.ui.components.IconBadge
 import st.misa.menzomat.ui.components.countedText
 import st.misa.menzomat.ui.theme.spacing
 
-/** The current and the best streak of the student, under whichever month or year is shown. */
+/** The current and the best streak of the student, whichever month or year is shown. */
 @Composable
 internal fun StreakCard(streak: MealStreak, modifier: Modifier = Modifier) {
     val spacing = MaterialTheme.spacing
