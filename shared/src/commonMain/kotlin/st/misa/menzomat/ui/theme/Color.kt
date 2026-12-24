@@ -219,8 +219,8 @@ class BrandColors(
 internal val MenzomatBrandColors = BrandColors(highlight = Isic.Khaki, onHighlight = Neutral.T6)
 
 /**
- * Text that no longer counts, on a [ColorScheme.primaryContainer] fill: meals once they have expired, in the app and
- * the widget. Its text color mixed into the fill, which stays readable (3:1 in the brand schemes) and follows wallpaper
+ * A number that no longer counts, on a [ColorScheme.primaryContainer] fill: the meals once they have expired, in the
+ * app and the widget. Only for the counts, which are large; their names are small and stay in the normal color. Its text color mixed into the fill, which stays readable (3:1 in the brand schemes) and follows wallpaper
  * colors; the widget cannot dim with alpha. `primary` would be the obvious role, but on this fill it drops below 2:1.
  */
 internal fun mutedOnPrimaryContainer(scheme: ColorScheme): Color =
