@@ -12,14 +12,16 @@ concurrency:
   group: ios-nfc-test-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # The newest Xcode that Kotlin 2.4 is tested with.
+  DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
+
 jobs:
   build:
-    name: Shared tests and unsigned app
-    runs-on: macos-26
+    name: Unsigned app
+    # Intel, because the Apple silicon runners are often all taken. It builds the same app.
+    runs-on: macos-26-intel
     timeout-minutes: 60
-    env:
-      # The newest Xcode that Kotlin 2.4 is tested with.
-      DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,9 +30,9 @@ jobs:
       # The JDKs that come with the runner image, so nothing is downloaded: 17 for the build, 25 for the Gradle daemon.
       - name: Use the installed JDKs
         run: |
-          echo "JAVA_HOME=$JAVA_HOME_17_arm64" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           mkdir -p ~/.gradle
-          echo "org.gradle.java.installations.paths=$JAVA_HOME_17_arm64,$JAVA_HOME_25_arm64" >> ~/.gradle/gradle.properties
+          echo "org.gradle.java.installations.paths=$JAVA_HOME_17_X64,$JAVA_HOME_25_X64" >> ~/.gradle/gradle.properties
           echo "org.gradle.java.installations.auto-download=false" >> ~/.gradle/gradle.properties
 
       - name: Build the app
@@ -57,5 +59,21 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Shared tests on the iOS simulator
+  test:
+    name: Shared tests on the iOS simulator
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Use the installed JDKs
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_arm64" >> "$GITHUB_ENV"
+          mkdir -p ~/.gradle
+          echo "org.gradle.java.installations.paths=$JAVA_HOME_17_arm64,$JAVA_HOME_25_arm64" >> ~/.gradle/gradle.properties
+          echo "org.gradle.java.installations.auto-download=false" >> ~/.gradle/gradle.properties
+
+      - name: Run the tests
         run: ./gradlew :shared:iosSimulatorArm64Test
