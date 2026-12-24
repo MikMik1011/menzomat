@@ -25,10 +25,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '17'
+      # The JDKs that come with the runner image, so nothing is downloaded: 17 for the build, 25 for the Gradle daemon.
+      - name: Use the installed JDKs
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_arm64" >> "$GITHUB_ENV"
+          mkdir -p ~/.gradle
+          echo "org.gradle.java.installations.paths=$JAVA_HOME_17_arm64,$JAVA_HOME_25_arm64" >> ~/.gradle/gradle.properties
+          echo "org.gradle.java.installations.auto-download=false" >> ~/.gradle/gradle.properties
 
       - name: Build the app
         run: >
