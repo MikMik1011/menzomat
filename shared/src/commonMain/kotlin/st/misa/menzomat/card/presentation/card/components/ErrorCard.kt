@@ -8,6 +8,7 @@ import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.SyncProblem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.CardReadError
@@ -42,7 +43,7 @@ internal fun ErrorCard(error: CardReadError, onDismiss: () -> Unit) {
         icon = icon,
         tone = NoticeTone.Error,
         action = {
-            IconButton(onClick = onDismiss) {
+            IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.error_dismiss))
             }
         },

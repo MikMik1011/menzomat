@@ -16,11 +16,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -109,9 +109,10 @@ fun MainNavigation(tabs: MainTabs, content: @Composable (MainTab) -> Unit) {
     // One layout for both, so turning the phone never moves the content to another place, which would start it anew.
     Row(Modifier.fillMaxSize()) {
         if (isWide) {
-            NavigationRail(windowInsets = insets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)) {
+            WideNavigationRail(windowInsets = insets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)) {
                 MainTab.entries.forEach { tab ->
-                    NavigationRailItem(
+                    WideNavigationRailItem(
+                        railExpanded = false,
                         selected = tab == tabs.shown,
                         onClick = { tabs.select(tab) },
                         icon = { Icon(tab.icon, contentDescription = null) },
@@ -136,9 +137,9 @@ fun MainNavigation(tabs: MainTabs, content: @Composable (MainTab) -> Unit) {
                 }
             }
             if (!isWide) {
-                NavigationBar(windowInsets = insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)) {
+                ShortNavigationBar(windowInsets = insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)) {
                     MainTab.entries.forEach { tab ->
-                        NavigationBarItem(
+                        ShortNavigationBarItem(
                             selected = tab == tabs.shown,
                             onClick = { tabs.select(tab) },
                             icon = { Icon(tab.icon, contentDescription = null) },

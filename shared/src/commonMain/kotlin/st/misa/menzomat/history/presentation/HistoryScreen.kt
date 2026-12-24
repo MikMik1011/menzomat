@@ -18,9 +18,11 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -148,11 +150,12 @@ fun HistoryScreen(
                                     studentToDelete = student.id
                                     nameToDelete = student.name
                                 },
+                                shapes = IconButtonDefaults.shapes(),
                             ) {
                                 Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.history_delete))
                             }
                         }
-                        IconButton(onClick = onOpenSettings) {
+                        IconButton(onClick = onOpenSettings, shapes = IconButtonDefaults.shapes()) {
                             Icon(Icons.Rounded.Settings, contentDescription = stringResource(Res.string.action_settings))
                         }
                     },
@@ -398,12 +401,12 @@ private fun NoHistory(state: HistoryUiState, actions: HistoryActions, nfcStatus:
                 Title(stringResource(Res.string.history_title))
                 Line(stringResource(Res.string.history_about))
                 Line(stringResource(Res.string.history_privacy))
-                Button(onClick = actions::onTurnOn) { Text(stringResource(Res.string.history_turn_on)) }
+                Button(onClick = actions::onTurnOn, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.history_turn_on)) }
             }
             card != null -> {
                 Badge(Icons.Rounded.History)
                 Title(card.name ?: stringResource(Res.string.holder_unknown))
-                Button(onClick = { actions.onSaveCard(card.uid) }) { Text(stringResource(Res.string.card_save)) }
+                Button(onClick = { actions.onSaveCard(card.uid) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.card_save)) }
             }
             // As on the card screen, where a card cannot be tapped either.
             nfcStatus == NfcStatus.Disabled -> NfcDisabledCard(hasCard = false, onTurnOn = onOpenNfcSettings)

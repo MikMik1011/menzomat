@@ -305,6 +305,8 @@ class MainNavigationTest {
         val history = tab(Res.string.nav_history).getUnclippedBoundsInRoot()
         assertTrue(card.top >= content.bottom, "$card is not under $content")
         assertTrue(history.left >= card.right, "$history is not beside $card")
+        // Material's short bar, which leaves the page 16dp more than the one before it.
+        assertEquals(64.dp, rule.onRoot().getUnclippedBoundsInRoot().bottom - rule.onNodeWithTag("page").getUnclippedBoundsInRoot().bottom)
     }
 
     @Test
