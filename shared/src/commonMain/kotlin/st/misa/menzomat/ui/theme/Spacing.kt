@@ -69,4 +69,9 @@ fun centeredContentInset(screenWidth: Dp): Dp {
 @Composable
 fun Modifier.titleStartingAt(textStart: Dp): Modifier = padding(start = (textStart - TITLE_INSET).coerceAtLeast(0.dp))
 
+/** The same for a title after a navigation icon, which the bar insets by 56dp: it moves only where the text is further in. */
+@Composable
+fun Modifier.titleAfterIconStartingAt(textStart: Dp): Modifier = padding(start = (textStart - TITLE_AFTER_ICON_INSET).coerceAtLeast(0.dp))
+
 private val TITLE_INSET = 16.dp
+private val TITLE_AFTER_ICON_INSET = 56.dp

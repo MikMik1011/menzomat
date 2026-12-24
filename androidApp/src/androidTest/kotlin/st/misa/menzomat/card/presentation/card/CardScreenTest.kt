@@ -1,13 +1,20 @@
 package st.misa.menzomat.card.presentation.card
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -15,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
@@ -66,6 +74,7 @@ import st.misa.menzomat.shared.resources.profile_better_keep
 import st.misa.menzomat.shared.resources.profile_better_switch
 import st.misa.menzomat.shared.resources.profile_better_title
 import st.misa.menzomat.shared.resources.profile_low_confidence
+import st.misa.menzomat.shared.resources.profile_picker_title
 import st.misa.menzomat.shared.resources.raw_save
 import st.misa.menzomat.shared.resources.prompt_title
 import st.misa.menzomat.shared.resources.reading_title
@@ -399,5 +408,38 @@ class CardScreenTest {
         show(CardUiState(isLoaded = true, content = decoded()))
 
         rule.onNodeWithText(string(Res.string.card_title)).assert(isHeading())
+    }
+
+    /** The bar of a new read lies over the page: it moves nothing, and is seen wherever the page is scrolled to. */
+    @Test
+    fun aNewReadShowsItsProgressOverThePage() {
+        val state = mutableStateOf(CardUiState(isLoaded = true, content = decoded()))
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides platform) {
+                MenzomatTheme {
+                    // Too low for the page, so that it scrolls on any device.
+                    Box(Modifier.height(320.dp)) {
+                        CardScreen(state.value, NoCardActions, onOpenSettings = {}, snackbarHostState = SnackbarHostState())
+                    }
+                }
+            }
+        }
+        val before = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+
+        state.value = state.value.copy(isReading = true)
+
+        assertEquals(before, rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot())
+        rule.onNodeWithContentDescription("${string(Res.string.meals_dinner)}: 2").performScrollTo()
+        rule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+    }
+
+    @Test
+    fun thePickersTitleStartsWhereItsRowsDo() {
+        show(CardUiState(isLoaded = true, content = CardContent.Unrecognized(dump, candidates)))
+        rule.onNodeWithText(string(Res.string.unrecognized_pick)).performScrollTo().performClick()
+
+        val title = rule.onNodeWithText(string(Res.string.profile_picker_title)).getUnclippedBoundsInRoot()
+        val row = rule.onNodeWithText(string(Res.string.profile_auto), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(row.left, title.left)
     }
 }

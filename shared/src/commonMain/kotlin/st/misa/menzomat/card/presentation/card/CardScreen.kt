@@ -119,6 +119,8 @@ fun CardScreen(
                         bottomInset = innerPadding.calculateBottomPadding(),
                         onPickProfile = { pickerOpen = true },
                     )
+                    // Over the page, so it neither scrolls away nor moves what is under it.
+                    if (state.isReading && state.content != CardContent.Empty) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
         }
@@ -172,9 +174,6 @@ private fun Body(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (state.isReading && state.content != CardContent.Empty) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
-        }
         Column(
             modifier = Modifier.contentMaxWidth().fillMaxWidth()
                 .padding(start = margin, top = spacing.medium, end = margin, bottom = spacing.medium + bottomInset),

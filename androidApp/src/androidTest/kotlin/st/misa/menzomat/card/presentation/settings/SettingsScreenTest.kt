@@ -1,6 +1,9 @@
 package st.misa.menzomat.card.presentation.settings
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -9,11 +12,14 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -31,6 +37,7 @@ import st.misa.menzomat.shared.resources.legal_terms
 import st.misa.menzomat.shared.resources.settings_legal_section
 import st.misa.menzomat.shared.resources.settings_open_on_tap
 import st.misa.menzomat.shared.resources.settings_quick_access_section
+import st.misa.menzomat.shared.resources.settings_theme_section
 import st.misa.menzomat.shared.resources.settings_title
 import st.misa.menzomat.shared.resources.settings_widget_add
 import st.misa.menzomat.shared.resources.settings_widget_failed
@@ -179,5 +186,22 @@ class SettingsScreenTest {
         val title = string(Res.string.settings_title)
         rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)).assertExists()
         rule.onNodeWithText(title).assert(isHeading())
+    }
+
+    /** The body is centered there: the margins beside it scroll it too, and the title is on the line of its text. */
+    @Test
+    fun aWideWindowScrollsAtItsSidesAndLinesTheTitleUpWithTheText() {
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme {
+                    Box(Modifier.requiredWidth(1200.dp)) { SettingsScreen(SettingsUiState(), NoSettingsActions, onBack = {}) }
+                }
+            }
+        }
+
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).assertWidthIsEqualTo(1200.dp)
+        val title = rule.onNodeWithText(string(Res.string.settings_title)).getUnclippedBoundsInRoot()
+        val text = rule.onNodeWithText(string(Res.string.settings_theme_section)).getUnclippedBoundsInRoot()
+        assertEquals(text.left.value, title.left.value, absoluteTolerance = 0.5f)
     }
 }
