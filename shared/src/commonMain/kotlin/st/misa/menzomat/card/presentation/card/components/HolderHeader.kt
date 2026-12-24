@@ -47,7 +47,7 @@ import st.misa.menzomat.shared.resources.faculty_ns_vts
 import st.misa.menzomat.shared.resources.faculty_number
 import st.misa.menzomat.shared.resources.holder_unknown
 import st.misa.menzomat.shared.resources.study_year
-import st.misa.menzomat.shared.resources.study_year_master
+import st.misa.menzomat.shared.resources.study_year_postgraduate
 import st.misa.menzomat.ui.theme.spacing
 
 /** The name of a faculty the app knows, in the user's language. Any other faculty shows as "Faculty N". */
@@ -92,7 +92,7 @@ internal fun HolderHeader(card: StudentCard) {
     val faculty = institution?.faculty?.let { facultyName(it) }
     val studies = listOfNotNull(
         institution?.studyYear?.let {
-            val words = if (institution.studyLevel == StudyLevel.Master) Res.string.study_year_master else Res.string.study_year
+            val words = if (institution.studyLevel == StudyLevel.Postgraduate) Res.string.study_year_postgraduate else Res.string.study_year
             stringResource(words, it)
         },
         institution?.studentId,

@@ -26,7 +26,7 @@ APPLICATION_IDS = (0x00000D, 0x0D0000)
 # File ids.
 HOLDER, CARD_NUMBER, BALANCE, COUNTER, LAST_TRANSACTION, DATES, STUDY, CASH, MEDICAL_CHECK = 0, 1, 2, 3, 4, 6, 7, 8, 9
 EXPECTED_SIZES = {0x00: 256, 0x01: 15, 0x02: 11, 0x04: 6, 0x05: 6, 0x06: 24, 0x07: 22, 0x08: 6, 0x09: 128, 0x0A: 7}
-FIRST_MASTER_YEAR = 10
+FIRST_POSTGRADUATE_YEAR = 10
 BASE_SCORE, PER_FILE_SCORE = 45, 5
 EXPIRES_SOON_DAYS = 30
 CARD_YEARS = 2  # a card is replaced this many years after its issue year
@@ -293,12 +293,12 @@ def decode(files, center, read_on):
 
     # File 0x07 holds the year from before the yearly renewal; the validated-until date only exists once renewed.
     stored_year = student[1] + (1 if validated_until else 0) if student else None
-    is_master = stored_year is not None and stored_year >= FIRST_MASTER_YEAR
+    is_postgraduate = stored_year is not None and stored_year >= FIRST_POSTGRADUATE_YEAR
 
     return {
         "holder": name, "card_number": (card[1] or None) if card else None,
         "faculty_id": student[0] if student else None,
-        "study_year": stored_year - FIRST_MASTER_YEAR + 1 if is_master else stored_year, "is_master": is_master,
+        "study_year": stored_year - FIRST_POSTGRADUATE_YEAR + 1 if is_postgraduate else stored_year, "is_postgraduate": is_postgraduate,
         "student_id": (student[2] or None) if student else None,
         "validity": validity, "balances": bal, "cash": cash, "last_transaction": last,
         "extras": extras, "warnings": warnings,
@@ -371,7 +371,7 @@ def format_card(card, center, today):
         out.append("Unknown cardholder")
     if card["faculty_id"] is not None:
         out.append(center.faculties.get(card["faculty_id"], f"Faculty {card['faculty_id']}"))
-    studies = [f"{'Master' + chr(39) + 's year' if card['is_master'] else 'Year'} {card['study_year']}"
+    studies = [f"{'Master' + chr(39) + 's/doctoral year' if card['is_postgraduate'] else 'Year'} {card['study_year']}"
                if card["study_year"] is not None else None, card["student_id"]]
     if line := " · ".join(s for s in studies if s):
         out.append(line)
