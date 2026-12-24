@@ -50,7 +50,7 @@ Examples, with today a Thursday:
 A card of its own under the calendar or year card, with two halves:
 
 ```
- (flame) Streak          (medal) Best streak
+ (flame) Current streak  (medal) Best streak
          12 days                 23 days
 ```
 
@@ -60,7 +60,7 @@ A card of its own under the calendar or year card, with two halves:
 - The flame is a drawing of our own in two colors, chosen over Material's `LocalFireDepartment` and `Whatshot`: a Tomato flame with a Khaki one inside, on a light Tomato badge. At 0 the flame is gray, on a badge in the theme's surface tone (a pale teal in the light theme). It is the only two-color icon in the app, on purpose. The colors come from `Color.kt`, also in dark mode.
 - The best streak has a medal, since Menza XP already uses the trophy. **(my call)**
 - A history without any dated meal has no streak card. **(my call)**
-- Labels only, with no motivating text. The Serbian texts are "Niz", "Najduži niz", "dan" and "dana". **(my call)**
+- Labels only, with no motivating text. The Serbian texts are "Trenutni niz", "Najduži niz", "dan" and "dana". **(my call)**
 - A screen reader reads each half as one phrase. The halves go under each other when large text does not fit side by side.
 
 The flame, on a 24 by 24 grid:
