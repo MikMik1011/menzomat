@@ -4,10 +4,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.WindowInsets
+import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -19,7 +23,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -49,6 +57,7 @@ import st.misa.menzomat.ui.platform.PinnableWidget
 import st.misa.menzomat.ui.platform.PlatformServices
 import st.misa.menzomat.ui.theme.MenzomatTheme
 import kotlin.test.assertEquals
+import st.misa.menzomat.shared.resources.settings_profile_section
 
 class SettingsScreenTest {
     @get:Rule
@@ -204,4 +213,36 @@ class SettingsScreenTest {
         val text = rule.onNodeWithText(string(Res.string.settings_theme_section)).getUnclippedBoundsInRoot()
         assertEquals(text.left.value, title.left.value, absoluteTolerance = 0.5f)
     }
+
+    /** The title and the text under it, on a page [width] wide with a camera cutout at a side. */
+    private fun titleAndText(width: Dp, cutoutLeft: Dp = 0.dp, cutoutRight: Dp = 0.dp): Pair<Dp, Dp> {
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(width, 411.dp))) {
+                // Inside, since a window that does not fit the screen is shown at another density.
+                val cutout = with(LocalDensity.current) { Insets.of(cutoutLeft.roundToPx(), 0, cutoutRight.roundToPx(), 0) }
+                val insets = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.displayCutout(), cutout).build()
+                DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(insets)) {
+                    CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                        MenzomatTheme { SettingsScreen(SettingsUiState(), NoSettingsActions, onBack = {}) }
+                    }
+                }
+            }
+        }
+        val title = rule.onNodeWithText(string(Res.string.settings_title)).getUnclippedBoundsInRoot()
+        val text = rule.onNodeWithText(string(Res.string.settings_profile_section)).getUnclippedBoundsInRoot()
+        return title.left to text.left
+    }
+
+    private fun assertInLine(titleAndText: Pair<Dp, Dp>) =
+        assertEquals(titleAndText.second.value, titleAndText.first.value, absoluteTolerance = 0.5f)
+
+    @Test
+    fun onItsSideTheTitleIsInLineWithTheTextWithTheCutoutAtTheEnd() = assertInLine(titleAndText(914.dp, cutoutRight = 50.dp))
+
+    @Test
+    fun onItsSideTheTitleIsInLineWithTheTextWithTheCutoutAtTheStart() = assertInLine(titleAndText(914.dp, cutoutLeft = 50.dp))
+
+    /** The text starts under the arrow there, so the title keeps Material's distance from it. */
+    @Test
+    fun uprightTheTitleIsAfterTheArrow() = assertEquals(56f, titleAndText(411.dp).first.value, absoluteTolerance = 0.5f)
 }
