@@ -195,4 +195,8 @@
     <string name="history_months">J F M A M J J A S O N D</string>
     <string name="history_delete">Delete history</string>
     <string name="history_delete_title">Delete the history of %1$s?</string>
+    <string name="history_streak">Streak</string>
+    <string name="history_streak_best">Best streak</string>
+    <string name="history_days_one">%1$d day</string>
+    <string name="history_days_other">%1$d days</string>
 </resources>

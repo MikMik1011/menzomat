@@ -37,6 +37,7 @@ import st.misa.menzomat.fake.FakeSavedCardRepository
 import st.misa.menzomat.fake.FakeSettingsRepository
 import st.misa.menzomat.fake.StubProfile
 import st.misa.menzomat.history.domain.meals.CARD_TIME_ZONE
+import st.misa.menzomat.history.domain.meals.MealStreak
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.history.domain.model.SavedScan
@@ -657,6 +658,58 @@ class HistoryViewModelTest {
         elsewhere.runCurrent()
 
         assertEquals(ana.id, state(viewModel).selected?.id)
+    }
+
+    // The streak
+
+    @Test
+    fun `the streak is the same for every period`() = runTest {
+        histories(ana, firstDay = LocalDate(2026, 11, 30))
+        history.histories.update { (own) -> listOf(own.copy(scans = own.scans + scan(today, today, id = 2, counter = 103))) }
+        val viewModel = viewModel()
+        assertEquals(MealStreak(1, 1), state(viewModel).streak)
+
+        viewModel.onEarlier()
+        assertEquals(MealStreak(1, 1), state(viewModel).streak)
+
+        viewModel.onSelectMode(PeriodMode.Year)
+        assertEquals(MealStreak(1, 1), state(viewModel).streak)
+    }
+
+    @Test
+    fun `each student has their own streak`() = runTest {
+        val monday = LocalDate(2026, 12, 21)
+        history.histories.value = listOf(
+            History(ana, listOf(scan(today, today))),
+            History(petar, listOf(scan(monday, monday), scan(today, today, id = 2, counter = 103))),
+        )
+        val viewModel = viewModel()
+        assertEquals(MealStreak(1, 1), state(viewModel).streak)
+
+        viewModel.onSelectStudent(petar.id)
+        assertEquals(MealStreak(2, 2), state(viewModel).streak)
+    }
+
+    @Test
+    fun `the streak holds through the next day and ends after it`() = runTest {
+        histories(ana)
+        val viewModel = viewModel()
+
+        viewModel.onToday(LocalDate(2026, 12, 23))
+        assertEquals(MealStreak(1, 1), state(viewModel).streak)
+
+        viewModel.onToday(LocalDate(2026, 12, 24))
+        assertEquals(MealStreak(0, 1), state(viewModel).streak)
+    }
+
+    @Test
+    fun `a history that starts anew has no streak`() = runTest {
+        history.histories.value = listOf(History(ana, listOf(scan(today, today, startsEmpty = true))))
+
+        val state = state(viewModel())
+
+        assertNotNull(state.period)
+        assertNull(state.streak)
     }
 
     private fun TestScope.viewModel(

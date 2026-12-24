@@ -70,6 +70,7 @@ import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.MealRecord
+import st.misa.menzomat.history.domain.meals.MealStreak
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.PeriodSummary
 import st.misa.menzomat.history.domain.meals.YearSummary
@@ -81,6 +82,8 @@ import st.misa.menzomat.shared.resources.delete_data_confirm
 import st.misa.menzomat.shared.resources.faculty_ns_pmf
 import st.misa.menzomat.shared.resources.faculty_number
 import st.misa.menzomat.shared.resources.history_about
+import st.misa.menzomat.shared.resources.history_days_one
+import st.misa.menzomat.shared.resources.history_days_other
 import st.misa.menzomat.shared.resources.history_delete
 import st.misa.menzomat.shared.resources.history_delete_title
 import st.misa.menzomat.shared.resources.history_description
@@ -93,6 +96,8 @@ import st.misa.menzomat.shared.resources.history_off
 import st.misa.menzomat.shared.resources.history_privacy
 import st.misa.menzomat.shared.resources.history_save_name
 import st.misa.menzomat.shared.resources.history_scan_every_meal
+import st.misa.menzomat.shared.resources.history_streak
+import st.misa.menzomat.shared.resources.history_streak_best
 import st.misa.menzomat.shared.resources.history_title
 import st.misa.menzomat.shared.resources.history_turn_on
 import st.misa.menzomat.shared.resources.history_undated
@@ -109,6 +114,7 @@ import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.ui.theme.MenzomatTheme
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class HistoryScreenTest {
     @get:Rule
@@ -148,6 +154,7 @@ class HistoryScreenTest {
         canGoEarlier: Boolean = true,
         canGoLater: Boolean = true,
         hasMealsEver: Boolean = true,
+        streak: MealStreak? = null,
     ) = HistoryUiState(
         isLoaded = true,
         isOn = isOn,
@@ -157,6 +164,7 @@ class HistoryScreenTest {
         mode = if (summary is YearSummary) PeriodMode.Year else PeriodMode.Month,
         monthPeriod = ShownPeriod(summary as? MonthSummary ?: month(), canGoEarlier, canGoLater, hasMealsEver),
         yearPeriod = ShownPeriod(summary as? YearSummary ?: year, canGoEarlier, canGoLater, hasMealsEver),
+        streak = streak,
     )
 
     private class RecordingActions : HistoryActions {
@@ -294,6 +302,31 @@ class HistoryScreenTest {
         show(state(summary = month(meals = emptyMap())))
 
         rule.onNodeWithText(string(Res.string.history_no_meals)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theStreakIsUnderTheMonth() {
+        show(state(streak = MealStreak(1, 23)))
+        rule.onNodeWithText(string(Res.string.history_days_one, 1)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.history_days_other, 23)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theStreakIsUnderTheYear() {
+        show(state(summary = year, streak = MealStreak(0, 23)))
+        rule.onNodeWithText(string(Res.string.history_days_other, 0)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theStreakStaysInAMonthWithoutMeals() {
+        show(state(summary = month(meals = emptyMap()), streak = MealStreak(0, 23)))
+        rule.onNodeWithText(string(Res.string.history_streak_best)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun thereIsNoStreakCardWithoutAStreak() {
+        show(state(streak = null))
+        rule.onNodeWithText(string(Res.string.history_streak)).assertDoesNotExist()
     }
 
     @Test
@@ -457,6 +490,27 @@ class HistoryScreenTest {
             }
         }
 
+        rule.assertNoWordIsBroken()
+    }
+
+    @Test
+    fun theStreakHalvesGoUnderEachOtherWhenLargeTextDoesNotFit() {
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                    MenzomatTheme {
+                        Box(Modifier.requiredWidth(360.dp)) {
+                            HistoryScreen(state(streak = MealStreak(12, 23)), actions, today, isReading = false, onOpenSettings = {})
+                        }
+                    }
+                }
+            }
+        }
+
+        val current = rule.onNodeWithText(string(Res.string.history_streak)).getUnclippedBoundsInRoot()
+        val best = rule.onNodeWithText(string(Res.string.history_streak_best)).getUnclippedBoundsInRoot()
+        assertTrue(best.top >= current.bottom, "$best is not under $current")
+        assertEquals(current.left, best.left)
         rule.assertNoWordIsBroken()
     }
 

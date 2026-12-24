@@ -34,6 +34,7 @@ import st.misa.menzomat.card.presentation.card.displayName
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.history.domain.meals.MealHistory
 import st.misa.menzomat.history.domain.meals.mealHistory
+import st.misa.menzomat.history.domain.meals.streakOn
 import st.misa.menzomat.history.domain.meals.summaryOf
 import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.repository.CardStatus
@@ -216,6 +217,7 @@ class HistoryViewModel(
             mode = mode,
             monthPeriod = history?.periodOf(month, PeriodMode.Month, first, current),
             yearPeriod = history?.periodOf(month, PeriodMode.Year, first, current),
+            streak = history?.streakOn(today),
         )
         return Shown(state, month)
     }

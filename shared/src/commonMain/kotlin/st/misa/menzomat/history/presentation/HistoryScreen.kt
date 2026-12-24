@@ -51,11 +51,13 @@ import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.presentation.card.components.NfcDisabledCard
 import st.misa.menzomat.card.presentation.card.components.NfcUnavailableCard
 import st.misa.menzomat.card.presentation.card.components.facultyName
+import st.misa.menzomat.history.domain.meals.MealStreak
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.history.presentation.components.ModeSwitch
 import st.misa.menzomat.history.presentation.components.PeriodBar
 import st.misa.menzomat.history.presentation.components.PeriodCard
+import st.misa.menzomat.history.presentation.components.StreakCard
 import st.misa.menzomat.history.presentation.components.overlapping
 import st.misa.menzomat.history.presentation.components.rememberUnlessLeft
 import st.misa.menzomat.shared.resources.Res
@@ -297,6 +299,7 @@ private fun Body(
         state.periodIn(PeriodMode.entries[page])?.let { period ->
             Period(
                 period,
+                state.streak,
                 actions,
                 today,
                 onOpenMonth = {
@@ -313,6 +316,7 @@ private fun Body(
 @Composable
 private fun Period(
     period: ShownPeriod,
+    streak: MealStreak?,
     actions: HistoryActions,
     today: LocalDate,
     onOpenMonth: (YearMonth) -> Unit,
@@ -331,6 +335,7 @@ private fun Period(
             onLater = actions::onLater,
         )
         PeriodCard(summary, period.hasMealsEver, today, onOpenMonth = onOpenMonth)
+        streak?.let { StreakCard(it) }
     }
 }
 
