@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -52,10 +51,14 @@ import st.misa.menzomat.ui.theme.spacing
 import st.misa.menzomat.ui.theme.yearShadeIndex
 import st.misa.menzomat.ui.theme.yearShades
 
-private val LABEL_WIDTH = 62.dp
-private val MEAL_ROW = 36.dp
+/** Half a year next to each other: with all twelve, a month is half as wide as a finger needs. */
+private const val MONTHS_IN_A_ROW = 6
+
+private val LABEL_WIDTH = 56.dp
+private val INITIAL_ROW = 16.dp
+private val MEAL_ROW = 28.dp
 private val TOTAL_ROW = 26.dp
-/** Less than any of the theme's gaps, since twelve months share the width. */
+/** Less than any of the theme's gaps, which leaves the months as wide as they can be. */
 private val COLUMN_GAP = 2.dp
 private val LINE = 1.dp
 
@@ -69,50 +72,60 @@ private val TOTAL_INSET = 1.5.dp
 private val SMALLEST_NUMBER = 4.sp
 
 /**
- * A year as a row for each meal and one for all of them, a column for each month. A cell is darker the closer it is
- * to the busiest month of any meal. A month with meals is one button, which calls [onOpenMonth].
- *
+ * A year as two halves under each other, without one that has no meals. Each has a row for each meal and one for all of
+ * them, and a column for each month. A cell is darker the closer it is to the busiest month of any meal. A month with
+ * meals is one button, which calls [onOpenMonth].
+ */
+@Composable
+internal fun YearTable(summary: YearSummary, onOpenMonth: (YearMonth) -> Unit, modifier: Modifier = Modifier) {
+    val highest = summary.months.maxOf { month -> Meal.entries.maxOf { month[it] } }
+    val months = summary.months.mapIndexed { index, meals -> YearMonth(summary.year, Month.entries[index]) to meals }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+        months.chunked(MONTHS_IN_A_ROW).forEach { half ->
+            if (half.any { (_, meals) -> meals.total > 0 }) MonthsInARow(half, highest, onOpenMonth)
+        }
+    }
+}
+
+/**
  * Built by columns, so that each month is one thing to tap. The rows have fixed heights to line up with the labels;
  * they grow with the font size.
  */
 @Composable
-internal fun YearTable(summary: YearSummary, onOpenMonth: (YearMonth) -> Unit, modifier: Modifier = Modifier) {
+private fun MonthsInARow(months: List<Pair<YearMonth, MealBalance>>, highest: Int, onOpenMonth: (YearMonth) -> Unit) {
     val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val initialRow = INITIAL_ROW * scale
     val mealRow = MEAL_ROW * scale
     val totalRow = TOTAL_ROW * scale
-    val highest = summary.months.maxOf { month -> Meal.entries.maxOf { month[it] } }
     val initials = stringResource(Res.string.history_months).split(" ")
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val rowGap = MaterialTheme.spacing.small
     Row(
         // One line above the totals, across the gaps between the columns, where each column leaves room for it.
-        modifier.fillMaxWidth().drawBehind {
-            val y = ((mealRow + rowGap) * Meal.entries.size + LINE / 2).toPx()
+        Modifier.fillMaxWidth().drawBehind {
+            val y = (initialRow + rowGap + (mealRow + rowGap) * Meal.entries.size + LINE / 2).toPx()
             drawLine(lineColor, Offset(0f, y), Offset(size.width, y), LINE.toPx())
         },
         horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
     ) {
-        Labels(summary.total, mealRow, totalRow, Modifier.width(LABEL_WIDTH))
-        summary.months.forEachIndexed { index, meals ->
-            val month = YearMonth(summary.year, Month.entries[index])
-            MonthColumn(month, meals, highest, initials[index], mealRow, totalRow, onOpenMonth, Modifier.weight(1f))
+        Labels(initialRow, mealRow, totalRow, Modifier.width(LABEL_WIDTH))
+        months.forEach { (month, meals) ->
+            MonthColumn(month, meals, highest, initials[month.month.ordinal], initialRow, mealRow, totalRow, onOpenMonth, Modifier.weight(1f))
         }
     }
 }
 
+/** Not read out: every month says its meals itself. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Labels(total: MealBalance, mealRow: Dp, totalRow: Dp, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+private fun Labels(initialRow: Dp, mealRow: Dp, totalRow: Dp, modifier: Modifier) {
+    Column(modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+        Spacer(Modifier.height(initialRow))
         Meal.entries.forEach { meal ->
-            Column(
-                Modifier.height(mealRow).semantics(mergeDescendants = true) {},
-                verticalArrangement = Arrangement.Center,
-            ) {
+            Box(Modifier.height(mealRow), contentAlignment = Alignment.CenterStart) {
                 ProvideTextStyle(MaterialTheme.typography.labelMedium) {
                     ButtonLabel(mealName(meal), smallestShare = SMALLEST_LABEL_SHARE)
                 }
-                Text(total[meal].toString(), style = MaterialTheme.typography.titleSmall, maxLines = 1)
             }
         }
         Spacer(Modifier.height(LINE))
@@ -131,6 +144,7 @@ private fun MonthColumn(
     meals: MealBalance,
     highest: Int,
     initial: String,
+    initialRow: Dp,
     mealRow: Dp,
     totalRow: Dp,
     onOpenMonth: (YearMonth) -> Unit,
@@ -162,6 +176,10 @@ private fun MonthColumn(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Above the meals, as the days of the week are above the days, or it would seem to belong to the half under it.
+        Box(Modifier.height(initialRow), contentAlignment = Alignment.Center) {
+            Text(initial, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Meal.entries.forEach { meal ->
             val count = meals[meal]
             val cell = Modifier.fillMaxWidth().height(mealRow)
@@ -185,7 +203,6 @@ private fun MonthColumn(
                 )
             }
         }
-        Text(initial, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

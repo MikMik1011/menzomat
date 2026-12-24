@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -53,6 +54,7 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -530,14 +532,85 @@ class HistoryScreenTest {
     }
 
     /** The screen alone at a fixed size, whatever bars the device has. */
-    private fun showAtFixedSize(state: () -> HistoryUiState) = rule.setContent {
+    private fun showAtFixedSize(width: Dp = 360.dp, state: () -> HistoryUiState) = rule.setContent {
         CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
             MenzomatTheme {
-                Box(Modifier.requiredSize(360.dp, 600.dp).consumeWindowInsets(WindowInsets.safeDrawing)) {
+                Box(Modifier.requiredSize(width, 600.dp).consumeWindowInsets(WindowInsets.safeDrawing)) {
                     HistoryScreen(state(), actions, today, isReading = false, onOpenSettings = {}, Modifier.testTag("screen"))
                 }
             }
         }
+    }
+
+    private val fullYear = YearSummary(2026, List(12) { MealBalance(it, 10, 20) }, MealBalance(66, 120, 240))
+
+    private fun monthOfTheYear(number: Int): SemanticsNodeInteraction {
+        val lunchAndDinner = meals(lunch = 10, dinner = 20)
+        val breakfast = string(Res.string.meal_times, string(Res.string.meals_breakfast), number - 1)
+        val name = YearMonth(2026, number).toString()
+        return rule.onNodeWithContentDescription(
+            string(Res.string.history_description, name, if (number == 1) lunchAndDinner else "$breakfast · $lunchAndDinner"),
+        )
+    }
+
+    @Test
+    fun theMonthsOfAYearAreWideEnoughToTap() {
+        val width = mutableStateOf(360.dp)
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme {
+                    Box(Modifier.requiredSize(width.value, 600.dp).consumeWindowInsets(WindowInsets.safeDrawing)) {
+                        HistoryScreen(state(summary = fullYear), actions, today, isReading = false, onOpenSettings = {})
+                    }
+                }
+            }
+        }
+
+        // What Material asks for does not fit a narrow phone six times next to the labels.
+        mapOf(360.dp to 36.dp, 412.dp to 44.dp, 800.dp to 44.dp).forEach { (page, atLeast) ->
+            width.value = page
+            rule.waitForIdle()
+            (1..12).forEach { number ->
+                val month = monthOfTheYear(number).getUnclippedBoundsInRoot()
+                assertTrue(month.right - month.left >= atLeast, "month $number is ${month.right - month.left} wide on $page")
+                assertTrue(month.bottom - month.top >= 48.dp, "month $number is ${month.bottom - month.top} tall on $page")
+            }
+        }
+    }
+
+    @Test
+    fun theSecondHalfOfAYearIsUnderTheFirst() {
+        showAtFixedSize { state(summary = fullYear) }
+
+        val january = monthOfTheYear(1).getUnclippedBoundsInRoot()
+        val june = monthOfTheYear(6).getUnclippedBoundsInRoot()
+        val july = monthOfTheYear(7).getUnclippedBoundsInRoot()
+        assertEquals(january.top, june.top)
+        assertEquals(january.left, july.left)
+        assertTrue(july.top >= january.bottom, "$july is not under $january")
+    }
+
+    @Test
+    fun aHalfOfAYearWithoutMealsIsLeftOut() {
+        val shown = mutableStateOf(state(summary = fullYear))
+        showAtFixedSize { shown.value }
+        val june = monthOfTheYear(6).getUnclippedBoundsInRoot()
+
+        // Only its December has meals.
+        shown.value = state(summary = year)
+        rule.waitForIdle()
+
+        val description = string(Res.string.history_description, "2026-12", meals(lunch = 1, dinner = 2))
+        assertEquals(june, rule.onNodeWithContentDescription(description).getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun theYearSaysHowManyOfEachMeal() {
+        showAtFixedSize { state(summary = fullYear) }
+
+        rule.onNodeWithText("${string(Res.string.meals_breakfast)} 66").assertExists()
+        rule.onNodeWithText("${string(Res.string.meals_lunch)} 120").assertExists()
+        rule.onNodeWithText("${string(Res.string.meals_dinner)} 240").assertExists()
     }
 
     @Test
