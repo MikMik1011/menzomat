@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -34,7 +35,10 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -886,5 +890,35 @@ class HistoryScreenTest {
 
         rule.onNodeWithContentDescription(string(Res.string.history_earlier)).assertIsNotEnabled()
         rule.onNodeWithContentDescription(string(Res.string.history_later)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun theTitleIsAHeading() {
+        show(HistoryUiState(isLoaded = true))
+
+        rule.onNode(isHeading() and hasText(string(Res.string.nav_history))).assertIsDisplayed()
+    }
+
+    /** The bar of a new read lies over the page: it moves nothing, and is seen wherever the page is scrolled to. */
+    @Test
+    fun aNewReadShowsItsProgressOverThePage() {
+        val isReading = mutableStateOf(false)
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme {
+                    // Too low for the page, so that it scrolls on any device.
+                    Box(Modifier.height(320.dp)) {
+                        HistoryScreen(state(), actions, today, isReading.value, onOpenSettings = {})
+                    }
+                }
+            }
+        }
+        val before = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+
+        isReading.value = true
+
+        assertEquals(before, rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot())
+        rule.onNode(scrollsDown).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100f) }
+        rule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
     }
 }
