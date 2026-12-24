@@ -1,5 +1,6 @@
 package st.misa.menzomat.ui.theme
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
@@ -69,4 +70,21 @@ fun centeredContentInset(screenWidth: Dp): Dp {
 @Composable
 fun Modifier.titleStartingAt(textStart: Dp): Modifier = padding(start = (textStart - TITLE_INSET).coerceAtLeast(0.dp))
 
+/**
+ * The same for a title after a navigation icon, which the bar insets by 56dp. Where the text starts just before that, as on a
+ * phone on its side, the title moves back to it; where the text starts under the icon, the title stays.
+ */
+@Composable
+fun Modifier.titleAfterIconStartingAt(textStart: Dp): Modifier {
+    val distance = textStart - TITLE_AFTER_ICON_INSET
+    return when {
+        textStart < CLOSEST_TO_ICON -> this
+        distance < 0.dp -> offset(x = distance)
+        else -> padding(start = distance)
+    }
+}
+
 private val TITLE_INSET = 16.dp
+private val TITLE_AFTER_ICON_INSET = 56.dp
+/** 8dp after the icon as it is drawn. */
+private val CLOSEST_TO_ICON = 48.dp

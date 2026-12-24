@@ -18,7 +18,7 @@ import androidx.glance.color.ColorProvider as DayNightColorProvider
 internal class WidgetColors(
     val background: ColorProvider,
     val content: ColorProvider,
-    /** Meals of a month that is over. */
+    /** The counts of a month that is over; what is written small stays in [content]. */
     val muted: ColorProvider,
     /** The cash pill: brand Khaki in every theme, as in the app. */
     val highlight: ColorProvider,
