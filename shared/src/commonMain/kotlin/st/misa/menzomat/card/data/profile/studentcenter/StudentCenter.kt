@@ -83,6 +83,7 @@ internal object StudentCenters {
             17 to "bg-fon", // Faculty of Organizational Sciences
             19 to "bg-farm", // Faculty of Pharmacy
             23 to "bg-sum", // Faculty of Forestry
+            29 to "bg-fiz", // Faculty of Physics
             32 to "bg-matf", // Faculty of Mathematics
             42 to "bg-viser", // VIŠER, a department of the Academy of Technical and Art Applied Studies (not part of the university)
             58 to "bg-bio", // Faculty of Biology
