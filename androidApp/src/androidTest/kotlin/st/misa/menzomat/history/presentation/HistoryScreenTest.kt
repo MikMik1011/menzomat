@@ -68,6 +68,7 @@ import st.misa.menzomat.MainNavigation
 import st.misa.menzomat.MainTab
 import st.misa.menzomat.assertNoWordIsBroken
 import st.misa.menzomat.card.domain.model.Faculty
+import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.history.domain.meals.CalendarDay
@@ -93,6 +94,7 @@ import st.misa.menzomat.shared.resources.history_earlier
 import st.misa.menzomat.shared.resources.history_later
 import st.misa.menzomat.shared.resources.history_month
 import st.misa.menzomat.shared.resources.history_no_meals
+import st.misa.menzomat.shared.resources.history_not_eaten
 import st.misa.menzomat.shared.resources.history_not_known
 import st.misa.menzomat.shared.resources.history_off
 import st.misa.menzomat.shared.resources.history_privacy
@@ -105,6 +107,7 @@ import st.misa.menzomat.shared.resources.history_turn_on
 import st.misa.menzomat.shared.resources.history_undated
 import st.misa.menzomat.shared.resources.history_year
 import st.misa.menzomat.shared.resources.meal_times
+import st.misa.menzomat.shared.resources.meals_breakfast
 import st.misa.menzomat.shared.resources.meals_dinner
 import st.misa.menzomat.shared.resources.meals_lunch
 import st.misa.menzomat.shared.resources.nav_history
@@ -442,6 +445,18 @@ class HistoryScreenTest {
         show(state())
 
         val description = string(Res.string.history_description, "2026-12-17", meals(lunch = 1, dinner = 2))
+        rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aDayIsReadOutWithTheMealsThatWereNotEaten() {
+        val december17 = month().let { month ->
+            month.copy(days = month.days.map { if (it.date.day == 17) it.copy(notEaten = setOf(Meal.Breakfast)) else it })
+        }
+        show(state(summary = december17))
+
+        val notEaten = string(Res.string.history_not_eaten, string(Res.string.meals_breakfast))
+        val description = string(Res.string.history_description, "2026-12-17", "${meals(lunch = 1, dinner = 2)} · $notEaten")
         rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
     }
 

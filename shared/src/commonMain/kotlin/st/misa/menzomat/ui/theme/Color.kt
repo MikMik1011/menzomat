@@ -299,9 +299,9 @@ private object MealInk {
 /** Picked by the scheme's luminance, so wallpaper colors get the right set too. */
 internal fun mealColors(scheme: ColorScheme): MealColors =
     if (scheme.surface.luminance() < 0.5f) {
-        MealColors(MealInk.BreakfastDark, MealInk.LunchDark, MealInk.DinnerDark, notEaten = scheme.outlineVariant)
+        MealColors(MealInk.BreakfastDark, MealInk.LunchDark, MealInk.DinnerDark, notEaten = scheme.outline)
     } else {
-        MealColors(MealInk.BreakfastLight, MealInk.LunchLight, MealInk.DinnerLight, notEaten = scheme.outlineVariant)
+        MealColors(MealInk.BreakfastLight, MealInk.LunchLight, MealInk.DinnerLight, notEaten = scheme.outline)
     }
 
 /** The streak's flame, two colors on a round badge: the one two-color icon of the app. */
