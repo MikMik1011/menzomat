@@ -42,6 +42,62 @@ class MealCountTest {
     }
 
     @Test
+    fun `two dinners paid at once`() {
+        assertMeals(
+            result(shown = m(0, 0, 2)),
+            before = numbers(21, m(0, 0, 0)),
+            after = numbers(21, m(0, 0, 2), counter = 103, balance = m(10, 20, 13)),
+        )
+    }
+
+    @Test
+    fun `two top-ups and then two dinners paid at once`() {
+        assertMeals(
+            result(shown = m(0, 0, 2), hadTopUp = true),
+            before = numbers(21, m(0, 1, 0)),
+            after = numbers(21, m(0, 0, 2), counter = 107, left = m(5, 5, 3)),
+        )
+    }
+
+    @Test
+    fun `nothing is counted while the counter stands still`() {
+        assertMeals(
+            result(),
+            before = numbers(21, m(0, 1, 0)),
+            after = numbers(22, m(0, 0, 1), balance = m(10, 20, 14)),
+        )
+    }
+
+    @Test
+    fun `how much the counter rose does not matter`() {
+        for (rise in 1..12) {
+            assertMeals(
+                result(shown = m(0, 1, 0), hidden = m(0, 0, 1)),
+                before = numbers(21, m(0, 1, 0)),
+                after = numbers(22, m(0, 1, 0), counter = 100 + rise, balance = m(10, 19, 14)),
+            )
+        }
+    }
+
+    @Test
+    fun `a last transaction without meals is a top-up`() {
+        assertMeals(
+            result(hidden = m(0, 1, 0), hadTopUp = true),
+            before = numbers(21, m(0, 0, 0)),
+            after = numbers(22, m(0, 0, 0), counter = 105, balance = m(10, 19, 15)),
+        )
+    }
+
+    @Test
+    fun `a lunch hidden by adding cash`() {
+        assertMeals(
+            result(shown = m(0, 0, 1), hidden = m(0, 1, 0), hadTopUp = true),
+            before = numbers(21, m(0, 0, 0)).copy(cashRsd = 100),
+            after = numbers(22, m(0, 0, 1), counter = 108, balance = m(10, 19, 14)).copy(cashRsd = 600),
+        )
+    }
+
+    @Test
     fun `the first meal of a new day starts over`() {
         assertMeals(
             result(shown = m(0, 1, 0)),
@@ -150,9 +206,9 @@ class MealCountTest {
     }
 
     @Test
-    fun `balances against the counter are not used`() {
+    fun `balances the counter would not cover are still used`() {
         assertMeals(
-            result(shown = m(0, 0, 1), isComplete = false),
+            result(shown = m(0, 0, 1), hidden = m(1, 1, 0), hadTopUp = true),
             before = numbers(21, m(0, 1, 0)),
             after = numbers(22, m(0, 0, 1), counter = 108, balance = m(9, 19, 15), left = m(5, 5, 4)),
         )
@@ -161,7 +217,7 @@ class MealCountTest {
     @Test
     fun `the counter moved for another reason`() {
         assertMeals(
-            result(shown = m(0, 1, 0), hadTopUp = true),
+            result(shown = m(0, 1, 0)),
             before = numbers(21, m(0, 1, 0)),
             after = numbers(21, m(0, 2, 0), counter = 105, balance = m(10, 19, 15)),
         )
@@ -177,25 +233,25 @@ class MealCountTest {
     }
 
     @Test
-    fun `counts the counter does not cover`() {
+    fun `two lunches of a new day paid at once`() {
         assertMeals(
-            result(isComplete = false),
+            result(shown = m(0, 2, 0)),
             before = numbers(21, m(0, 1, 0)),
             after = numbers(22, m(0, 2, 0), counter = 103, balance = m(10, 18, 15)),
         )
     }
 
     @Test
-    fun `the counter went down`() {
+    fun `a counter that went down has changed too`() {
         assertMeals(
-            result(isComplete = false),
+            result(shown = m(0, 1, 0), isComplete = false),
             before = numbers(21, m(0, 1, 0)),
             after = numbers(22, m(0, 1, 0), counter = 5),
         )
     }
 
     @Test
-    fun `three top-ups can also be two meals`() {
+    fun `without left to buy more may have been eaten`() {
         assertMeals(
             result(shown = m(0, 1, 0), isComplete = false),
             before = numbers(21, m(0, 1, 0)),
@@ -244,7 +300,7 @@ class MealCountTest {
             balance = m(10, 19, 14),
             left = m(31, 31, 31),
         )
-        assertEquals(result(shown = m(0, 1, 0), hidden = m(0, 0, 1)), meals)
+        assertEquals(result(shown = m(0, 1, 0), hidden = m(0, 0, 1), isComplete = false), meals)
     }
 
     @Test
@@ -268,9 +324,10 @@ class MealCountTest {
             balance = m(10, 22, 14),
             left = m(31, 28, 31),
         )
-        assertEquals(result(shown = m(0, 1, 0), hidden = m(0, 0, 1), hadTopUp = true), meals)
+        assertEquals(result(shown = m(0, 1, 0), hidden = m(0, 0, 1), hadTopUp = true, isComplete = false), meals)
     }
 
+    /** The card looks as if there had been no breakfast, so only the rest is known. */
     @Test
     fun `a breakfast bought and eaten before the new month`() {
         val meals = mealsUpTo(
@@ -280,19 +337,7 @@ class MealCountTest {
             balance = m(10, 19, 14),
             left = m(31, 31, 31),
         )
-        assertEquals(result(shown = m(0, 1, 0), isComplete = false), meals)
-    }
-
-    @Test
-    fun `two meals bought and eaten before the new month`() {
-        val meals = mealsUpTo(
-            YearMonth(2027, 1),
-            carriesOver = true,
-            counter = 114,
-            balance = m(10, 19, 14),
-            left = m(31, 31, 31),
-        )
-        assertEquals(result(shown = m(0, 1, 0), isComplete = false), meals)
+        assertEquals(result(shown = m(0, 1, 0), hidden = m(0, 0, 1), isComplete = false), meals)
     }
 
     @Test

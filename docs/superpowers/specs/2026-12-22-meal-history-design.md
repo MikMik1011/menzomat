@@ -146,7 +146,7 @@ A pure function takes two neighbouring scans, `a` then `b`, and returns the meal
 What the card does **(from the user)**:
 
 - **The last transaction** holds one day: its date and the meals eaten that day. The first meal of a new day starts it over, and so does a top-up. So every meal it shows was eaten on its date.
-- **The transaction counter** (XP) rises by 3 for a meal and by 2 for a top-up, and never starts over. It tells whether more happened than the last transaction shows.
+- **The transaction counter** (XP) rises with every use of the card and never starts over. By how much is not a count of meals: two dinners paid at once raised it by 3, like one. So it only tells whether the card was used.
 - **The balance and left to buy** tell what that was. A meal lowers the balance by one. Buying one raises the balance by one and lowers left to buy by one.
 - **A new month** starts left to buy over, at the card's first use in it. In Novi Sad the balance goes on, since meals carry over one month. In Belgrade it starts over too.
 
@@ -167,17 +167,18 @@ A history starts with the meals of the card's last transaction, on their date, a
 
 First, the meals `b`'s last transaction shows that `a` did not: on the same date, what its counts grew by; on a later date, or when a count fell, all of them.
 
-1. **The counter rose by exactly 3 for each of those:** that is all that was eaten.
-2. **It rose by more:** something is hidden, by a new day or by a top-up. For each type, eaten is `(a.balance - b.balance) + (a.leftToBuy - b.leftToBuy)`. Buying one and eating one leaves the balance as it was and lowers left to buy by one, so one was eaten. It is used only when it holds up:
+1. **The counter did not change:** the card was not used, so nothing was eaten.
+2. **It changed:** those meals were eaten. How much it changed is not used. **(decided with the user)** More can be hidden, by a new day or by a top-up. For each type, eaten is `(a.balance - b.balance) + (a.leftToBuy - b.leftToBuy)`. Buying one and eating one leaves the balance as it was and lowers left to buy by one, so one was eaten. It is used only when it holds up:
    - both scans are from the same balance month and left to buy is readable in both, since a new month starts left to buy over;
-   - left to buy did not go up, and no type is lower than what the last transaction already proves;
-   - the counter's rise minus 3 for each meal is zero or more and even. What is left are top-ups, 2 each.
-3. **It rose by more and a new month started, in a city that carries meals over (Novi Sad):** the balance goes on, so for each type eaten is `(a.balance - b.balance) + (days in b's month - b.leftToBuy)`. It is used only when it holds up: **(decided with the user)**
+   - left to buy did not go up, and no type is lower than what the last transaction already proves.
+3. **A new month started, in a city that carries meals over (Novi Sad):** the balance goes on, so for each type eaten is `(a.balance - b.balance) + (days in b's month - b.leftToBuy)`. It is used only when it holds up: **(decided with the user)**
    - `b`'s balance month is the one right after `a`'s, and left to buy is readable in `b` and at most the days of the month;
-   - no type is lower than what the last transaction already proves;
-   - the counter's rise minus 3 for each meal is 0, 2 or 4. Meals bought in the old month after `a` leave no trace, because left to buy started over, and each makes the sum one too low. But then at least 5 is left: 3 for the meal and 2 for its top-up.
-4. **The balances cannot be used:** everything `b`'s last transaction shows, if the counter's rise covers it, otherwise the growth. Hidden meals are not counted then. The counter shows that some may be missing, but not which.
-5. **Otherwise,** also when the counter went down: nothing is counted, and `b` is the new starting point.
+   - no type is lower than what the last transaction already proves.
+
+   Meals bought and eaten in the old month after `a` leave no trace, because left to buy started over. So more may always have been eaten.
+4. **The balances cannot be used:** only the meals the last transaction proves are counted, and more may have been eaten.
+
+There was a top-up in between when left to buy fell, when the cash or the meals for the next month changed, or when `b`'s last transaction shows no meals.
 
 **2. When**
 
@@ -205,13 +206,13 @@ Examples:
 
 **What can go wrong:** a meal eaten out of the usual order, such as a lunch after a dinner, can land on a wrong day when it was not scanned. So can meals eaten after a scan made with the phone's clock ahead by a few days, as said above. The number of meals is still right.
 
-**Over a month's end** meals that were not scanned can be missing. In Belgrade those are all that the last transaction no longer shows. In Novi Sad that happens when meals were also bought after the last scan and before the month ended, after three or more top-ups, and when more than one month passed between the scans.
+**Over a month's end** meals that were not scanned can be missing. In Belgrade those are all that the last transaction no longer shows. In Novi Sad that happens when meals were bought and eaten after the last scan and before the month ended, and when more than one month passed between the scans. The calendar leaves those places blank.
 
 These rules were tried on every order of meals, top-ups and scans: about 870,000 over up to four days with at most one of each meal a day, and about 1.5 million over up to three days with up to two of each. Within a month the number of meals was always right, no meal was on a wrong day, and every range held the real day. The same held for the about 1 million of these that the app's tests repeat with the phone's clock a week ahead at the first scan, and for those they repeat with it 1, 2 and 3 days ahead, except on the days that cannot be told from the card.
 
 The price is more undated meals. In made-up months of scans they were about 2% for people who scan 9 of 10 meals, 10% for 7 of 10, and 15% for one scan a day. Putting them on the likeliest day left 1%, 5% and 7%, but up to 1.5% of all meals were then on a wrong day.
 
-Over a month's end in Novi Sad, about 500,000 more orders gave the right number wherever the balance could be used, and otherwise only what the last transaction shows. If left to buy started at another number than assumed, the counter would nearly always show it and the balance would not be used.
+Over a month's end in Novi Sad, about 500,000 more orders never gave more meals than were eaten. If left to buy started at another number than assumed, the balance would give a wrong number there, and nothing else would show it.
 
 **3. Totals**
 
@@ -320,7 +321,7 @@ Three meal colors and a gray for meals not eaten are added to `Color.kt`. Breakf
 Written first, with made-up cards:
 
 - First scan: its meals on their date, a top-up, a date in an older month, a replacement card, after a deleted history, an unreadable transaction; a later scan adds to it without counting anything twice.
-- Counting: a meal, several in one scan, the first meal of a new day, a top-up then a meal, the same meal again after a top-up, only a top-up, meals hidden by a new day and by a top-up, one bought and eaten, balances that cannot be used (a new month in Belgrade, left to buy missing, against the counter), a new month in Novi Sad (a forgotten meal, meals bought in it, meals bought before it started, two months later), a counter that moved for another reason or went down.
+- Counting: a meal, several in one scan, the first meal of a new day, a top-up then a meal, the same meal again after a top-up, only a top-up, meals hidden by a new day and by a top-up, one bought and eaten, balances that cannot be used (a new month in Belgrade, left to buy missing), two meals paid at once, a counter that did not change, a new month in Novi Sad (a forgotten meal, meals bought in it, meals bought before it started, two months later), a counter that rose by any amount or went down.
 - Dating: a forgotten scan made up for the next day, yesterday's dinner seen today with and without a top-up, a whole day forgotten, as many meals as days, several days with a top-up, yesterday or today after a top-up (nothing eaten since, a meal since, a meal that cannot be from today or from yesterday), a second helping with and without a top-up, meals out of order, a clock that was ahead and one that was behind. And every order of meals, top-ups and scans over up to three days, with and without second helpings, and with the clock ahead at the first scan, by a week and by 1, 2 and 3 days: every day and every range has to match what was really eaten.
 - Totals: undated meals count in their month, in its count in the year and in the year's total; a range over a month's end and over a year's end.
 - Calendar: first weekday, leap February, one lunch and two dinners, two of each, four of one, an empty day, a day inside an undated range, the day of the latest scan after a lunch and after a dinner, a band across weeks and over a month's end.

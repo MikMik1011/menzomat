@@ -16,15 +16,6 @@ import st.misa.menzomat.history.domain.model.ScanNumbers
 
 val CARD_TIME_ZONE: TimeZone = TimeZone.of("Europe/Belgrade")
 
-/** What the transaction counter rises by for a meal. A top-up adds 2. */
-private const val COUNTER_PER_MEAL = 3
-
-/**
- * What is left of the counter's rise when it can only be top-ups: none, one or two. From 5 on it can also be
- * a meal with its top-up.
- */
-private val ONLY_TOP_UPS = setOf(0, 2, 4)
-
 /** What was eaten between two scans. */
 internal data class NewMeals(
     /** Shown by the later scan's last transaction, so eaten on its date. */
@@ -55,45 +46,42 @@ internal data class DatedMeals(
 /**
  * Null when a last transaction or its date is missing: such a scan is left out. [carriesOver] is the city's
  * `CardProfile.carriesMealsOver`: there the balance goes on in a new month, so it still tells what was eaten.
+ *
+ * The transaction counter only says whether the card was used, never how much: two dinners paid at once raise it as
+ * much as one.
  */
 internal fun newMeals(before: ScanNumbers, after: ScanNumbers, carriesOver: Boolean): NewMeals? {
     val dateBefore = before.lastTransactionDate ?: return null
     val mealsBefore = before.lastTransactionMeals ?: return null
     val date = after.lastTransactionDate ?: return null
     val meals = after.lastTransactionMeals ?: return null
+    if (after.counter == before.counter) return onlyShown(MealBalance.NONE, isComplete = true)
 
     val growth = meals - mealsBefore
     val proven = if (date == dateBefore && Meal.entries.all { growth[it] >= 0 }) growth else meals
-    val rise = after.counter - before.counter
-    if (rise == COUNTER_PER_MEAL * proven.total) return countedMeals(proven, isComplete = true)
+    val bought = boughtByBalances(before, after, carriesOver) ?: return onlyShown(proven, isComplete = false)
+    val eaten = before.balance - after.balance + bought
+    if (Meal.entries.any { eaten[it] < proven[it] }) return onlyShown(proven, isComplete = false)
 
-    val eaten = eatenByBalances(before, after, carriesOver)
-    if (eaten != null && Meal.entries.all { eaten[it] >= proven[it] }) {
-        val rest = rise - COUNTER_PER_MEAL * eaten.total
-        // Meals bought and eaten before a new month leave no trace in the balances, only in the counter.
-        val isExplained = if (before.balanceMonth == after.balanceMonth) rest >= 0 && rest % 2 == 0 else rest in ONLY_TOP_UPS
-        if (isExplained) {
-            val shown = mealBalance { minOf(eaten[it], meals[it]) }
-            return NewMeals(shown, hidden = eaten - shown, hadTopUp = rest > 0, isComplete = true)
-        }
-    }
-
-    val rest = rise - COUNTER_PER_MEAL * meals.total
-    return when {
-        rest >= 0 -> countedMeals(meals, isComplete = rest in ONLY_TOP_UPS)
-        rise > COUNTER_PER_MEAL * proven.total -> countedMeals(proven, isComplete = false)
-        else -> countedMeals(MealBalance.NONE, isComplete = false)
-    }
+    val shown = mealBalance { minOf(eaten[it], meals[it]) }
+    return NewMeals(
+        shown = shown,
+        hidden = eaten - shown,
+        // One that bought nothing for this month shows in the cash, in the next month's meals, or in having no meals after it.
+        hadTopUp = !bought.isEmpty || after.cashRsd != before.cashRsd || after.nextMonth != before.nextMonth || meals.isEmpty,
+        // Meals bought and eaten before a new month leave no trace in the balances.
+        isComplete = before.balanceMonth == after.balanceMonth,
+    )
 }
 
-private fun countedMeals(shown: MealBalance, isComplete: Boolean) =
+private fun onlyShown(shown: MealBalance, isComplete: Boolean) =
     NewMeals(shown, hidden = MealBalance.NONE, hadTopUp = false, isComplete = isComplete)
 
 /**
- * A meal lowers the balance, and buying one raises it and lowers left to buy. Null when the two scans cannot
- * be compared that way: left to buy starts over with every month, at one of each meal a day.
+ * Buying a meal raises the balance and lowers left to buy. Null when the two scans cannot be compared that way: left to
+ * buy starts over with every month, at one of each meal a day.
  */
-private fun eatenByBalances(before: ScanNumbers, after: ScanNumbers, carriesOver: Boolean): MealBalance? {
+private fun boughtByBalances(before: ScanNumbers, after: ScanNumbers, carriesOver: Boolean): MealBalance? {
     val monthBefore = before.balanceMonth ?: return null
     val month = after.balanceMonth ?: return null
     val leftBefore = when {
@@ -102,8 +90,7 @@ private fun eatenByBalances(before: ScanNumbers, after: ScanNumbers, carriesOver
         else -> null
     } ?: return null
     val bought = leftBefore - (after.leftToBuy ?: return null)
-    if (Meal.entries.any { bought[it] < 0 }) return null
-    return before.balance - after.balance + bought
+    return bought.takeIf { Meal.entries.all { meal -> it[meal] >= 0 } }
 }
 
 /**

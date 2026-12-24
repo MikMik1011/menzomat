@@ -16,7 +16,7 @@ internal class MealOrder(val before: SavedScan, val after: SavedScan, val eaten:
 
 /**
  * Every way to use a card from a scan on [firstDay] to a scan up to [lastDay]: each meal eaten up to [helpings]
- * times or skipped, up to [topUps] top-ups at any point, each buying [bought] of one meal, and both scans at
+ * times or skipped, up to [topUps] top-ups at any point, each buying [bought] of one meal or adding cash, and both scans at
  * any point of their day. Meals carry over, as in Novi Sad. The phone's clock is [daysAhead] at the first scan.
  */
 internal class MealOrders(
@@ -90,6 +90,7 @@ internal class MealOrders(
             balance = balance + one(meal, bought),
             leftToBuy = card.leftToBuy!! + one(meal, -bought),
             counter = counter + 2,
+            cashRsd = if (bought == 0) (cashRsd ?: 0) + 100 else cashRsd,
             lastTransactionMeals = MealBalance.NONE,
         )
     }
