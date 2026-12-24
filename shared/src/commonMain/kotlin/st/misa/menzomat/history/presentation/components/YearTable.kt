@@ -55,7 +55,7 @@ import st.misa.menzomat.ui.theme.yearShades
 private const val MONTHS_IN_A_ROW = 6
 
 private val LABEL_WIDTH = 56.dp
-private val INITIAL_ROW = 16.dp
+private val NAME_ROW = 16.dp
 private val MEAL_ROW = 28.dp
 private val TOTAL_ROW = 26.dp
 /** Less than any of the theme's gaps, which leaves the months as wide as they can be. */
@@ -68,8 +68,11 @@ private const val SMALLEST_LABEL_SHARE = 0.4f
 /** Kept free on each side of a month's total: without cells around them, two totals would read as one number. */
 private val TOTAL_INSET = 1.5.dp
 
-/** Small enough that a month's numbers fit its column at the largest font sizes. */
-private val SMALLEST_NUMBER = 4.sp
+/** Kept free on each side of a month's name, so that in large text the names do not run into each other. */
+private val NAME_INSET = 3.dp
+
+/** Small enough that a month's name and numbers fit its column at the largest font sizes. */
+private val SMALLEST_TEXT = 4.sp
 
 /**
  * A year as two halves under each other, without one that has no meals. Each has a row for each meal and one for all of
@@ -94,23 +97,23 @@ internal fun YearTable(summary: YearSummary, onOpenMonth: (YearMonth) -> Unit, m
 @Composable
 private fun MonthsInARow(months: List<Pair<YearMonth, MealBalance>>, highest: Int, onOpenMonth: (YearMonth) -> Unit) {
     val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val initialRow = INITIAL_ROW * scale
+    val nameRow = NAME_ROW * scale
     val mealRow = MEAL_ROW * scale
     val totalRow = TOTAL_ROW * scale
-    val initials = stringResource(Res.string.history_months).split(" ")
+    val names = stringResource(Res.string.history_months).split(" ")
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val rowGap = MaterialTheme.spacing.small
     Row(
         // One line above the totals, across the gaps between the columns, where each column leaves room for it.
         Modifier.fillMaxWidth().drawBehind {
-            val y = (initialRow + rowGap + (mealRow + rowGap) * Meal.entries.size + LINE / 2).toPx()
+            val y = (nameRow + rowGap + (mealRow + rowGap) * Meal.entries.size + LINE / 2).toPx()
             drawLine(lineColor, Offset(0f, y), Offset(size.width, y), LINE.toPx())
         },
         horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
     ) {
-        Labels(initialRow, mealRow, totalRow, Modifier.width(LABEL_WIDTH))
+        Labels(nameRow, mealRow, totalRow, Modifier.width(LABEL_WIDTH))
         months.forEach { (month, meals) ->
-            MonthColumn(month, meals, highest, initials[month.month.ordinal], initialRow, mealRow, totalRow, onOpenMonth, Modifier.weight(1f))
+            MonthColumn(month, meals, highest, names[month.month.ordinal], nameRow, mealRow, totalRow, onOpenMonth, Modifier.weight(1f))
         }
     }
 }
@@ -118,9 +121,9 @@ private fun MonthsInARow(months: List<Pair<YearMonth, MealBalance>>, highest: In
 /** Not read out: every month says its meals itself. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Labels(initialRow: Dp, mealRow: Dp, totalRow: Dp, modifier: Modifier) {
+private fun Labels(nameRow: Dp, mealRow: Dp, totalRow: Dp, modifier: Modifier) {
     Column(modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-        Spacer(Modifier.height(initialRow))
+        Spacer(Modifier.height(nameRow))
         Meal.entries.forEach { meal ->
             Box(Modifier.height(mealRow), contentAlignment = Alignment.CenterStart) {
                 ProvideTextStyle(MaterialTheme.typography.labelMedium) {
@@ -143,8 +146,8 @@ private fun MonthColumn(
     month: YearMonth,
     meals: MealBalance,
     highest: Int,
-    initial: String,
-    initialRow: Dp,
+    name: String,
+    nameRow: Dp,
     mealRow: Dp,
     totalRow: Dp,
     onOpenMonth: (YearMonth) -> Unit,
@@ -167,7 +170,7 @@ private fun MonthColumn(
                 }
             }
     } else {
-        // Nothing to say or open, so the month's initial is not read out on its own.
+        // Nothing to say or open, so the month's name is not read out on its own.
         Modifier.clearAndSetSemantics {}
     }
     val shades = yearShades(MaterialTheme.colorScheme, LocalContrastLevel.current)
@@ -177,8 +180,12 @@ private fun MonthColumn(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Above the meals, as the days of the week are above the days, or it would seem to belong to the half under it.
-        Box(Modifier.height(initialRow), contentAlignment = Alignment.Center) {
-            Text(initial, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.height(nameRow), contentAlignment = Alignment.Center) {
+            MonthText(
+                name,
+                MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                Modifier.padding(horizontal = NAME_INSET),
+            )
         }
         Meal.entries.forEach { meal ->
             val count = meals[meal]
@@ -188,15 +195,15 @@ private fun MonthColumn(
             } else {
                 val shade = shades[yearShadeIndex(count, highest)]
                 Box(cell.background(shade.container, MaterialTheme.shapes.extraSmall), contentAlignment = Alignment.Center) {
-                    MonthNumber(count, MaterialTheme.typography.labelSmall.copy(color = shade.content))
+                    MonthText(count.toString(), MaterialTheme.typography.labelSmall.copy(color = shade.content))
                 }
             }
         }
         Spacer(Modifier.height(LINE))
         Box(Modifier.height(totalRow), contentAlignment = Alignment.Center) {
             if (meals.total > 0) {
-                MonthNumber(
-                    meals.total,
+                MonthText(
+                    meals.total.toString(),
                     // The space between the digits is the same at every size, which leaves less for the digits.
                     MaterialTheme.typography.labelMediumEmphasized.copy(letterSpacing = 0.sp),
                     Modifier.padding(horizontal = TOTAL_INSET),
@@ -206,15 +213,15 @@ private fun MonthColumn(
     }
 }
 
-/** A number in a month's narrow column. It shrinks rather than wrap or be cut, which would show another number. */
+/** A name or a number in a month's narrow column. It shrinks rather than wrap or be cut, which would show another number. */
 @Composable
-private fun MonthNumber(number: Int, style: TextStyle, modifier: Modifier = Modifier) {
+private fun MonthText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
     Text(
-        number.toString(),
+        text,
         modifier = modifier,
         style = style,
         maxLines = 1,
         softWrap = false,
-        autoSize = TextAutoSize.StepBased(minFontSize = SMALLEST_NUMBER, maxFontSize = style.fontSize),
+        autoSize = TextAutoSize.StepBased(minFontSize = SMALLEST_TEXT, maxFontSize = style.fontSize),
     )
 }
