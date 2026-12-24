@@ -230,8 +230,8 @@ internal fun shortMonthText(month: java.time.YearMonth, locale: Locale, yearForm
 }
 
 /** ICU knows how each language shortens a range of days. The days are read as midnights in UTC, and written in it. */
-private fun dayRangeText(first: java.time.LocalDate, last: java.time.LocalDate, locale: Locale): String {
-    val format = DateIntervalFormat.getInstance("dMMM", locale)
+private fun dayRangeText(first: java.time.LocalDate, last: java.time.LocalDate, withYear: Boolean, locale: Locale): String {
+    val format = DateIntervalFormat.getInstance(if (withYear) "yMMMd" else "dMMM", locale)
     format.timeZone = android.icu.util.TimeZone.getTimeZone("UTC")
     fun java.time.LocalDate.utcMillis() = toEpochDay() * MILLIS_PER_DAY
     return withoutLeadingZeros(format.format(DateInterval(first.utcMillis(), last.utcMillis())), locale)
@@ -256,8 +256,8 @@ internal class AndroidDateFormatter : DateFormatter {
 
     override fun shortMonth(month: YearMonth, yearForm: YearForm): String = shortMonthText(month.toJava(), locale, yearForm)
 
-    override fun dayRange(first: LocalDate, last: LocalDate): String =
-        dayRangeText(first.toJavaLocalDate(), last.toJavaLocalDate(), locale)
+    override fun dayRange(first: LocalDate, last: LocalDate, withYear: Boolean): String =
+        dayRangeText(first.toJavaLocalDate(), last.toJavaLocalDate(), withYear, locale)
 
     private fun YearMonth.toJava() = java.time.YearMonth.of(year, month.ordinal + 1)
 }

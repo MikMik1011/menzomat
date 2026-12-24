@@ -667,13 +667,13 @@ class HistoryViewModelTest {
         histories(ana, firstDay = LocalDate(2026, 11, 30))
         history.histories.update { (own) -> listOf(own.copy(scans = own.scans + scan(today, today, id = 2, counter = 103))) }
         val viewModel = viewModel()
-        assertEquals(MealStreak(1, 1), state(viewModel).streak)
+        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
 
         viewModel.onEarlier()
-        assertEquals(MealStreak(1, 1), state(viewModel).streak)
+        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
 
         viewModel.onSelectMode(PeriodMode.Year)
-        assertEquals(MealStreak(1, 1), state(viewModel).streak)
+        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
     }
 
     @Test
@@ -684,10 +684,10 @@ class HistoryViewModelTest {
             History(petar, listOf(scan(monday, monday), scan(today, today, id = 2, counter = 103))),
         )
         val viewModel = viewModel()
-        assertEquals(MealStreak(1, 1), state(viewModel).streak)
+        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
 
         viewModel.onSelectStudent(petar.id)
-        assertEquals(MealStreak(2, 2), state(viewModel).streak)
+        assertEquals(MealStreak(monday..today, monday..today), state(viewModel).streak)
     }
 
     @Test
@@ -696,10 +696,10 @@ class HistoryViewModelTest {
         val viewModel = viewModel()
 
         viewModel.onToday(LocalDate(2026, 12, 23))
-        assertEquals(MealStreak(1, 1), state(viewModel).streak)
+        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
 
         viewModel.onToday(LocalDate(2026, 12, 24))
-        assertEquals(MealStreak(0, 1), state(viewModel).streak)
+        assertEquals(MealStreak(null, today..today), state(viewModel).streak)
     }
 
     @Test

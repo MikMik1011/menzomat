@@ -2,11 +2,15 @@ package st.misa.menzomat.history.domain.meals
 
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/** Days in a row with at least one meal known to be from that day. */
-data class MealStreak(val current: Int, val best: Int)
+/**
+ * Days in a row with at least one meal known to be from that day. [current] is null when there is none now, and of
+ * equally long ones the latest is the [best].
+ */
+data class MealStreak(val current: LocalDateRange?, val best: LocalDateRange)
 
 /**
  * Null without any dated meal. An undated meal never fills a day, also when its range covers it, since days are never
@@ -16,14 +20,11 @@ internal fun MealHistory.streakOn(today: LocalDate): MealStreak? {
     val days = records.filter { it.isDated && !it.meals.isEmpty }.map { it.days.start }.distinct().sorted()
     if (days.isEmpty()) return null
 
-    var run = 0
-    var best = 0
-    var before: LocalDate? = null
-    for (day in days) {
-        run = if (before?.plus(1, DateTimeUnit.DAY) == day) run + 1 else 1
-        best = maxOf(best, run)
-        before = day
+    var run = days.first()..days.first()
+    var best = run
+    for (day in days.drop(1)) {
+        run = if (run.endInclusive.plus(1, DateTimeUnit.DAY) == day) run.start..day else day..day
+        if (run.size >= best.size) best = run
     }
-    val current = if (days.last() >= today.minus(1, DateTimeUnit.DAY)) run else 0
-    return MealStreak(current, best)
+    return MealStreak(run.takeIf { it.endInclusive >= today.minus(1, DateTimeUnit.DAY) }, best)
 }

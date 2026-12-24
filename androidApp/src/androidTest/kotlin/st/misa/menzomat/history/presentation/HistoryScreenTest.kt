@@ -55,9 +55,11 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.junit.Rule
@@ -304,23 +306,69 @@ class HistoryScreenTest {
         rule.onNodeWithText(string(Res.string.history_no_meals)).assertIsDisplayed()
     }
 
+    /** So many days, the current ones up to today and the best ones up to the end of March. */
+    private fun streak(current: Int, best: Int, bestEnd: LocalDate = LocalDate(2026, 3, 31)) = MealStreak(
+        current = if (current > 0) today.minus(current - 1, DateTimeUnit.DAY)..today else null,
+        best = bestEnd.minus(best - 1, DateTimeUnit.DAY)..bestEnd,
+    )
+
     @Test
     fun theMonthShowsTheStreak() {
-        show(state(streak = MealStreak(1, 23)))
+        show(state(streak = streak(1, 23)))
         rule.onNodeWithText(string(Res.string.history_days_one, 1)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(string(Res.string.history_days_other, 23)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun theYearShowsTheStreak() {
-        show(state(summary = year, streak = MealStreak(0, 23)))
+        show(state(summary = year, streak = streak(0, 23)))
         rule.onNodeWithText(string(Res.string.history_days_other, 0)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun theStreakStaysInAMonthWithoutMeals() {
-        show(state(summary = month(meals = emptyMap()), streak = MealStreak(0, 23)))
+        show(state(summary = month(meals = emptyMap()), streak = streak(0, 23)))
         rule.onNodeWithText(string(Res.string.history_streak_best)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aStreakSaysItsDates() {
+        show(state(streak = streak(3, 23)))
+        rule.onNodeWithText("${today.minus(2, DateTimeUnit.DAY)} – $today").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("2026-03-09 – 2026-03-31").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aStreakOfAnotherYearSaysWhichYear() {
+        show(state(streak = streak(0, 23, bestEnd = LocalDate(2025, 3, 31))))
+        rule.onNodeWithText("2025-03-09 – 2025-03-31 with the year").performScrollTo().assertIsDisplayed()
+    }
+
+    /** At 0 days there are no dates, and the numbers are still on one line. */
+    @Test
+    fun theStreaksAreLevelWithoutACurrentOne() {
+        show(state(streak = streak(0, 23)))
+        val current = rule.onNodeWithText(string(Res.string.history_days_other, 0), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val best = rule.onNodeWithText(string(Res.string.history_days_other, 23), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(best.top, current.top)
+    }
+
+    /** Dates over a year's end are wide: they wrap, and do not push the halves under each other. */
+    @Test
+    fun longDatesOfAStreakWrap() {
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme {
+                    Box(Modifier.requiredWidth(360.dp)) {
+                        HistoryScreen(state(streak = streak(12, 23, bestEnd = LocalDate(2026, 1, 5))), actions, today, isReading = false, onOpenSettings = {})
+                    }
+                }
+            }
+        }
+        val current = rule.onNodeWithText(string(Res.string.history_streak), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val best = rule.onNodeWithText(string(Res.string.history_streak_best), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(current.top, best.top)
+        rule.assertNoWordIsBroken()
     }
 
     @Test
@@ -331,7 +379,7 @@ class HistoryScreenTest {
 
     /** What is shown can be changed. */
     private fun showStreak(): MutableState<HistoryUiState> {
-        val shown = mutableStateOf(state(streak = MealStreak(12, 23)))
+        val shown = mutableStateOf(state(streak = streak(12, 23)))
         rule.setContent {
             CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
                 MenzomatTheme { HistoryScreen(shown.value, actions, today, isReading = false, onOpenSettings = {}) }
@@ -364,7 +412,7 @@ class HistoryScreenTest {
             "without meals" to month(meals = emptyMap()),
         )
         months.forEach { (name, month) ->
-            shown.value = state(summary = month, streak = MealStreak(12, 23))
+            shown.value = state(summary = month, streak = streak(12, 23))
             rule.waitForIdle()
             assertEquals(atFirst, placeOfTheStreak(), "a month $name")
         }
@@ -402,7 +450,7 @@ class HistoryScreenTest {
         val range = MealRecord(LocalDateRange(LocalDate(2026, 12, 15), LocalDate(2026, 12, 16)), MealBalance(0, 1, 0))
         show(state(summary = month(meals = emptyMap(), undated = listOf(range))))
 
-        rule.onNodeWithText(string(Res.string.history_undated, "2026-12-15/2026-12-16")).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.history_undated, "2026-12-15 – 2026-12-16")).performScrollTo().assertIsDisplayed()
         val description = string(Res.string.history_description, "2026-12-15", string(Res.string.history_not_known))
         rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
     }
@@ -560,7 +608,7 @@ class HistoryScreenTest {
                 CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
                     MenzomatTheme {
                         Box(Modifier.requiredWidth(360.dp)) {
-                            HistoryScreen(state(streak = MealStreak(12, 23)), actions, today, isReading = false, onOpenSettings = {})
+                            HistoryScreen(state(streak = streak(12, 23)), actions, today, isReading = false, onOpenSettings = {})
                         }
                     }
                 }

@@ -38,7 +38,8 @@ fun testPlatform(
         override fun mediumDate(date: LocalDate) = date.toString()
         override fun monthAndYear(month: YearMonth) = month.toString()
         override fun shortMonth(month: YearMonth, yearForm: YearForm) = month.toString()
-        override fun dayRange(first: LocalDate, last: LocalDate) = "$first/$last"
+        override fun dayRange(first: LocalDate, last: LocalDate, withYear: Boolean) =
+            "$first – $last" + if (withYear) " with the year" else ""
     },
     theme = NoPlatformTheme,
     appInfo = AppInfo(versionName = "1.2.3"),

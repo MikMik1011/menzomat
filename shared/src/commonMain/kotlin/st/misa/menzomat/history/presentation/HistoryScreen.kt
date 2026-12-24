@@ -273,7 +273,7 @@ private fun Body(
         onSelect = actions::onSelectStudent,
     )
     // The student's, not the period's: above the periods, whose heights differ, it stays where it is.
-    state.streak?.let { StreakCard(it) }
+    state.streak?.let { StreakCard(it, today) }
     ModeSwitch(
         isYear = pages.currentPage == PeriodMode.Year.ordinal,
         onSelectYear = { pages.requestScrollToPage((if (it) PeriodMode.Year else PeriodMode.Month).ordinal) },
