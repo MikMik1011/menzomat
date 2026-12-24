@@ -431,6 +431,7 @@ class StudentCenterProfileTest {
         assertEquals(Faculty(17, "bg-fon"), facultyOf("11"))
         assertEquals(Faculty(19, "bg-farm"), facultyOf("13"))
         assertEquals(Faculty(23, "bg-sum"), facultyOf("17"))
+        assertEquals(Faculty(29, "bg-fiz"), facultyOf("1D"))
         assertEquals(Faculty(32, "bg-matf"), facultyOf("20"))
         assertEquals(Faculty(42, "bg-viser"), facultyOf("2A"))
         assertEquals(Faculty(58, "bg-bio"), facultyOf("3A"))
