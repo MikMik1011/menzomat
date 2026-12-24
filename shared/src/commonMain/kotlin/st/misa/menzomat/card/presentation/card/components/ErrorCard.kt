@@ -10,6 +10,10 @@ import androidx.compose.material.icons.rounded.SyncProblem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.CardReadError
 import st.misa.menzomat.shared.resources.Res
@@ -45,6 +49,8 @@ internal fun ErrorCard(error: CardReadError, onDismiss: () -> Unit) {
         text = message,
         icon = icon,
         tone = NoticeTone.Error,
+        // It appears after a tap, with the focus elsewhere, so a screen reader says it on its own.
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         action = {
             IconButton(onClick = onDismiss) {
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.error_dismiss))

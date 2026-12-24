@@ -1,7 +1,6 @@
 package st.misa.menzomat.card.presentation.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,6 +42,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -89,10 +91,13 @@ import st.misa.menzomat.ui.components.MenuRow
 import st.misa.menzomat.ui.components.SectionHeader
 import st.misa.menzomat.ui.components.SwitchRow
 import st.misa.menzomat.ui.platform.LocalPlatformServices
+import st.misa.menzomat.ui.theme.MeasuredPage
 import st.misa.menzomat.ui.theme.ScreenInsets
+import st.misa.menzomat.ui.theme.centeredContentInset
 import st.misa.menzomat.ui.theme.contentMaxWidth
 import st.misa.menzomat.ui.theme.screenMargin
 import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.theme.titleAfterIconStartingAt
 import st.misa.menzomat.ui.theme.withoutBottom
 
 @Composable
@@ -132,39 +137,51 @@ fun SettingsScreen(
 ) {
     // Material's colors, not the hero's teal, so the bar never merges with the hero; it tints once content scrolls under it.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentWindowInsets = ScreenInsets.scaffold,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(Res.string.settings_title)) },
-                windowInsets = ScreenInsets.topBar,
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.settings_back))
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { innerPadding ->
-        Box(Modifier.fillMaxSize().padding(innerPadding.withoutBottom()), contentAlignment = Alignment.TopCenter) {
+    val title = stringResource(Res.string.settings_title)
+    val margin = screenMargin()
+    // Measured, so the title lines up with the centered body at the width the screen really has. It opens on top of
+    // another screen, so a screen reader is told its name.
+    MeasuredPage(modifier.semantics { paneTitle = title }) { pageWidth ->
+        val titleInset = centeredContentInset(pageWidth)
+        Scaffold(
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentWindowInsets = ScreenInsets.scaffold,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(title, Modifier.titleAfterIconStartingAt(titleInset + margin + MaterialTheme.spacing.medium).semantics { heading() })
+                    },
+                    windowInsets = ScreenInsets.topBar,
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.settings_back))
+                        }
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+            },
+        ) { innerPadding ->
+            // As wide as the page, so the margins beside a centered body scroll it too.
             Column(
-                modifier = Modifier
-                    .contentMaxWidth()
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = screenMargin())
-                    .padding(top = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.medium + innerPadding.calculateBottomPadding()),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+                modifier = Modifier.fillMaxSize().padding(innerPadding.withoutBottom()).verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ProfileSection(state, actions)
-                HistorySection(state, actions)
-                QuickAccessSection(snackbarHostState)
-                ThemeSection(state, actions)
-                AboutSection(actions)
-                LegalSection()
+                Column(
+                    modifier = Modifier
+                        .contentMaxWidth()
+                        .fillMaxWidth()
+                        .padding(horizontal = margin)
+                        .padding(top = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.medium + innerPadding.calculateBottomPadding()),
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+                ) {
+                    ProfileSection(state, actions)
+                    HistorySection(state, actions)
+                    QuickAccessSection(snackbarHostState)
+                    ThemeSection(state, actions)
+                    AboutSection(actions)
+                    LegalSection()
+                }
             }
         }
     }

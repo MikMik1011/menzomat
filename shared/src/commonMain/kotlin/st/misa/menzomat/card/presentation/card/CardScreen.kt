@@ -33,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.NfcStatus
@@ -92,7 +94,12 @@ fun CardScreen(
             contentWindowInsets = ScreenInsets.scaffold,
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(Res.string.card_title), Modifier.titleStartingAt(titleInset + margin + MaterialTheme.spacing.small)) },
+                    title = {
+                        Text(
+                            stringResource(Res.string.card_title),
+                            Modifier.titleStartingAt(titleInset + margin + MaterialTheme.spacing.small).semantics { heading() },
+                        )
+                    },
                     windowInsets = ScreenInsets.topBar,
                     scrollBehavior = scrollBehavior,
                     actions = {
@@ -124,6 +131,8 @@ fun CardScreen(
                         bottomInset = innerPadding.calculateBottomPadding(),
                         onPickProfile = { pickerOpen = true },
                     )
+                    // Over the page, so it neither scrolls away nor moves what is under it.
+                    if (state.isReading && state.content != CardContent.Empty) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
         }
@@ -202,9 +211,6 @@ private fun Body(
         modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (state.isReading && state.content != CardContent.Empty) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
-        }
         Column(
             modifier = Modifier.contentMaxWidth().fillMaxWidth()
                 .padding(start = margin, top = spacing.medium, end = margin, bottom = spacing.medium + bottomInset),
