@@ -50,9 +50,12 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -140,13 +143,15 @@ fun SettingsScreen(
 ) {
     // Material's colors, not the hero's teal, so the bar never merges with the hero; it tints once content scrolls under it.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val title = stringResource(Res.string.settings_title)
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        // It opens on top of another screen, so a screen reader is told its name.
+        modifier = modifier.semantics { paneTitle = title }.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = ScreenInsets.scaffold,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.settings_title)) },
+                title = { Text(title, Modifier.semantics { heading() }) },
                 windowInsets = ScreenInsets.topBar,
                 navigationIcon = {
                     IconButton(onClick = onBack) {

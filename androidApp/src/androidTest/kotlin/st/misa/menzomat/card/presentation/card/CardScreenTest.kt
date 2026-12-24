@@ -2,7 +2,14 @@ package st.misa.menzomat.card.presentation.card
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -35,6 +42,7 @@ import st.misa.menzomat.core.domain.desfire.AppDump
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.action_delete_data
+import st.misa.menzomat.shared.resources.card_title
 import st.misa.menzomat.shared.resources.delete_data_cancel
 import st.misa.menzomat.shared.resources.delete_data_confirm
 import st.misa.menzomat.shared.resources.delete_data_title
@@ -376,5 +384,20 @@ class CardScreenTest {
         show(CardUiState(isLoaded = true, content = decoded(card = known)))
 
         rule.onNodeWithText(string(Res.string.faculty_unknown)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aReadErrorIsAnnouncedWhenItAppears() {
+        show(CardUiState(isLoaded = true, content = decoded(), error = CardReadError.TagLost))
+
+        val isAnnounced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        rule.onNode(isAnnounced and hasAnyDescendant(hasText(string(Res.string.error_tag_lost)))).assertIsDisplayed()
+    }
+
+    @Test
+    fun theTitleIsAHeading() {
+        show(CardUiState(isLoaded = true, content = decoded()))
+
+        rule.onNodeWithText(string(Res.string.card_title)).assert(isHeading())
     }
 }

@@ -3,9 +3,13 @@ package st.misa.menzomat.card.presentation.settings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -27,6 +31,7 @@ import st.misa.menzomat.shared.resources.legal_terms
 import st.misa.menzomat.shared.resources.settings_legal_section
 import st.misa.menzomat.shared.resources.settings_open_on_tap
 import st.misa.menzomat.shared.resources.settings_quick_access_section
+import st.misa.menzomat.shared.resources.settings_title
 import st.misa.menzomat.shared.resources.settings_widget_add
 import st.misa.menzomat.shared.resources.settings_widget_failed
 import st.misa.menzomat.shared.resources.settings_widget_next_meal
@@ -165,5 +170,14 @@ class SettingsScreenTest {
         show(platform = testPlatform(FakeWidgetPinner(isSupported = false), FakeCardTapOpening(isSupported = false)))
 
         rule.onNodeWithText(string(Res.string.settings_quick_access_section)).assertDoesNotExist()
+    }
+
+    @Test
+    fun openingSettingsIsAnnouncedAndItsTitleIsAHeading() {
+        show()
+
+        val title = string(Res.string.settings_title)
+        rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)).assertExists()
+        rule.onNodeWithText(title).assert(isHeading())
     }
 }

@@ -32,6 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.window.core.layout.WindowSizeClass
 import org.jetbrains.compose.resources.stringResource
@@ -85,7 +87,12 @@ fun CardScreen(
             contentWindowInsets = ScreenInsets.scaffold,
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(Res.string.card_title), Modifier.titleStartingAt(titleInset + margin + MaterialTheme.spacing.small)) },
+                    title = {
+                        Text(
+                            stringResource(Res.string.card_title),
+                            Modifier.titleStartingAt(titleInset + margin + MaterialTheme.spacing.small).semantics { heading() },
+                        )
+                    },
                     windowInsets = ScreenInsets.topBar,
                     scrollBehavior = scrollBehavior,
                     actions = {
