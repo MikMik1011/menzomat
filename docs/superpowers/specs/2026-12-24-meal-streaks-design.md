@@ -55,7 +55,8 @@ A card of its own under the calendar or year card, with two halves:
 ```
 
 - It is the same in both views and for every month and year, since it belongs to the student and not to the period. **(my call)**
-- It slides with the month and the year, so it always sits right under a calendar or table of any height. **(my call)**
+- It stays where it is: a swipe moves only the month and the year above it, and their cards are equally tall. Both are as tall as a month of six weeks with a row of dots in each. The weeks of a shorter month are further apart, the meal rows of the year are taller, and "No meals" is in the middle.
+- A month that needs more, with undated meals or with six weeks and stacked dots, makes its card and the year's taller. Only then does the streak sit lower than under other months.
 - The flame is a drawing of our own in two colors, chosen over Material's `LocalFireDepartment` and `Whatshot`: a Tomato flame with a Khaki one inside, on a light Tomato badge. At 0 the flame is gray, on a badge in the theme's surface tone (a pale teal in the light theme). It is the only two-color icon in the app, on purpose. The colors come from `Color.kt`, also in dark mode.
 - The best streak has a medal, since Menza XP already uses the trophy. **(my call)**
 - A history without any dated meal has no streak card. **(my call)**

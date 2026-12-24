@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -50,27 +52,15 @@ private const val MOST_DOTS = 3
 
 /**
  * A month as weeks from Monday, each day with a column of dots for every meal. The days of an undated range carry a
- * band. The last week's space under its dots is part of the gap under the calendar.
+ * band. Where it has to be taller than it needs, its weeks are further apart.
  */
 @Composable
 internal fun MonthCalendar(month: MonthSummary, today: LocalDate, modifier: Modifier = Modifier) {
-    val spacing = MaterialTheme.spacing
     val weeks = remember(month.month) { calendarWeeks(month.month) }
     val days = month.days.associateBy { it.date }
-    Column(
-        modifier.fillMaxWidth().overlapping(bottom = spacing.extraSmall),
-        verticalArrangement = Arrangement.spacedBy(spacing.extraSmall),
-    ) {
+    Weeks(modifier) {
         Row(Modifier.fillMaxWidth()) {
-            stringResource(Res.string.history_weekdays).split(" ").forEach { weekday ->
-                Text(
-                    weekday,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f).clearAndSetSemantics {},
-                )
-            }
+            stringResource(Res.string.history_weekdays).split(" ").forEach { Weekday(it, Modifier.weight(1f)) }
         }
         weeks.forEach { week ->
             // As tall as its tallest day, which every band then fills.
@@ -83,6 +73,52 @@ internal fun MonthCalendar(month: MonthSummary, today: LocalDate, modifier: Modi
             }
         }
     }
+}
+
+/** As tall as the calendar of a month with a week for each of [dots], the most that are stacked in it; to be measured only. */
+@Composable
+internal fun MonthCalendarTemplate(dots: List<Int>) {
+    Weeks {
+        Weekday("")
+        dots.forEach { count ->
+            Column(Modifier.padding(bottom = MaterialTheme.spacing.extraSmall)) {
+                DayNumber(1, isToday = false, color = Color.Unspecified)
+                repeat(count) { Dot(Color.Unspecified, Color.Unspecified) }
+            }
+        }
+    }
+}
+
+/** For each week, the most dots that are stacked in it. A gray dot is only ever beside a colored one. */
+internal fun mostDots(month: MonthSummary): List<Int> {
+    val days = month.days.associateBy { it.date }
+    return calendarWeeks(month.month).map { week ->
+        week.maxOf { date -> days[date]?.let { day -> Meal.entries.maxOf { day.meals[it] } } ?: 0 }.coerceAtMost(MOST_DOTS)
+    }
+}
+
+/** The last week's space under its dots is part of the gap under the calendar. */
+@Composable
+private fun Weeks(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val spacing = MaterialTheme.spacing
+    Column(
+        modifier.fillMaxWidth().overlapping(bottom = spacing.extraSmall),
+        verticalArrangement = SpaceBetweenAtLeast(spacing.extraSmall),
+        content = content,
+    )
+}
+
+private data class SpaceBetweenAtLeast(override val spacing: Dp) : Arrangement.Vertical by Arrangement.SpaceBetween
+
+@Composable
+private fun Weekday(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = modifier.clearAndSetSemantics {},
+    )
 }
 
 @Composable
@@ -117,22 +153,27 @@ private fun Day(day: CalendarDay, ranges: List<MealRecord>, today: LocalDate, mo
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val isToday = day.date == today
-        Box(
-            modifier = Modifier.defaultMinSize(minWidth = 26.dp, minHeight = 26.dp)
-                .then(if (isToday) Modifier.background(colors.primary, CircleShape) else Modifier),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                day.date.day.toString(),
-                style = MaterialTheme.typography.bodySmall,
-                color = when {
-                    isToday -> colors.onPrimary
-                    day.date > today -> colors.outline
-                    else -> Color.Unspecified
-                },
-            )
-        }
+        DayNumber(
+            day.date.day,
+            isToday,
+            color = when {
+                isToday -> colors.onPrimary
+                day.date > today -> colors.outline
+                else -> Color.Unspecified
+            },
+        )
         if (hasMeals) Dots(day)
+    }
+}
+
+@Composable
+private fun DayNumber(day: Int, isToday: Boolean, color: Color) {
+    Box(
+        modifier = Modifier.defaultMinSize(minWidth = 26.dp, minHeight = 26.dp)
+            .then(if (isToday) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(day.toString(), style = MaterialTheme.typography.bodySmall, color = color)
     }
 }
 

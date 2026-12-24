@@ -130,11 +130,11 @@ class HistoryScreenTest {
     private fun month(
         meals: Map<Int, MealBalance> = mapOf(17 to MealBalance(0, 1, 2)),
         undated: List<MealRecord> = emptyList(),
+        month: YearMonth = december,
     ) = MonthSummary(
-        month = december,
-        days = (1..31).map { day ->
-            val date = LocalDate(2026, 12, day)
-            CalendarDay(date, meals[day] ?: MealBalance(0, 0, 0), emptySet(), undated.any { date in it.days })
+        month = month,
+        days = month.days.map { date ->
+            CalendarDay(date, meals[date.day] ?: MealBalance(0, 0, 0), emptySet(), undated.any { date in it.days })
         },
         undated = undated,
         total = (meals.values + undated.map { it.meals }).fold(MealBalance(0, 0, 0), MealBalance::plus),
@@ -327,6 +327,92 @@ class HistoryScreenTest {
     fun thereIsNoStreakCardWithoutAStreak() {
         show(state(streak = null))
         rule.onNodeWithText(string(Res.string.history_streak)).assertDoesNotExist()
+    }
+
+    /** What is shown can be changed; everything on the page has a place, also below the edge of a small device. */
+    private fun showStreak(fontScale: Float = 1f): MutableState<HistoryUiState> {
+        val shown = mutableStateOf(state(streak = MealStreak(12, 23)))
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
+                CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                    MenzomatTheme {
+                        Box(Modifier.requiredWidth(360.dp)) {
+                            HistoryScreen(shown.value, actions, today, isReading = false, onOpenSettings = {})
+                        }
+                    }
+                }
+            }
+        }
+        return shown
+    }
+
+    private fun placeOfTheStreak() = rule.onNodeWithText(string(Res.string.history_streak)).getUnclippedBoundsInRoot()
+
+    private val dinnersEveryWeek = listOf(1, 8, 15, 22, 29).associateWith { MealBalance(0, 1, 3) }
+
+    private val undatedLunches = listOf(
+        MealRecord(LocalDateRange(LocalDate(2026, 12, 3), LocalDate(2026, 12, 5)), MealBalance(0, 2, 0)),
+        MealRecord(LocalDateRange(LocalDate(2026, 12, 9), LocalDate(2026, 12, 11)), MealBalance(0, 1, 0)),
+    )
+
+    private fun assertTheStreakStaysBetweenMonthAndYear(fontScale: Float) {
+        val shown = showStreak(fontScale)
+        val months = mapOf(
+            "with few meals" to month(),
+            "with stacked dots" to month(meals = dinnersEveryWeek),
+            "with undated meals" to month(undated = undatedLunches),
+            "without meals" to month(meals = emptyMap()),
+            "of six weeks" to month(month = YearMonth(2026, 11), meals = dinnersEveryWeek),
+        )
+        months.forEach { (name, month) ->
+            shown.value = state(summary = month, streak = MealStreak(12, 23))
+            monthButton().performClick()
+            rule.waitForIdle()
+            val underTheMonth = placeOfTheStreak()
+            yearButton().performClick()
+            rule.waitForIdle()
+            assertEquals(underTheMonth, placeOfTheStreak(), "a month $name")
+        }
+    }
+
+    @Test
+    fun theStreakStaysInPlaceBetweenTheMonthAndTheYear() = assertTheStreakStaysBetweenMonthAndYear(fontScale = 1f)
+
+    @Test
+    fun theStreakStaysInPlaceBetweenTheMonthAndTheYearWithLargeText() = assertTheStreakStaysBetweenMonthAndYear(fontScale = 2f)
+
+    @Test
+    fun theStreakStaysInPlaceWhileThePeriodsAreSwiped() {
+        showStreak()
+        val atRest = placeOfTheStreak()
+
+        rule.onRoot().performTouchInput {
+            down(center)
+            repeat(4) { moveBy(Offset(-width / 10f, 0f), delayMillis = 50) }
+        }
+
+        rule.onNodeWithText("2026-12").assertExists()
+        rule.onNodeWithText("2026").assertExists()
+        assertEquals(atRest, placeOfTheStreak())
+        rule.onRoot().performTouchInput { up() }
+    }
+
+    @Test
+    fun theStreakStaysInPlaceFromMonthToMonth() {
+        val shown = showStreak()
+        val underDecember = placeOfTheStreak()
+
+        val others = mapOf(
+            "of four weeks" to month(month = YearMonth(2027, 2)),
+            "of six weeks" to month(month = YearMonth(2026, 11)),
+            "with stacked dots" to month(meals = dinnersEveryWeek.mapValues { MealBalance(0, 1, 2) }),
+            "without meals" to month(meals = emptyMap()),
+        )
+        others.forEach { (name, month) ->
+            shown.value = state(summary = month, streak = MealStreak(12, 23))
+            rule.waitForIdle()
+            assertEquals(underDecember, placeOfTheStreak(), "a month $name")
+        }
     }
 
     @Test
