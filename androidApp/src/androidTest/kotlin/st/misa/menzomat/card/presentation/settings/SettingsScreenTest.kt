@@ -19,13 +19,14 @@ import st.misa.menzomat.FakeCardTapOpening
 import st.misa.menzomat.FakeWidgetPinner
 import st.misa.menzomat.card.domain.model.AppSettings
 import st.misa.menzomat.shared.resources.Res
-import st.misa.menzomat.shared.resources.about_license
-import st.misa.menzomat.shared.resources.about_privacy
 import st.misa.menzomat.shared.resources.about_report
 import st.misa.menzomat.shared.resources.about_source
-import st.misa.menzomat.shared.resources.about_terms
 import st.misa.menzomat.shared.resources.about_tip
 import st.misa.menzomat.shared.resources.history_title
+import st.misa.menzomat.shared.resources.legal_license
+import st.misa.menzomat.shared.resources.legal_privacy
+import st.misa.menzomat.shared.resources.legal_terms
+import st.misa.menzomat.shared.resources.settings_legal_section
 import st.misa.menzomat.shared.resources.settings_open_on_tap
 import st.misa.menzomat.shared.resources.settings_quick_access_section
 import st.misa.menzomat.shared.resources.settings_widget_add
@@ -67,27 +68,33 @@ class SettingsScreenTest {
         show()
         rule.onNodeWithText(testPlatform.appInfo.versionName).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(string(Res.string.about_source)).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText(string(Res.string.about_license)).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText(string(Res.string.about_privacy)).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText(string(Res.string.about_terms)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(string(Res.string.about_tip)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun aboutLinksOpenOutsideTheApp() {
+    fun legalShowsThePolicyTheTermsAndTheLicense() {
+        show()
+        rule.onNodeWithText(string(Res.string.settings_legal_section)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.legal_privacy)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.legal_terms)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.legal_license)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun linksOpenOutsideTheApp() {
         show()
         rule.onNodeWithText(string(Res.string.about_source)).performScrollTo().performClick()
-        rule.onNodeWithText(string(Res.string.about_license)).performScrollTo().performClick()
-        rule.onNodeWithText(string(Res.string.about_privacy)).performScrollTo().performClick()
-        rule.onNodeWithText(string(Res.string.about_terms)).performScrollTo().performClick()
         rule.onNodeWithText(string(Res.string.about_tip)).performScrollTo().performClick()
+        rule.onNodeWithText(string(Res.string.legal_privacy)).performScrollTo().performClick()
+        rule.onNodeWithText(string(Res.string.legal_terms)).performScrollTo().performClick()
+        rule.onNodeWithText(string(Res.string.legal_license)).performScrollTo().performClick()
         assertEquals(
             listOf(
                 "https://github.com/MikMik1011/menzomat",
-                "https://github.com/MikMik1011/menzomat/blob/main/LICENSE",
+                "https://misa.st/support",
                 "https://github.com/MikMik1011/menzomat/blob/main/docs/privacy-policy.md",
                 "https://github.com/MikMik1011/menzomat/blob/main/docs/terms-of-service.md",
-                "https://misa.st/support",
+                "https://github.com/MikMik1011/menzomat/blob/main/LICENSE",
             ),
             opened,
         )

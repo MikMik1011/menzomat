@@ -25,11 +25,13 @@ internal class AndroidFileSaver(private val activity: ComponentActivity) : FileS
 
     override suspend fun saveText(suggestedName: String, text: String): Boolean = oneDialogAtATime.withLock {
         val answer = CompletableDeferred<Uri?>().also { chosen = it }
-        launcher.launch(suggestedName)
+        translatingSaveErrors { launcher.launch(suggestedName) }
         val uri = answer.await() ?: return false
         withContext(Dispatchers.IO) {
-            val output = activity.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open $uri")
-            output.use { it.write(text.encodeToByteArray()) }
+            translatingSaveErrors {
+                val output = activity.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open $uri")
+                output.use { it.write(text.encodeToByteArray()) }
+            }
         }
         true
     }
@@ -37,4 +39,14 @@ internal class AndroidFileSaver(private val activity: ComponentActivity) : FileS
     private companion object {
         const val MIME_TYPE = "application/json"
     }
+}
+
+/**
+ * A phone may have no file picker, and the storage app behind the chosen file throws whatever it likes, often a
+ * SecurityException. Each of those only means that the file was not saved.
+ */
+internal inline fun <T> translatingSaveErrors(action: () -> T): T = try {
+    action()
+} catch (e: RuntimeException) {
+    throw IOException(e.message, e)
 }

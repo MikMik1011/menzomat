@@ -149,9 +149,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
         }
 
         val extras = buildList {
-            if (app?.file(StudentCenterLayout.MEDICAL_CHECK)?.data != null && (medical != null || center.writesMedicalCheck)) {
-                add(ExtraField("medical-check", "Last medical check-up", medical?.let(ExtraValue::Date) ?: ExtraValue.Absent))
-            }
+            if (medical != null) add(ExtraField("medical-check", "Last medical check-up", ExtraValue.Date(medical)))
         }
 
         val counter = app?.file(StudentCenterLayout.TRANSACTION_COUNTER)?.data?.let { data ->
@@ -161,7 +159,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
         // File 0x07 still holds the year from before the yearly renewal. The validated-until date in
         // 0x06 only exists once the card has been renewed, so its presence means one more year.
         val storedYear = studentFile?.studyYear?.let { if (validatedUntil != null) it + 1 else it }
-        val isMaster = storedYear != null && storedYear >= StudentCenterLayout.FIRST_MASTER_YEAR
+        val isPostgraduate = storedYear != null && storedYear >= StudentCenterLayout.FIRST_POSTGRADUATE_YEAR
 
         return StudentCard(
             holder = holder,
@@ -169,8 +167,8 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
             institution = Institution(
                 name = displayName,
                 faculty = studentFile?.let { faculty(it.facultyId) },
-                studyYear = if (isMaster) storedYear - StudentCenterLayout.FIRST_MASTER_YEAR + 1 else storedYear,
-                studyLevel = if (isMaster) StudyLevel.Master else StudyLevel.Undergraduate,
+                studyYear = if (isPostgraduate) storedYear - StudentCenterLayout.FIRST_POSTGRADUATE_YEAR + 1 else storedYear,
+                studyLevel = if (isPostgraduate) StudyLevel.Postgraduate else StudyLevel.Undergraduate,
                 studentId = studentFile?.studentId?.takeIf { it.isNotEmpty() },
             ),
             validity = validity,

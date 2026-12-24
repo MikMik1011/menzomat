@@ -106,17 +106,27 @@ class StudentCenterProfileTest {
     }
 
     @Test
-    fun `a first year master student is stored as year 10`() {
+    fun `a first year postgraduate is stored as year 10`() {
         val card = decode(currentCard.with(6 to padded("160a18 160a18 00 010100", 24), 7 to padded("040a06 3230392f3232", 22)))
         assertEquals(1, card.institution?.studyYear)
-        assertEquals(StudyLevel.Master, card.institution?.studyLevel)
+        assertEquals(StudyLevel.Postgraduate, card.institution?.studyLevel)
     }
 
     @Test
-    fun `a renewed first year master card is in the second year of master studies`() {
+    fun `a renewed first year postgraduate card is in the second year`() {
         val card = decode(currentCard.with(7 to padded("040a06 3230392f3232", 22)))
         assertEquals(2, card.institution?.studyYear)
-        assertEquals(StudyLevel.Master, card.institution?.studyLevel)
+        assertEquals(StudyLevel.Postgraduate, card.institution?.studyLevel)
+    }
+
+    @Test
+    fun `a new card with year 11 is a second year postgraduate whatever its index says`() {
+        listOf("12d/25", "12m/25").forEach { index ->
+            val card = decode(currentCard.with(6 to padded("160a18 160a18 00 010100", 24), 7 to padded("040b" + text(index), 22)))
+            assertEquals(2, card.institution?.studyYear)
+            assertEquals(StudyLevel.Postgraduate, card.institution?.studyLevel)
+            assertEquals(index, card.institution?.studentId)
+        }
     }
 
     @Test
@@ -132,15 +142,9 @@ class StudentCenterProfileTest {
 
     @Test
     fun `a novi sad card not yet renewed is valid until a year before the card expires`() {
-        val card = decode(
-            currentCard.with(
-                6 to padded("160a18 160a18 00 010100", 24),
-                9 to padded("010100 000101", 128),
-            ),
-        )
+        val card = decode(currentCard.with(6 to padded("160a18 160a18 00 010100", 24)))
         assertEquals(LocalDate(2024, 10, 22), card.validity?.issuedOn)
         assertEquals(LocalDate(2025, 10, 31), card.validity?.validUntil, "file 0x01 holds the card's expiry, 2026")
-        assertEquals(ExtraValue.Absent, card.extras.single { it.key == "medical-check" }.value)
     }
 
     @Test
@@ -398,10 +402,12 @@ class StudentCenterProfileTest {
     }
 
     @Test
-    fun `a belgrade card without a medical check up date leaves the row out`() {
-        val files = currentCard.with(9 to padded("010100 000101", 128)).withCity(0x01)
-        val card = belgrade.decode(cardDump(files))
-        assertTrue(card.extras.none { it.key == "medical-check" }, "Belgrade does not write the check-up date")
+    fun `a card without a medical check up date leaves the row out in every city`() {
+        listOf("010100 000101", "000000 000000").forEach { empty ->
+            val files = currentCard.with(9 to padded(empty, 128))
+            assertTrue(decode(files).extras.none { it.key == "medical-check" }, "Novi Sad, $empty")
+            assertTrue(belgrade.decode(cardDump(files.withCity(0x01))).extras.none { it.key == "medical-check" }, "Belgrade, $empty")
+        }
     }
 
     @Test
@@ -435,6 +441,7 @@ class StudentCenterProfileTest {
         assertEquals(Faculty(17, "bg-fon"), facultyOf("11"))
         assertEquals(Faculty(19, "bg-farm"), facultyOf("13"))
         assertEquals(Faculty(23, "bg-sum"), facultyOf("17"))
+        assertEquals(Faculty(29, "bg-fiz"), facultyOf("1D"))
         assertEquals(Faculty(32, "bg-matf"), facultyOf("20"))
         assertEquals(Faculty(42, "bg-viser"), facultyOf("2A"))
         assertEquals(Faculty(58, "bg-bio"), facultyOf("3A"))

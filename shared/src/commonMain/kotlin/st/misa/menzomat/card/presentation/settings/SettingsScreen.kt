@@ -55,19 +55,20 @@ import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ThemeMode
 import st.misa.menzomat.card.presentation.rememberBugReportDraft
 import st.misa.menzomat.shared.resources.Res
-import st.misa.menzomat.shared.resources.about_license
-import st.misa.menzomat.shared.resources.about_privacy
 import st.misa.menzomat.shared.resources.about_report
 import st.misa.menzomat.shared.resources.about_source
-import st.misa.menzomat.shared.resources.about_terms
 import st.misa.menzomat.shared.resources.about_tip
 import st.misa.menzomat.shared.resources.about_version
 import st.misa.menzomat.shared.resources.history_title
+import st.misa.menzomat.shared.resources.legal_license
+import st.misa.menzomat.shared.resources.legal_privacy
+import st.misa.menzomat.shared.resources.legal_terms
 import st.misa.menzomat.shared.resources.nav_history
 import st.misa.menzomat.shared.resources.report_failed
 import st.misa.menzomat.shared.resources.settings_about_section
 import st.misa.menzomat.shared.resources.settings_back
 import st.misa.menzomat.shared.resources.settings_dynamic_color
+import st.misa.menzomat.shared.resources.settings_legal_section
 import st.misa.menzomat.shared.resources.settings_open_on_tap
 import st.misa.menzomat.shared.resources.settings_profile_auto
 import st.misa.menzomat.shared.resources.settings_profile_section
@@ -163,6 +164,7 @@ fun SettingsScreen(
                 QuickAccessSection(snackbarHostState)
                 ThemeSection(state, actions)
                 AboutSection(actions)
+                LegalSection()
             }
         }
     }
@@ -273,17 +275,31 @@ private fun ThemeSection(state: SettingsUiState, actions: SettingsActions) {
 private fun AboutSection(actions: SettingsActions) {
     SectionTitle(stringResource(Res.string.settings_about_section))
     val version = LocalPlatformServices.current.appInfo.versionName
-    val uriHandler = LocalUriHandler.current
-    val openUrl = { url: String -> { runCatching { uriHandler.openUri(url) }; Unit } }
+    val openUrl = urlOpener()
     InfoCard(rowGap = MaterialTheme.spacing.small) {
         if (version.isNotBlank()) InfoRow(stringResource(Res.string.about_version), version, icon = Icons.Rounded.Info)
         LinkRow(stringResource(Res.string.about_source), Icons.Rounded.Code, openUrl(SOURCE_URL))
         LinkRow(stringResource(Res.string.about_tip), Icons.Rounded.LunchDining, openUrl(TIP_URL))
         LinkRow(stringResource(Res.string.about_report), Icons.Rounded.BugReport, actions::onReportBug)
-        LinkRow(stringResource(Res.string.about_privacy), Icons.Rounded.PrivacyTip, openUrl(PRIVACY_URL))
-        LinkRow(stringResource(Res.string.about_terms), Icons.Rounded.Description, openUrl(TERMS_URL))
-        LinkRow(stringResource(Res.string.about_license), Icons.Rounded.Gavel, openUrl(LICENSE_URL))
     }
+}
+
+@Composable
+private fun LegalSection() {
+    SectionTitle(stringResource(Res.string.settings_legal_section))
+    val openUrl = urlOpener()
+    InfoCard(rowGap = MaterialTheme.spacing.small) {
+        LinkRow(stringResource(Res.string.legal_privacy), Icons.Rounded.PrivacyTip, openUrl(PRIVACY_URL))
+        LinkRow(stringResource(Res.string.legal_terms), Icons.Rounded.Description, openUrl(TERMS_URL))
+        LinkRow(stringResource(Res.string.legal_license), Icons.Rounded.Gavel, openUrl(LICENSE_URL))
+    }
+}
+
+/** What a row does to open its link; nothing happens on a phone without a browser. */
+@Composable
+private fun urlOpener(): (String) -> () -> Unit {
+    val uriHandler = LocalUriHandler.current
+    return { url -> { runCatching { uriHandler.openUri(url) } } }
 }
 
 private const val SOURCE_URL = "https://github.com/MikMik1011/menzomat"

@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import okio.IOException
 import st.misa.menzomat.card.domain.model.CardReadError
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ScanEvent
@@ -186,7 +185,7 @@ class CardViewModel(
             // On its own, so that it still goes through when it takes longer than the screen waits for it.
             val deletion = viewModelScope.launch { savedCards.deleteCard(dump) }
             withTimeoutOrNull(SAVED_CARDS_TIMEOUT) { deletion.join() }
-            val isDone = replaceStoredCard(dump, by = answerOrNull { nextCardAfter(dump) })
+            val isDone = repository.replaceLastDump(dump, by = answerOrNull { nextCardAfter(dump) })
             // Unless another card is being deleted by now.
             if (!isDone) deletedDump.compareAndSet(dump, null)
         }
@@ -203,13 +202,6 @@ class CardViewModel(
             .firstNotNullOfOrNull { student ->
                 savedCards.cardOf(student.id)?.takeUnless { status == CardStatus.NotEligible && it.uid == deleted.uid }
             }
-    }
-
-    /** [CardRepository.replaceLastDump], and false also when [by] cannot be stored; the stored card is then left as it is. */
-    private suspend fun replaceStoredCard(shown: CardDump?, by: CardDump?): Boolean = try {
-        repository.replaceLastDump(shown, by)
-    } catch (_: IOException) {
-        false
     }
 
     /**
@@ -241,7 +233,7 @@ class CardViewModel(
         opening?.cancel()
         opening = viewModelScope.launch {
             val card = answerOrNull { savedCards.cardOf(studentId) } ?: return@launch
-            if (replaceStoredCard(shown, by = card)) error.value = null
+            if (repository.replaceLastDump(shown, by = card)) error.value = null
         }
     }
 

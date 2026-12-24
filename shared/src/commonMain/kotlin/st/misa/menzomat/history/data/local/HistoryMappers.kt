@@ -17,6 +17,9 @@ import kotlin.time.Instant
 /** The student id of a new row, which [HistoryDao.record] fills in. */
 private const val NOT_KNOWN_YET = 0L
 
+/** Study levels that were renamed: a student stored under the old name still has the same level. */
+private val RENAMED_STUDY_LEVELS = mapOf("Master" to StudyLevel.Postgraduate)
+
 private val json = Json { ignoreUnknownKeys = true }
 
 internal fun CardSnapshot.toStudentEntity() = StudentEntity(
@@ -54,7 +57,7 @@ internal fun CardSnapshot.toScanEntity(startsEmpty: Boolean = false) = ScanEntit
 internal fun StudentEntity.toSavedStudent() = SavedStudent(
     id = id,
     key = StudentKey(profileId, facultyId, studentIndex),
-    details = StudentDetails(firstName, lastName, studyYear, StudyLevel.valueOf(studyLevel)),
+    details = StudentDetails(firstName, lastName, studyYear, RENAMED_STUDY_LEVELS[studyLevel] ?: StudyLevel.valueOf(studyLevel)),
 )
 
 internal fun ScanEntity.toSavedScan() = SavedScan(

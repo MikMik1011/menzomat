@@ -24,12 +24,6 @@ internal class StudentCenter(
      */
     val facultyKeys: Map<Int, String>,
     val mealSchedule: MealSchedule,
-    /**
-     * Whether this center writes the medical check-up date (file 0x09). Where it does not, an empty one says
-     * nothing about the student, so the row is left out instead of showing "not done"; a date that is there
-     * is still shown.
-     */
-    val writesMedicalCheck: Boolean,
     /** Whether meals left at the end of a month still count through the next one. */
     val carriesMealsOver: Boolean,
     /**
@@ -65,7 +59,6 @@ internal object StudentCenters {
             lunch = ServingWindow(LocalTime(11, 0), LocalTime(15, 0)),
             dinner = ServingWindow(LocalTime(17, 0), LocalTime(20, 0), WEEKDAYS),
         ),
-        writesMedicalCheck = true,
         carriesMealsOver = true,
         writesCardExpiry = true,
     )
@@ -90,6 +83,7 @@ internal object StudentCenters {
             17 to "bg-fon", // Faculty of Organizational Sciences
             19 to "bg-farm", // Faculty of Pharmacy
             23 to "bg-sum", // Faculty of Forestry
+            29 to "bg-fiz", // Faculty of Physics
             32 to "bg-matf", // Faculty of Mathematics
             42 to "bg-viser", // VIŠER, a department of the Academy of Technical and Art Applied Studies (not part of the university)
             58 to "bg-bio", // Faculty of Biology
@@ -100,8 +94,6 @@ internal object StudentCenters {
             lunch = ServingWindow(LocalTime(11, 0), LocalTime(15, 0)),
             dinner = ServingWindow(LocalTime(17, 0), LocalTime(20, 30), WEEKDAYS),
         ),
-        // Belgrade's terminals leave the check-up date empty.
-        writesMedicalCheck = false,
         // Belgrade does not carry meals over: they expire with their month.
         carriesMealsOver = false,
         // Belgrade writes the first renewal date into file 0x01 and nothing when the card is renewed.

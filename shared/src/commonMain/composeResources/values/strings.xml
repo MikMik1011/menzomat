@@ -25,6 +25,7 @@
     <string name="error_tag_lost">Veza sa karticom je prekinuta.</string>
     <string name="error_not_desfire">Ovo nije MIFARE DESFire kartica.</string>
     <string name="error_no_apps">Na kartici nema podataka koji se mogu pročitati.</string>
+    <string name="error_not_stored">Kartica nije sačuvana.</string>
     <string name="error_communication">Greška u komunikaciji sa karticom: %1$s</string>
     <string name="error_communication_unknown">Greška u komunikaciji sa karticom.</string>
     <string name="error_dismiss">Zatvori</string>
@@ -50,7 +51,7 @@
     <string name="expiry_soon_one">Kartica ističe za %1$d dan</string>
     <string name="expiry_soon_other">Kartica ističe za %1$d dana</string>
     <string name="study_year">%1$d. godina</string>
-    <string name="study_year_master">%1$d. godina master studija</string>
+    <string name="study_year_postgraduate">%1$d. godina master/doktorskih</string>
 
     <string name="meals_breakfast">Doručak</string>
     <string name="meals_lunch">Ručak</string>
@@ -76,7 +77,6 @@
     <string name="warnings_collapse">Sakrij polja</string>
     <string name="warning_line">%1$s: %2$s</string>
     <string name="extra_medical_check">Poslednji sistematski pregled</string>
-    <string name="extra_medical_check_none">Nije urađen</string>
     <string name="extra_transaction_counter">Menza XP</string>
     <string name="faculty_number">Fakultet %1$d</string>
     <string name="faculty_unknown">Nepoznat fakultet</string>
@@ -102,6 +102,7 @@
     <string name="faculty_bg_viser">Visoka škola elektrotehnike i računarstva</string>
     <string name="faculty_bg_bio">Biološki fakultet</string>
     <string name="faculty_bg_ekof">Ekonomski fakultet</string>
+    <string name="faculty_bg_fiz">Fizički fakultet</string>
     <string name="faculty_bg_matf">Matematički fakultet</string>
     <string name="faculty_bg_fb">Fakultet bezbednosti</string>
     <string name="faculty_bg_sum">Šumarski fakultet</string>
@@ -163,10 +164,12 @@
     <string name="settings_about_section">O aplikaciji</string>
     <string name="about_version">Verzija</string>
     <string name="about_source">Izvorni kod</string>
-    <string name="about_license">Licenca</string>
-    <string name="about_privacy">Politika privatnosti</string>
-    <string name="about_terms">Uslovi korišćenja</string>
     <string name="about_tip">Časti autora ručkom u menzi</string>
+
+    <string name="settings_legal_section">Pravne informacije</string>
+    <string name="legal_privacy">Politika privatnosti</string>
+    <string name="legal_terms">Uslovi korišćenja</string>
+    <string name="legal_license">Licenca</string>
 
     <!-- History -->
     <string name="nav_card">Kartica</string>

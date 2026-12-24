@@ -136,6 +136,15 @@ class DefaultHistoryRepositoryTest {
         assertEquals(emptyList(), scansOf(id))
     }
 
+    /** Doctoral years share the label of master's years since, and the level was renamed with that. */
+    @Test
+    fun `a student stored under the old name of the postgraduate level is still shown`() = runTest {
+        saveNew(card())
+        database.useWriterConnection { it.executeSQL("UPDATE students SET study_level = 'Master'") }
+
+        assertEquals(StudyLevel.Postgraduate, repository.cards.first().single().details.studyLevel)
+    }
+
     @Test
     fun `the saved card read last comes first`() = runTest {
         val first = saveNew(card(uid = "04AA", index = "1/22", readAt = 1_000))

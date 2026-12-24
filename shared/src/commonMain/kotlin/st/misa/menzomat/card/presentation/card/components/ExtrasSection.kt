@@ -12,7 +12,6 @@ import st.misa.menzomat.card.domain.model.ExtraValue
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.extra_medical_check
-import st.misa.menzomat.shared.resources.extra_medical_check_none
 import st.misa.menzomat.ui.components.InfoCard
 import st.misa.menzomat.ui.components.InfoRow
 import st.misa.menzomat.ui.platform.LocalPlatformServices
@@ -49,5 +48,4 @@ private fun extraLabel(extra: ExtraField): String = knownExtraLabel(extra.key)?.
 private fun extraValue(extra: ExtraField): String = when (val value = extra.value) {
     is ExtraValue.Text -> value.text
     is ExtraValue.Date -> LocalPlatformServices.current.dateFormatter.mediumDate(value.date)
-    ExtraValue.Absent -> if (extra.key == "medical-check") stringResource(Res.string.extra_medical_check_none) else "–"
 }
