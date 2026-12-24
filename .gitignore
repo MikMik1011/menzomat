@@ -15,3 +15,6 @@ keystore.properties
 *.keystore
 __pycache__/
 *.py[cod]
+
+# Xcode
+xcuserdata/
