@@ -527,6 +527,19 @@ class HistoryViewModelTest {
     }
 
     @Test
+    fun `another month does not carry the question`() = runTest {
+        historiesToAskAbout(ana)
+        val viewModel = viewModel(today = LocalDate(2027, 1, 5))
+
+        val later = state(viewModel)
+        assertEquals(YearMonth(2027, 1), later.month)
+        assertNull(later.monthPeriod?.start)
+
+        viewModel.onEarlier()
+        assertNotNull(state(viewModel).monthPeriod?.start)
+    }
+
+    @Test
     fun `an answer adds its meals to the month and the year`() = runTest {
         historiesToAskAbout(ana)
         val viewModel = viewModel()
@@ -574,9 +587,9 @@ class HistoryViewModelTest {
         history.answer(ana.id, MonthAnswer(YearMonth(2026, 12), eaten = null))
         val isRead = CompletableDeferred<Unit>()
         val slow = object : HistoryRepository by history {
-            override fun answers(studentId: Long) = flow {
+            override fun history(studentId: Long) = flow {
                 isRead.await()
-                emitAll(history.answers(studentId))
+                emitAll(history.history(studentId))
             }
         }
         val viewModel = viewModel(history = slow)

@@ -3,6 +3,7 @@ package st.misa.menzomat.history.data.local
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -47,7 +48,7 @@ class HistoryDaoTest {
 
         assertEquals(listOf(student.copy(id = id)), dao.studentsWithCard().first())
         assertEquals(listOf(card.copy(studentId = id)), dao.savedCards())
-        assertEquals(listOf(full, sparse).map { it.copy(studentId = id) }, dao.scans(id).first().map { it.copy(id = 0) })
+        assertEquals(listOf(full, sparse).map { it.copy(studentId = id) }, scansOf(id).map { it.copy(id = 0) })
     }
 
     @Test
@@ -55,7 +56,7 @@ class HistoryDaoTest {
         val id = dao.record(student(), card("old"), scan(seen = 1_000), addCard = true)!!
         dao.record(student(), card("new"), scan(seen = 9_000), addCard = false)
 
-        val row = dao.scans(id).first().single()
+        val row = scansOf(id).single()
         assertEquals(1_000L to 9_000L, row.firstSeen to row.lastSeen)
         assertEquals("new", dao.savedCard(id)?.dump) // the copy is replaced even when no number changed
     }
@@ -65,7 +66,7 @@ class HistoryDaoTest {
         val id = dao.record(student(), card(), scan().copy(startsEmpty = true), addCard = true)!!
         dao.record(student(), card(), scan(seen = 9_000), addCard = false)
 
-        assertEquals(listOf(true), dao.scans(id).first().map { it.startsEmpty })
+        assertEquals(listOf(true), scansOf(id).map { it.startsEmpty })
     }
 
     @Test
@@ -73,7 +74,7 @@ class HistoryDaoTest {
         val id = dao.record(student(), card(), scan(uid = "04AA"), addCard = true)!!
         dao.record(student(), card(), scan(uid = "04BB"), addCard = false)
 
-        assertEquals(listOf("04AA", "04BB"), dao.scans(id).first().map { it.cardUid })
+        assertEquals(listOf("04AA", "04BB"), scansOf(id).map { it.cardUid })
     }
 
     @Test
@@ -81,11 +82,11 @@ class HistoryDaoTest {
         val id = dao.record(student(), card(), scan(uid = "04AA", seen = 1_000), addCard = true)!!
         dao.record(student(), card(), scan(uid = "04BB", seen = 2_000), addCard = false)
         dao.record(student(), card(), scan(uid = "04AA", seen = 3_000), addCard = false)
-        assertEquals(listOf(3_000L, 2_000L), dao.scans(id).first().map { it.lastSeen })
+        assertEquals(listOf(3_000L, 2_000L), scansOf(id).map { it.lastSeen })
 
         dao.record(student(), card(), scan(uid = "04AA", counter = 103), addCard = false)
         dao.record(student(), card(), scan(uid = "04AA", counter = 100), addCard = false)
-        assertEquals(listOf(100, 100, 103, 100), dao.scans(id).first().map { it.counter })
+        assertEquals(listOf(100, 100, 103, 100), scansOf(id).map { it.counter })
     }
 
     @Test
@@ -114,7 +115,7 @@ class HistoryDaoTest {
             val student = student(index = "$number/24")
             val id = dao.record(student, card(), scan(), addCard = true)!!
             dao.record(student, card(), change(scan()), addCard = false)
-            assertEquals(2, dao.scans(id).first().size, "change $number")
+            assertEquals(2, scansOf(id).size, "change $number")
         }
     }
 
@@ -174,11 +175,11 @@ class HistoryDaoTest {
         assertNull(dao.savedCard(id))
         assertEquals(emptyList(), dao.studentsWithCard().first())
         assertNull(dao.record(student(), card(), scan(counter = 103), addCard = false))
-        assertEquals(1, dao.scans(id).first().size)
+        assertEquals(1, scansOf(id).size)
         assertNull(dao.savedCard(id))
 
         assertEquals(id, dao.record(student(), card(), scan(counter = 103), addCard = true))
-        assertEquals(2, dao.scans(id).first().size)
+        assertEquals(2, scansOf(id).size)
     }
 
     @Test
@@ -186,7 +187,7 @@ class HistoryDaoTest {
         val id = dao.record(student(), card(), scan(), addCard = true)!!
         dao.deleteScans(id)
 
-        assertEquals(emptyList(), dao.scans(id).first())
+        assertEquals(emptyList(), scansOf(id))
         assertEquals(emptyList(), dao.studentsWithScans().first())
         assertEquals(listOf(id), dao.studentsWithCard().first().map { it.id })
         assertNotNull(dao.savedCard(id))
@@ -200,8 +201,8 @@ class HistoryDaoTest {
         val first = scan(counter = 103).copy(startsEmpty = true)
         dao.startScansAnew(id, first)
 
-        assertEquals(listOf(first.copy(studentId = id)), dao.scans(id).first().map { it.copy(id = 0) })
-        assertEquals(1, dao.scans(other).first().size)
+        assertEquals(listOf(first.copy(studentId = id)), scansOf(id).map { it.copy(id = 0) })
+        assertEquals(1, scansOf(other).size)
         assertNotNull(dao.savedCard(id))
     }
 
@@ -221,7 +222,7 @@ class HistoryDaoTest {
         }
 
         assertEquals(listOf(other), dao.studentsWithCard().first().map { it.id })
-        assertEquals(1, dao.scans(other).first().size)
+        assertEquals(1, scansOf(other).size)
         assertEquals("other", dao.savedCard(other)?.dump)
     }
 
@@ -243,7 +244,7 @@ class HistoryDaoTest {
         dao.putMonthAnswer(answer(id, lunch = 4))
         dao.putMonthAnswer(answer(id, lunch = 6))
 
-        assertEquals(listOf(answer(id, month = "2026-11"), answer(id, lunch = 6)), dao.monthAnswers(id).first())
+        assertEquals(listOf(answer(id, month = "2026-11"), answer(id, lunch = 6)), answersOf(id))
     }
 
     @Test
@@ -252,7 +253,7 @@ class HistoryDaoTest {
         val closed = answer(id).copy(eaten = null)
         dao.putMonthAnswer(closed)
 
-        assertEquals(listOf(closed), dao.monthAnswers(id).first())
+        assertEquals(listOf(closed), answersOf(id))
     }
 
     @Test
@@ -263,8 +264,8 @@ class HistoryDaoTest {
         dao.putMonthAnswer(answer(other))
         dao.deleteScans(id)
 
-        assertEquals(emptyList(), dao.monthAnswers(id).first())
-        assertEquals(listOf(answer(other)), dao.monthAnswers(other).first())
+        assertEquals(emptyList(), answersOf(id))
+        assertEquals(listOf(answer(other)), answersOf(other))
     }
 
     @Test
@@ -275,8 +276,8 @@ class HistoryDaoTest {
         dao.putMonthAnswer(answer(other))
         dao.startScansAnew(id, scan().copy(startsEmpty = true))
 
-        assertEquals(emptyList(), dao.monthAnswers(id).first())
-        assertEquals(listOf(answer(other)), dao.monthAnswers(other).first())
+        assertEquals(emptyList(), answersOf(id))
+        assertEquals(listOf(answer(other)), answersOf(other))
     }
 
     @Test
@@ -285,8 +286,41 @@ class HistoryDaoTest {
         dao.putMonthAnswer(answer(id))
         dao.deleteCard(id)
 
-        assertEquals(listOf(answer(id)), dao.monthAnswers(id).first())
+        assertEquals(listOf(answer(id)), answersOf(id))
     }
+
+    @Test
+    fun `deleting the scans never shows them without their answers`() = runTest {
+        assertReadWhole { dao.deleteScans(it) }
+    }
+
+    @Test
+    fun `starting the scans anew never shows the old ones without their answers`() = runTest {
+        assertReadWhole { dao.startScansAnew(it, scan().copy(startsEmpty = true)) }
+    }
+
+    /**
+     * Collects a history while [write] changes it: it is read as it was before or as it is after, nothing between.
+     * Tried many times, since two queries would show the half written only when they answer far enough apart.
+     */
+    private suspend fun assertReadWhole(write: suspend (Long) -> Unit) = repeat(100) { number ->
+        val id = dao.record(student(index = "$number/24"), card(), scan(), addCard = true)!!
+        dao.putMonthAnswer(answer(id))
+        val before = dao.history(id).first()
+        val seen = mutableListOf<StudentHistoryRow>()
+        dao.history(id)
+            .onEach {
+                seen += it
+                if (seen.size == 1) write(id)
+            }
+            .first { it.scans != before.scans && it.answers != before.answers }
+
+        assertEquals(listOf(before, dao.history(id).first()), seen.distinct())
+    }
+
+    private suspend fun scansOf(studentId: Long) = dao.history(studentId).first().scans
+
+    private suspend fun answersOf(studentId: Long) = dao.history(studentId).first().answers
 
     private suspend fun isDismissed(cardUid: String) = dao.cardStatus("ns", 1, "1/22", cardUid).first().isDismissed
 

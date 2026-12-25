@@ -6,6 +6,7 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import androidx.room3.Relation
 
 internal data class MealColumns(val breakfast: Int, val lunch: Int, val dinner: Int)
 
@@ -63,6 +64,13 @@ internal data class MonthAnswerEntity(
     /** `2026-12`. */
     val month: String,
     @Embedded("eaten_") val eaten: MealColumns?,
+)
+
+/** The scans and answers of the student [id], read together. */
+internal data class StudentHistoryRow(
+    val id: Long,
+    @Relation(parentColumns = ["id"], entityColumns = ["student_id"]) val scans: List<ScanEntity>,
+    @Relation(parentColumns = ["id"], entityColumns = ["student_id"]) val answers: List<MonthAnswerEntity>,
 )
 
 /** [savedId] is the student whose card is saved, null when it is not; [isDismissed] that its notice was closed. */

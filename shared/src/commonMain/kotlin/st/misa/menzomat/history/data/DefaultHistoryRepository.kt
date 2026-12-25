@@ -31,7 +31,7 @@ import st.misa.menzomat.history.data.local.toStudentEntity
 import st.misa.menzomat.history.domain.CardSnapshotReader
 import st.misa.menzomat.history.domain.model.CardSnapshot
 import st.misa.menzomat.history.domain.model.MonthAnswer
-import st.misa.menzomat.history.domain.model.SavedScan
+import st.misa.menzomat.history.domain.model.SavedHistory
 import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.repository.CardStatus
 import st.misa.menzomat.history.domain.repository.HistoryRepository
@@ -62,13 +62,9 @@ internal class DefaultHistoryRepository(
 
     override val students: Flow<List<SavedStudent>> = dao.studentsWithScans().toSavedStudents()
 
-    override fun scans(studentId: Long): Flow<List<SavedScan>> = dao.scans(studentId)
-        .map { scans -> scans.map { it.toSavedScan() } }
-        .readAgainAfterFailure(untilThen = emptyList())
-
-    override fun answers(studentId: Long): Flow<List<MonthAnswer>> = dao.monthAnswers(studentId)
-        .map { answers -> answers.map { it.toMonthAnswer() } }
-        .readAgainAfterFailure(untilThen = emptyList())
+    override fun history(studentId: Long): Flow<SavedHistory> = dao.history(studentId)
+        .map { row -> SavedHistory(row.scans.map { it.toSavedScan() }, row.answers.map { it.toMonthAnswer() }) }
+        .readAgainAfterFailure(untilThen = SavedHistory(emptyList(), emptyList()))
 
     // For a student who is gone the database refuses the row, which `write` takes as any failed write.
     override suspend fun answer(studentId: Long, answer: MonthAnswer) =

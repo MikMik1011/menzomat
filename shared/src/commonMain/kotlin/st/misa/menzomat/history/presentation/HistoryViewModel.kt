@@ -196,24 +196,20 @@ class HistoryViewModel(
 
     private fun statusOf(card: LastCard): Flow<CardStatus?> = card.dump?.let(savedCards::statusOf) ?: flowOf(null)
 
-    /** Waits for both, so that a month is never shown without the answer about it. */
-    private fun mealsOf(studentId: Long, profile: CardProfile?): Flow<StudentMeals> {
-        val scans = history.scans(studentId)
-            .distinctUntilChanged()
-            .withIndex()
-            // When a history is deleted, its scans can be gone a moment before its student.
-            .filter { (index, scans) -> index == 0 || scans.isNotEmpty() }
-            .map { it.value }
-        return combine(scans, history.answers(studentId).distinctUntilChanged()) { scans, answers ->
-            val history = mealHistory(
-                scans,
+    private fun mealsOf(studentId: Long, profile: CardProfile?): Flow<StudentMeals> = history.history(studentId)
+        .distinctUntilChanged()
+        .withIndex()
+        // When a history is deleted, its scans can be gone a moment before its student.
+        .filter { (index, saved) -> index == 0 || saved.scans.isNotEmpty() }
+        .map { (_, saved) ->
+            val meals = mealHistory(
+                saved.scans,
                 carriesOver = profile?.carriesMealsOver ?: false,
                 hasTenDayPeriods = profile?.hasTenDayPeriods ?: false,
-                answers = answers,
+                answers = saved.answers,
             )
-            StudentMeals(studentId, history)
+            StudentMeals(studentId, meals)
         }
-    }
 
     private fun shown(
         selection: Selection,

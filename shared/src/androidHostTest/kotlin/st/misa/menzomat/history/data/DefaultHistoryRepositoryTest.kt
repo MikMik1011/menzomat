@@ -46,6 +46,7 @@ import st.misa.menzomat.history.data.local.HistoryDatabase
 import st.misa.menzomat.history.data.local.SavedCardEntity
 import st.misa.menzomat.history.domain.CardSnapshotReader
 import st.misa.menzomat.history.domain.model.MonthAnswer
+import st.misa.menzomat.history.domain.model.SavedHistory
 import st.misa.menzomat.history.domain.model.SavedScan
 import st.misa.menzomat.history.domain.model.StudentDetails
 import st.misa.menzomat.history.domain.model.StudentKey
@@ -103,7 +104,9 @@ class DefaultHistoryRepositoryTest {
 
     private suspend fun savedIds(): List<Long> = repository.cards.first().map { it.id }
 
-    private suspend fun scansOf(studentId: Long): List<SavedScan> = repository.scans(studentId).first()
+    private suspend fun scansOf(studentId: Long): List<SavedScan> = repository.history(studentId).first().scans
+
+    private suspend fun answersOf(studentId: Long): List<MonthAnswer> = repository.history(studentId).first().answers
 
     private suspend fun countersOf(studentId: Long): List<Int> = scansOf(studentId).map { it.numbers.counter }
 
@@ -594,7 +597,7 @@ class DefaultHistoryRepositoryTest {
         repository.answer(id, answered.copy(eaten = null))
         repository.answer(id, answered)
 
-        assertEquals(listOf(closed, answered), repository.answers(id).first())
+        assertEquals(listOf(closed, answered), answersOf(id))
     }
 
     @Test
@@ -605,7 +608,7 @@ class DefaultHistoryRepositoryTest {
         repository.deleteHistory(id)
 
         assertEquals(1, scansOf(id).size)
-        assertEquals(emptyList(), repository.answers(id).first())
+        assertEquals(emptyList(), answersOf(id))
     }
 
     @Test
@@ -620,8 +623,8 @@ class DefaultHistoryRepositoryTest {
 
         repository.answer(gone, answer)
 
-        assertEquals(emptyList(), repository.answers(gone).first())
-        assertEquals(listOf(answer), repository.answers(kept).first())
+        assertEquals(emptyList(), answersOf(gone))
+        assertEquals(listOf(answer), answersOf(kept))
     }
 
     @Test
@@ -652,8 +655,7 @@ class DefaultHistoryRepositoryTest {
         assertNull(failing.cardOf(1))
         assertEquals(emptyList(), failing.cards.first())
         assertEquals(emptyList(), failing.students.first())
-        assertEquals(emptyList(), failing.scans(1).first())
-        assertEquals(emptyList(), failing.answers(1).first())
+        assertEquals(SavedHistory(emptyList(), emptyList()), failing.history(1).first())
         assertEquals(CardStatus.NotSaved(anasKey, ana, false), failing.statusOf(card()).first())
     }
 
@@ -672,8 +674,7 @@ class DefaultHistoryRepositoryTest {
 
         override fun studentsWithCard() = shaky(dao.studentsWithCard())
         override fun studentsWithScans() = shaky(dao.studentsWithScans())
-        override fun scans(studentId: Long) = shaky(dao.scans(studentId))
-        override fun monthAnswers(studentId: Long) = shaky(dao.monthAnswers(studentId))
+        override fun history(studentId: Long) = shaky(dao.history(studentId))
         override fun cardStatus(profileId: String, facultyId: Int, studentIndex: String, cardUid: String) =
             shaky(dao.cardStatus(profileId, facultyId, studentIndex, cardUid))
     }
@@ -690,8 +691,9 @@ class DefaultHistoryRepositoryTest {
 
         assertEquals(listOf(id), shaky.cards.first { it.isNotEmpty() }.map { it.id })
         assertEquals(listOf(id), shaky.students.first { it.isNotEmpty() }.map { it.id })
-        assertEquals(1, shaky.scans(id).first { it.isNotEmpty() }.size)
-        assertEquals(listOf(answer), shaky.answers(id).first { it.isNotEmpty() })
+        val history = shaky.history(id).first { it.scans.isNotEmpty() }
+        assertEquals(1, history.scans.size)
+        assertEquals(listOf(answer), history.answers)
         assertEquals(CardStatus.Saved(id), shaky.statusOf(card()).first { it is CardStatus.Saved })
         shaky.statusOf(friend).first { it is CardStatus.NotSaved && it.isNoticeDismissed }
     }

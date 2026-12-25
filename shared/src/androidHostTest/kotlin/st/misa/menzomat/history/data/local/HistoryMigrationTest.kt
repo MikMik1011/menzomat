@@ -58,7 +58,7 @@ class HistoryMigrationTest {
         val migrated = Room.databaseBuilder<HistoryDatabase>(file.absolutePath).setDriver(BundledSQLiteDriver()).build()
         val answer = MonthAnswerEntity(studentId = 7, month = "2026-12", eaten = MealColumns(1, 2, 3))
         migrated.historyDao().putMonthAnswer(answer)
-        assertEquals(listOf(answer), migrated.historyDao().monthAnswers(7).first())
+        assertEquals(listOf(answer), migrated.historyDao().history(7).first().answers)
         migrated.close()
 
         open().use { database ->

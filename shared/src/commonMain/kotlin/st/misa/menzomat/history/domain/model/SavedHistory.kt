@@ -39,6 +39,9 @@ data class SavedScan(
 /** What the student said was eaten in [month] up to its first scan. [eaten] is null when they closed the question. */
 data class MonthAnswer(val month: YearMonth, val eaten: MealBalance?)
 
+/** One student's history as of one moment: the scans in the order they were made, the answers by month. */
+data class SavedHistory(val scans: List<SavedScan>, val answers: List<MonthAnswer>)
+
 data class CardSnapshot(
     val key: StudentKey,
     val details: StudentDetails,
