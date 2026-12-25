@@ -1,6 +1,7 @@
 package st.misa.menzomat.history.domain.meals
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 import st.misa.menzomat.card.domain.model.Meal
@@ -20,7 +21,10 @@ data class MonthStart(
     val suggested: MealBalance,
     /** False when another total could be right too. */
     val isCertain: Boolean,
-)
+) {
+    /** The days the meals that are not [shown] are from. */
+    val days: LocalDateRange get() = month.firstDay..upTo
+}
 
 /**
  * Null when the balance month, left to buy or the last transaction cannot be read, or that transaction is from another

@@ -192,6 +192,12 @@
     <string name="history_total">Ukupno</string>
     <string name="history_no_meals">Nema obroka</string>
     <string name="history_undated">Bez datuma, %1$s</string>
+    <string name="history_start_notice">Obroci, %1$s</string>
+    <string name="history_start_enter">Unesi</string>
+    <string name="history_start_question">Koliko obroka, %1$s?</string>
+    <string name="history_start_change">Izmeni</string>
+    <string name="history_fewer">Manje, %1$s</string>
+    <string name="history_more">Više, %1$s</string>
     <string name="history_not_known">nije poznato</string>
     <string name="history_description">%1$s: %2$s</string>
     <string name="history_weekdays">P U S Č P S N</string>

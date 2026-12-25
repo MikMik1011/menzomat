@@ -192,6 +192,12 @@
     <string name="history_total">Total</string>
     <string name="history_no_meals">No meals</string>
     <string name="history_undated">Undated, %1$s</string>
+    <string name="history_start_notice">Meals, %1$s</string>
+    <string name="history_start_enter">Enter</string>
+    <string name="history_start_question">How many meals, %1$s?</string>
+    <string name="history_start_change">Change</string>
+    <string name="history_fewer">Fewer, %1$s</string>
+    <string name="history_more">More, %1$s</string>
     <string name="history_not_known">not known</string>
     <string name="history_description">%1$s: %2$s</string>
     <string name="history_weekdays">M T W T F S S</string>

@@ -153,7 +153,7 @@ private fun countedStart(
 private fun CountedStart.mealsBeforeShown(): MealRecord? {
     val total = total ?: return null
     val meals = mealBalance { maxOf(total[it] - start.shown[it], 0) }
-    return if (meals.isEmpty) null else MealRecord(start.month.firstDay..start.upTo, meals)
+    return if (meals.isEmpty) null else MealRecord(start.days, meals)
 }
 
 /** Each of these meals as one that may have been eaten on any of [days]. */
