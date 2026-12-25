@@ -4,10 +4,16 @@
     <!-- Card -->
     <string name="card_title">Menzomat</string>
     <string name="action_settings">Settings</string>
-    <string name="action_delete_data">Delete saved card</string>
-    <string name="delete_data_title">Delete the saved card?</string>
+    <string name="action_delete_data">Delete card</string>
+    <string name="delete_data_title">Delete this card?</string>
     <string name="delete_data_confirm">Delete</string>
     <string name="delete_data_cancel">Cancel</string>
+
+    <string name="card_save">Save card</string>
+    <string name="card_save_question">Save card?</string>
+    <string name="card_save_question_meals">Save card and meals?</string>
+    <string name="card_save_confirm">Save</string>
+    <string name="card_choices_show">Show saved cards</string>
 
     <string name="prompt_title">Tap your card</string>
     <string name="reading_title">Reading card…</string>
@@ -38,14 +44,12 @@
     <string name="holder_unknown">Unknown cardholder</string>
     <string name="expiry_today">Card expires today</string>
     <string name="expiry_yesterday">Card expired yesterday</string>
-    <plurals name="expiry_ago">
-        <item quantity="one">Card expired %1$d day ago</item>
-        <item quantity="other">Card expired %1$d days ago</item>
-    </plurals>
-    <plurals name="expiry_soon">
-        <item quantity="one">Card expires in %1$d day</item>
-        <item quantity="other">Card expires in %1$d days</item>
-    </plurals>
+    <!-- The language of this file, which decides between the _one and _other texts: the phone's can be another one. -->
+    <string name="plural_rule">en</string>
+    <string name="expiry_ago_one">Card expired %1$d day ago</string>
+    <string name="expiry_ago_other">Card expired %1$d days ago</string>
+    <string name="expiry_soon_one">Card expires in %1$d day</string>
+    <string name="expiry_soon_other">Card expires in %1$d days</string>
     <string name="study_year">Year %1$d</string>
     <string name="study_year_postgraduate">Master's/doctoral year %1$d</string>
 
@@ -166,4 +170,32 @@
     <string name="legal_privacy">Privacy policy</string>
     <string name="legal_terms">Terms of service</string>
     <string name="legal_license">License</string>
+
+    <!-- History -->
+    <string name="nav_card">Card</string>
+    <string name="nav_history">History</string>
+    <string name="history_title">Meal history</string>
+    <string name="history_about">See what you eat by day and month.</string>
+    <string name="history_privacy">Everything stays on this phone. You can change this anytime.</string>
+    <string name="history_turn_on">Turn on</string>
+    <string name="history_scan_every_meal">Scan your card after every meal</string>
+    <string name="history_scan_every_meal_why">Otherwise meals can be missing or have no date.</string>
+    <string name="history_got_it">Got it</string>
+    <string name="history_save_name">Save %1$s?</string>
+    <string name="history_off">History is off</string>
+    <string name="history_month">Month</string>
+    <string name="history_year">Year</string>
+    <string name="history_earlier">Earlier</string>
+    <string name="history_later">Later</string>
+    <string name="history_meals_one">meal</string>
+    <string name="history_meals_other">meals</string>
+    <string name="history_total">Total</string>
+    <string name="history_no_meals">No meals</string>
+    <string name="history_undated">Undated, %1$s</string>
+    <string name="history_not_known">not known</string>
+    <string name="history_description">%1$s: %2$s</string>
+    <string name="history_weekdays">M T W T F S S</string>
+    <string name="history_months">J F M A M J J A S O N D</string>
+    <string name="history_delete">Delete history</string>
+    <string name="history_delete_title">Delete the history of %1$s?</string>
 </resources>

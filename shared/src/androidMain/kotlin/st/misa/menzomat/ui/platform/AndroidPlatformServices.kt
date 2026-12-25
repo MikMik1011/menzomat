@@ -12,6 +12,8 @@ import android.content.Intent
 import android.content.pm.LabeledIntent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.icu.text.DateIntervalFormat
+import android.icu.util.DateInterval
 import android.net.Uri
 import android.nfc.NfcAdapter
 import android.os.Build
@@ -228,6 +230,22 @@ internal fun shortMonthText(month: java.time.YearMonth, locale: Locale, yearForm
     return DateTimeFormatter.ofPattern(pattern, locale).format(month).replaceFirstChar { it.titlecase(locale) }
 }
 
+/** ICU knows how each language shortens a range of days. The days are read as midnights in UTC, and written in it. */
+private fun dayRangeText(first: java.time.LocalDate, last: java.time.LocalDate, locale: Locale): String {
+    val format = DateIntervalFormat.getInstance("dMMM", locale)
+    format.timeZone = android.icu.util.TimeZone.getTimeZone("UTC")
+    fun java.time.LocalDate.utcMillis() = toEpochDay() * MILLIS_PER_DAY
+    return withoutLeadingZeros(format.format(DateInterval(first.utcMillis(), last.utcMillis())), locale)
+}
+
+/** Serbian ranges come out as "06.–26. nov", while the app writes every other Serbian date without the zeros. */
+internal fun withoutLeadingZeros(days: String, locale: Locale): String =
+    if (locale.language == "sr") days.replace(LEADING_ZERO, "") else days
+
+private val LEADING_ZERO = Regex("""\b0(?=\d)""")
+
+private const val MILLIS_PER_DAY = 86_400_000L
+
 /** Reads the phone's locale when created, so create one per screen or widget update. */
 internal class AndroidDateFormatter : DateFormatter {
     private val locale = Locale.getDefault()
@@ -238,6 +256,9 @@ internal class AndroidDateFormatter : DateFormatter {
     override fun monthAndYear(month: YearMonth): String = monthYearText(month.toJava(), locale)
 
     override fun shortMonth(month: YearMonth, yearForm: YearForm): String = shortMonthText(month.toJava(), locale, yearForm)
+
+    override fun dayRange(first: LocalDate, last: LocalDate): String =
+        dayRangeText(first.toJavaLocalDate(), last.toJavaLocalDate(), locale)
 
     private fun YearMonth.toJava() = java.time.YearMonth.of(year, month.ordinal + 1)
 }

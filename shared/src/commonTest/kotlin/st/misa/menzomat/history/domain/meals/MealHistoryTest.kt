@@ -1,0 +1,437 @@
+package st.misa.menzomat.history.domain.meals
+
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.yearMonth
+import st.misa.menzomat.card.domain.model.Meal
+import st.misa.menzomat.card.domain.model.MealBalance
+import st.misa.menzomat.history.domain.model.SavedScan
+import st.misa.menzomat.history.domain.model.ScanNumbers
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.time.Instant
+
+class MealHistoryTest {
+    private val full = m(10, 20, 15)
+
+    private fun m(breakfast: Int, lunch: Int, dinner: Int) = MealBalance(breakfast, lunch, dinner)
+
+    private fun december(day: Int) = LocalDate(2026, 12, day)
+
+    private fun noon(date: LocalDate): Instant = date.atTime(12, 0).toInstant(CARD_TIME_ZONE)
+
+    /** A scan on [seen] of a card whose last transaction was on [date]. */
+    private fun scan(
+        date: LocalDate?,
+        last: MealBalance,
+        counter: Int = 100,
+        balance: MealBalance = full,
+        left: MealBalance = m(5, 5, 5),
+        seen: LocalDate = checkNotNull(date),
+        lastSeen: LocalDate = seen,
+        uid: String = "A",
+        month: YearMonth = seen.yearMonth,
+        startsEmpty: Boolean = false,
+    ) = SavedScan(
+        id = 0,
+        firstSeen = noon(seen),
+        lastSeen = noon(lastSeen),
+        numbers = ScanNumbers(
+            cardUid = uid,
+            balanceMonth = month,
+            balance = balance,
+            leftToBuy = left,
+            nextMonth = null,
+            counter = counter,
+            lastTransactionDate = date,
+            lastTransactionMeals = last,
+            cashRsd = null,
+        ),
+        startsEmpty = startsEmpty,
+    )
+
+    private fun historyOf(vararg scans: SavedScan, carriesOver: Boolean = true) =
+        assertNotNull(mealHistory(scans.toList(), carriesOver))
+
+    private fun on(date: LocalDate, meals: MealBalance) = MealRecord(date..date, meals)
+
+    private fun MealHistory.possibleOn(date: LocalDate): Set<Meal> =
+        possible.filter { date in it.days }.map { it.meal }.toSet()
+
+    private val everyMeal = Meal.entries.toSet()
+
+    @Test
+    fun `there is no history without scans`() {
+        assertNull(mealHistory(emptyList(), carriesOver = true))
+    }
+
+    @Test
+    fun `one scan has the meals it shows`() {
+        val history = historyOf(scan(december(21), m(0, 2, 1), seen = december(22)))
+
+        assertEquals(listOf(on(december(21), m(0, 2, 1))), history.records)
+        assertEquals(december(21), history.firstDay)
+        assertEquals(december(22), history.lastDay)
+        assertEquals(Meal.entries.map { PossibleMeal(it, december(22)..december(22)) }, history.possible)
+    }
+
+    @Test
+    fun `one scan after a purchase has no meals`() {
+        val history = historyOf(scan(december(21), MealBalance.NONE))
+
+        assertEquals(emptyList(), history.records)
+        assertEquals(december(21), history.firstDay)
+        assertEquals(december(21), history.lastDay)
+    }
+
+    @Test
+    fun `days are those where the card is used`() {
+        val lateEvening = Instant.parse("2026-12-21T23:30:00Z") // half past midnight in Belgrade
+        val scan = scan(december(22), MealBalance.NONE).copy(firstSeen = lateEvening, lastSeen = lateEvening)
+
+        assertEquals(december(22), historyOf(scan).firstDay)
+    }
+
+    @Test
+    fun `later scans add to the first one and count nothing twice`() {
+        val history = historyOf(
+            scan(december(21), m(0, 2, 1), seen = december(22)),
+            scan(december(22), m(0, 1, 0), counter = 103, balance = m(10, 19, 15)),
+        )
+
+        assertEquals(listOf(on(december(21), m(0, 2, 1)), on(december(22), m(0, 1, 0))), history.records)
+        assertEquals(4, history.records.sumOf { it.meals.total })
+    }
+
+    @Test
+    fun `an unreadable scan is left out`() {
+        val history = historyOf(
+            scan(december(14), m(0, 1, 0)),
+            scan(null, m(0, 1, 0), counter = 103, balance = m(10, 19, 15), seen = december(15)),
+            scan(december(15), m(0, 1, 1), counter = 106, balance = m(10, 19, 14)),
+        )
+
+        assertEquals(listOf(on(december(14), m(0, 1, 0)), on(december(15), m(0, 1, 1))), history.records)
+    }
+
+    @Test
+    fun `any meal is possible after the last scan that could be read`() {
+        val history = historyOf(
+            scan(december(14), m(0, 1, 0)),
+            scan(null, m(0, 1, 0), counter = 103, balance = m(10, 19, 15), seen = december(16)),
+        )
+
+        assertEquals(december(16), history.lastDay)
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(14)))
+        assertEquals(everyMeal, history.possibleOn(december(15)))
+        assertEquals(everyMeal, history.possibleOn(december(16)))
+    }
+
+    @Test
+    fun `a history with only unreadable scans has its days and no meals`() {
+        val history = historyOf(scan(null, m(0, 1, 0), seen = december(14), lastSeen = december(16)))
+
+        assertEquals(MealHistory(emptyList(), emptyList(), december(14), december(16)), history)
+    }
+
+    @Test
+    fun `meals on the same day are added up`() {
+        val history = historyOf(
+            scan(december(14), MealBalance.NONE),
+            scan(december(15), m(0, 1, 0), counter = 103, balance = m(10, 19, 15)),
+            scan(december(15), m(0, 1, 1), counter = 106, balance = m(10, 19, 14)),
+        )
+
+        assertEquals(listOf(on(december(15), m(0, 1, 1))), history.records)
+    }
+
+    @Test
+    fun `a replacement card starts from its own first scan`() {
+        val history = historyOf(
+            scan(december(18), m(0, 1, 0)),
+            scan(december(21), MealBalance.NONE, counter = 400, balance = m(3, 4, 5), uid = "B"),
+        )
+
+        assertEquals(listOf(on(december(18), m(0, 1, 0))), history.records)
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(18)))
+        for (day in 19..21) assertEquals(everyMeal, history.possibleOn(december(day)), "$day December")
+    }
+
+    @Test
+    fun `a meal only the replacement card shows is not called skipped`() {
+        val history = historyOf(
+            scan(december(18), m(0, 1, 0)),
+            scan(december(18), m(1, 0, 0), counter = 400, uid = "B"),
+        )
+
+        assertEquals(listOf(on(december(18), m(0, 1, 0))), history.records)
+        assertEquals(everyMeal, history.possibleOn(december(18)))
+    }
+
+    @Test
+    fun `a clock that went back does not move the first day`() {
+        val history = historyOf(
+            scan(december(14), m(0, 1, 0)),
+            scan(
+                december(15), m(0, 1, 0), counter = 103, balance = m(10, 19, 15),
+                seen = LocalDate(2020, 1, 1), month = YearMonth(2026, 12),
+            ),
+            scan(december(16), m(0, 1, 0), counter = 106, balance = m(10, 18, 15)),
+        )
+
+        assertEquals((14..16).map { on(december(it), m(0, 1, 0)) }, history.records)
+        assertEquals(december(14), history.firstDay)
+        assertEquals(december(16), history.lastDay)
+    }
+
+    @Test
+    fun `a first scan with the clock behind is on the day of its last transaction`() {
+        val history = historyOf(scan(december(14), m(0, 1, 0), seen = LocalDate(2020, 1, 1)))
+
+        assertEquals(december(14), history.firstDay)
+        assertEquals(december(14), history.lastDay)
+    }
+
+    @Test
+    fun `a clock that was ahead changes no meals and leaves the latest day open`() {
+        val history = historyOf(
+            scan(december(14), MealBalance.NONE),
+            scan(december(15), m(0, 1, 0), counter = 103, balance = m(10, 19, 15), seen = december(25)),
+            scan(december(16), m(0, 1, 0), counter = 106, balance = m(10, 18, 15)),
+        )
+
+        assertEquals(listOf(on(december(15), m(0, 1, 0)), on(december(16), m(0, 1, 0))), history.records)
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(16)))
+    }
+
+    @Test
+    fun `meals forgotten after a scan with the clock ahead are not put on the day of the next one`() {
+        // Monday's lunch, scanned with the clock a week ahead, and then a lunch a day, scanned on Friday.
+        val history = historyOf(
+            scan(december(14), m(0, 1, 0), seen = december(21)),
+            scan(december(18), m(0, 1, 0), counter = 112, balance = m(10, 16, 15)),
+        )
+
+        assertEquals(
+            listOf(
+                on(december(14), m(0, 1, 0)),
+                MealRecord(december(14)..december(17), m(0, 3, 0)),
+                on(december(18), m(0, 1, 0)),
+            ),
+            history.records,
+        )
+        assertEquals(setOf(Meal.Lunch), history.possibleOn(december(14)))
+    }
+
+    @Test
+    fun `any meal is possible where some could not be told after a scan with the clock ahead`() {
+        val history = historyOf(
+            scan(december(14), m(0, 1, 0), seen = december(21)),
+            scan(december(18), m(0, 1, 0), counter = 111, left = m(6, 6, 6)),
+        )
+
+        assertEquals(listOf(on(december(14), m(0, 1, 0)), on(december(18), m(0, 1, 0))), history.records)
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(14)))
+        for (day in 15..17) assertEquals(everyMeal, history.possibleOn(december(day)), "$day December")
+    }
+
+    @Test
+    fun `any meal is possible where some could not be told`() {
+        val history = historyOf(
+            scan(december(20), m(0, 1, 0)),
+            scan(december(22), m(0, 0, 1), counter = 111, left = m(6, 6, 6)),
+        )
+
+        assertEquals(listOf(on(december(20), m(0, 1, 0)), on(december(22), m(0, 0, 1))), history.records)
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(20)))
+        assertEquals(everyMeal, history.possibleOn(december(21)))
+        assertEquals(everyMeal, history.possibleOn(december(22)))
+    }
+
+    @Test
+    fun `a replacement card adds the later meals its first scan shows`() {
+        val history = historyOf(
+            scan(december(18), m(0, 1, 0)),
+            scan(december(21), m(0, 1, 1), counter = 400, uid = "B"),
+        )
+
+        assertEquals(listOf(on(december(18), m(0, 1, 0)), on(december(21), m(0, 1, 1))), history.records)
+    }
+
+    @Test
+    fun `a replacement card adds its meals after a scan of the old one with the clock ahead`() {
+        val history = historyOf(
+            scan(december(18), m(0, 1, 0), seen = december(28)),
+            scan(december(21), m(0, 1, 1), counter = 400, uid = "B"),
+        )
+
+        assertEquals(listOf(on(december(18), m(0, 1, 0)), on(december(21), m(0, 1, 1))), history.records)
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(18)))
+        for (day in 19..21) assertEquals(everyMeal, history.possibleOn(december(day)), "$day December")
+    }
+
+    @Test
+    fun `a replacement card repeats no meals after a scan of the old one with the clock ahead`() {
+        val history = historyOf(
+            scan(december(18), m(0, 1, 0), seen = december(28)),
+            scan(december(18), m(0, 1, 0), counter = 400, seen = december(21), uid = "B"),
+        )
+
+        assertEquals(listOf(on(december(18), m(0, 1, 0))), history.records)
+    }
+
+    @Test
+    fun `an old card tapped again takes no meals from its replacement`() {
+        val history = historyOf(
+            scan(december(14), m(0, 1, 0), lastSeen = december(20)),
+            scan(december(15), m(0, 1, 0), counter = 400, uid = "B"),
+        )
+
+        assertEquals(listOf(on(december(14), m(0, 1, 0)), on(december(15), m(0, 1, 0))), history.records)
+        assertEquals(everyMeal, history.possibleOn(december(15)))
+    }
+
+    @Test
+    fun `an old card tapped again does not make its meals count twice`() {
+        val history = historyOf(
+            scan(december(14), m(0, 1, 0), lastSeen = december(20)),
+            scan(december(14), m(0, 1, 0), counter = 400, seen = december(15), uid = "B"),
+        )
+
+        assertEquals(listOf(on(december(14), m(0, 1, 0))), history.records)
+    }
+
+    @Test
+    fun `two cards scanned in turn are each compared with themselves`() {
+        val history = historyOf(
+            scan(december(14), MealBalance.NONE),
+            scan(december(15), MealBalance.NONE, counter = 400, balance = m(3, 4, 5), uid = "B"),
+            scan(december(16), m(0, 1, 0), counter = 103, balance = m(10, 19, 15)),
+        )
+
+        assertEquals(listOf(on(december(16), m(0, 1, 0))), history.records)
+    }
+
+    @Test
+    fun `a meal forgotten before a new month counts only where meals carry over`() {
+        val scans = arrayOf(
+            scan(december(30), m(0, 1, 0)),
+            scan(LocalDate(2027, 1, 2), m(0, 1, 0), counter = 106, balance = m(10, 19, 14), left = m(31, 31, 31)),
+        )
+        val before = on(december(30), m(0, 1, 0))
+        val after = on(LocalDate(2027, 1, 2), m(0, 1, 0))
+        val forgotten = MealRecord(december(30)..LocalDate(2027, 1, 1), m(0, 0, 1))
+
+        assertEquals(listOf(before, forgotten, after), historyOf(*scans, carriesOver = true).records)
+        assertEquals(listOf(before, after), historyOf(*scans, carriesOver = false).records)
+    }
+
+    @Test
+    fun `meals of earlier scans tell which day a hidden one is from`() {
+        val history = historyOf(
+            scan(december(21), m(0, 0, 1)),
+            scan(december(21), MealBalance.NONE, counter = 102, balance = m(10, 21, 15), left = m(5, 4, 5)),
+            scan(december(22), MealBalance.NONE, counter = 107, balance = m(10, 21, 15), left = m(5, 3, 5)),
+        )
+
+        assertEquals(listOf(on(december(21), m(0, 0, 1)), on(december(22), m(0, 1, 0))), history.records)
+    }
+
+    @Test
+    fun `a meal shown but not counted tells which day a hidden one is from too`() {
+        // After the dinner a lunch and a top-up, and a breakfast: the lunch is a late one of the 21st or an early one of the 22nd.
+        val history = historyOf(
+            scan(december(21), m(0, 0, 1), startsEmpty = true),
+            scan(december(22), m(1, 0, 0), counter = 108, balance = m(9, 20, 15), left = m(5, 4, 5)),
+        )
+
+        assertEquals(
+            listOf(on(december(22), m(1, 0, 0)), MealRecord(december(21)..december(22), m(0, 1, 0))),
+            history.records,
+        )
+    }
+
+    @Test
+    fun `the day of the latest scan goes on after its last meal`() {
+        val history = historyOf(
+            scan(december(14), MealBalance.NONE),
+            scan(december(15), m(0, 1, 0), counter = 103, balance = m(10, 19, 15)),
+            scan(december(17), m(0, 1, 0), counter = 106, balance = m(10, 18, 15)),
+        )
+
+        val latest = december(17)..december(17)
+        assertEquals(listOf(PossibleMeal(Meal.Lunch, latest), PossibleMeal(Meal.Dinner, latest)), history.possible)
+    }
+
+    @Test
+    fun `a deleted history does not call its meals skipped`() {
+        val history = historyOf(
+            scan(december(22), m(0, 1, 0), startsEmpty = true),
+            scan(december(22), m(0, 1, 1), counter = 103, balance = m(10, 20, 14)),
+        )
+
+        assertEquals(listOf(on(december(22), m(0, 0, 1))), history.records)
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(22)))
+    }
+
+    @Test
+    fun `a replacement card can have been used since the last meal with the old one`() {
+        val history = historyOf(
+            scan(december(10), m(0, 1, 0)),
+            scan(december(11), m(0, 1, 0), counter = 103, balance = m(10, 19, 15), seen = december(12)),
+            scan(december(13), m(1, 0, 0), counter = 400, uid = "B"),
+        )
+
+        assertEquals(
+            listOf(on(december(10), m(0, 1, 0)), on(december(11), m(0, 1, 0)), on(december(13), m(1, 0, 0))),
+            history.records,
+        )
+        assertEquals(emptySet(), history.possibleOn(december(10)))
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(11)))
+        for (day in 12..13) assertEquals(everyMeal, history.possibleOn(december(day)), "$day December")
+    }
+
+    /** Whether the replacement was in use on that day already, no scan says. */
+    @Test
+    fun `the last day of an old card that was seen again later stays open`() {
+        val history = historyOf(
+            scan(december(10), m(0, 1, 0), lastSeen = december(12)),
+            scan(december(15), m(0, 1, 0), counter = 400, uid = "B"),
+        )
+
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(10)))
+    }
+
+    @Test
+    fun `an old card scanned last leaves the day of its replacement open`() {
+        val history = historyOf(
+            scan(december(10), m(0, 1, 0)),
+            scan(december(13), m(0, 1, 0), counter = 400, uid = "B"),
+            scan(december(15), m(0, 1, 0), counter = 403, balance = m(10, 19, 15), uid = "B"),
+            scan(december(12), m(0, 1, 0), counter = 103, balance = m(10, 19, 15), seen = december(16)),
+        )
+
+        assertEquals(listOf(10, 12, 13, 15).map { on(december(it), m(0, 1, 0)) }, history.records)
+        assertEquals(emptySet(), history.possibleOn(december(14)))
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(15)))
+        assertEquals(everyMeal, history.possibleOn(december(16)))
+    }
+
+    @Test
+    fun `an old card first scanned after its replacement leaves no later days open`() {
+        val history = historyOf(
+            scan(december(15), m(0, 1, 0), counter = 400, uid = "B"),
+            scan(december(5), m(0, 1, 0), seen = december(16)),
+            scan(december(17), m(0, 1, 0), counter = 403, balance = m(10, 19, 15), uid = "B"),
+            scan(december(18), m(0, 1, 0), counter = 406, balance = m(10, 18, 15), uid = "B"),
+        )
+
+        assertEquals(listOf(15, 17, 18).map { on(december(it), m(0, 1, 0)) }, history.records)
+        assertEquals(emptySet(), history.possibleOn(december(17)))
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(18)))
+    }
+}

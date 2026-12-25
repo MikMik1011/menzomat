@@ -74,7 +74,8 @@ internal fun MealsHero(card: StudentCard, mealsToday: MealsToday?) {
         if (mealsToday != null) {
             val meals = mealsToday.meals
             val countColor = if (mealsToday is MealsToday.Expired) mutedOnPrimaryContainer(colors) else colors.onPrimaryContainer
-            Row(Modifier.fillMaxWidth()) {
+            // The gap keeps two wide numbers from reading as one; the rows under them have the same.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
                 MealCounter(stringResource(Res.string.meals_breakfast), meals.breakfast, Modifier.weight(1f), countColor)
                 MealCounter(stringResource(Res.string.meals_lunch), meals.lunch, Modifier.weight(1f), countColor)
                 MealCounter(stringResource(Res.string.meals_dinner), meals.dinner, Modifier.weight(1f), countColor)
@@ -126,7 +127,7 @@ private fun MealRow(icon: ImageVector, description: String, meals: MealBalance) 
         contentAlignment = Alignment.CenterStart,
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
             listOf(meals.breakfast, meals.lunch, meals.dinner).forEach {
                 Text(
                     it.toString(),

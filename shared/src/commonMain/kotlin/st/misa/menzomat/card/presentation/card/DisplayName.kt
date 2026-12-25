@@ -17,4 +17,8 @@ internal fun displayName(name: String): String {
     }
 }
 
+/** The whole name for the screen, or null when the card holds neither part. */
+internal fun displayName(firstName: String?, lastName: String?): String? =
+    displayName(listOfNotNull(firstName, lastName).joinToString(" ")).ifBlank { null }
+
 private val NAME_PART_SEPARATORS = setOf(' ', '-', '\'', '’')

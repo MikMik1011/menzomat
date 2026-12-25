@@ -35,10 +35,12 @@ import org.junit.Rule
 import org.junit.Test
 import st.misa.menzomat.FakeCardTapOpening
 import st.misa.menzomat.FakeWidgetPinner
+import st.misa.menzomat.card.domain.model.AppSettings
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.about_report
 import st.misa.menzomat.shared.resources.about_source
 import st.misa.menzomat.shared.resources.about_tip
+import st.misa.menzomat.shared.resources.history_title
 import st.misa.menzomat.shared.resources.legal_license
 import st.misa.menzomat.shared.resources.legal_privacy
 import st.misa.menzomat.shared.resources.legal_terms
@@ -67,12 +69,16 @@ class SettingsScreenTest {
 
     private val opened = mutableListOf<String>()
 
-    private fun show(actions: SettingsActions = NoSettingsActions, platform: PlatformServices = testPlatform) {
+    private fun show(
+        actions: SettingsActions = NoSettingsActions,
+        platform: PlatformServices = testPlatform,
+        settings: AppSettings = AppSettings(),
+    ) {
         val uriHandler = object : UriHandler { override fun openUri(uri: String) { opened += uri } }
         rule.setContent {
             CompositionLocalProvider(LocalPlatformServices provides platform, LocalUriHandler provides uriHandler) {
                 MenzomatTheme {
-                    SettingsScreen(SettingsUiState(), actions, onBack = {})
+                    SettingsScreen(SettingsUiState(settings), actions, onBack = {})
                 }
             }
         }
@@ -125,6 +131,28 @@ class SettingsScreenTest {
 
         rule.onNodeWithText(string(Res.string.about_report)).performScrollTo().assertIsDisplayed().performClick()
         assertEquals(1, reported)
+    }
+
+    @Test
+    fun theHistorySwitchReportsBeingTurnedOn() {
+        val switched = mutableListOf<Boolean>()
+        show(recordingHistory(switched))
+
+        rule.onNodeWithText(string(Res.string.history_title)).performScrollTo().assertIsOff().performClick()
+        assertEquals(listOf(true), switched)
+    }
+
+    @Test
+    fun theHistorySwitchReportsBeingTurnedOff() {
+        val switched = mutableListOf<Boolean>()
+        show(recordingHistory(switched), settings = AppSettings(isHistoryOn = true))
+
+        rule.onNodeWithText(string(Res.string.history_title)).performScrollTo().assertIsOn().performClick()
+        assertEquals(listOf(false), switched)
+    }
+
+    private fun recordingHistory(switched: MutableList<Boolean>) = object : SettingsActions by NoSettingsActions {
+        override fun onToggleHistory(isOn: Boolean) { switched += isOn }
     }
 
     @Test

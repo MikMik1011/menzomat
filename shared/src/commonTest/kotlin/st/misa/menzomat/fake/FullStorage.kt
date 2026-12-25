@@ -7,10 +7,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import okio.IOException
 
-/** Preferences on a phone with no space left: they read as empty, and every write fails. */
-class FullStorage : DataStore<Preferences> {
-    override val data: Flow<Preferences> = flowOf(emptyPreferences())
-
+/** Preferences on a phone with no space left: they read as [data], empty unless given, and every write fails. */
+class FullStorage(override val data: Flow<Preferences> = flowOf(emptyPreferences())) : DataStore<Preferences> {
     override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
         throw IOException("No space left on device")
 }

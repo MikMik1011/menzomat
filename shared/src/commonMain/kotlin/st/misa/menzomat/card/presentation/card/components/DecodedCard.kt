@@ -9,18 +9,29 @@ import st.misa.menzomat.card.domain.model.asOf
 import st.misa.menzomat.card.domain.model.mealsToday
 import st.misa.menzomat.card.presentation.card.CardActions
 import st.misa.menzomat.card.presentation.card.CardContent
+import st.misa.menzomat.card.presentation.card.CardUiState
+import st.misa.menzomat.card.presentation.card.SaveOffer
+import st.misa.menzomat.history.presentation.SaveCardNotice
 import st.misa.menzomat.ui.components.PairRow
 import st.misa.menzomat.ui.theme.spacing
 
 @Composable
-internal fun DecodedCard(content: CardContent.Decoded, actions: CardActions, isWide: Boolean) {
+internal fun DecodedCard(content: CardContent.Decoded, state: CardUiState, actions: CardActions, isWide: Boolean) {
     val spacing = MaterialTheme.spacing
     val today = rememberToday()
     val card = remember(content.card, today) { content.card.copy(validity = content.card.validity?.asOf(today)) }
     val meals = mealsToday(card, content.carriesMealsOver, today)
     Column(verticalArrangement = Arrangement.spacedBy(spacing.medium)) {
-        HolderHeader(card)
+        HolderHeader(card, state.cardChoices, actions::onOpenSavedCard)
         if (content.unknownFaculty != null) UnknownFacultyNotice(actions::onReportUnknownFaculty)
+        if (state.saveOffer == SaveOffer.Notice) {
+            val uid = content.dump.uid
+            SaveCardNotice(
+                withMeals = state.isHistoryOn,
+                onSave = { actions.onSaveCard(uid) },
+                onDismiss = { actions.onDismissSaveNotice(uid) },
+            )
+        }
         ExpiryBanner(card.validity, today)
         meals?.let { MealsNotice(it) }
         if (isWide) {

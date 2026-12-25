@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -37,11 +38,16 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import st.misa.menzomat.card.domain.model.AppSettings
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.card.CardRoute
+import st.misa.menzomat.card.presentation.card.CardViewModel
 import st.misa.menzomat.card.presentation.settings.SettingsRoute
+import st.misa.menzomat.history.presentation.HistoryRoute
+import st.misa.menzomat.history.presentation.ScanEveryMealDialog
 import st.misa.menzomat.ui.platform.PlatformServices
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.ui.theme.LocalReducedMotion
@@ -65,6 +71,7 @@ fun MenzomatApp(
     val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
     val dark = isDarkTheme(settings.themeMode)
     LaunchedEffect(dark) { onDarkTheme(dark) }
+    val scope = rememberCoroutineScope()
 
     CompositionLocalProvider(LocalPlatformServices provides platform) {
         MenzomatTheme(
@@ -73,25 +80,47 @@ fun MenzomatApp(
             platform = platform.theme,
         ) {
             key(cardTaps) { MenzomatNavHost() }
+            // Over everything, since history is turned on in Settings and on the History tab.
+            // Closed at once, also when that cannot be stored, or nothing else in the app could be used.
+            var isReminderClosed by remember(settings.isHistoryReminderDue) { mutableStateOf(false) }
+            if (settings.isHistoryReminderDue && !isReminderClosed) {
+                ScanEveryMealDialog(
+                    onDismiss = {
+                        isReminderClosed = true
+                        scope.launch { settingsRepository.dismissHistoryReminder() }
+                    },
+                )
+            }
         }
     }
 }
 
 /**
- * Two destinations, so the "back stack" is one flag. The ViewModels live as long as the app, so state survives the trip.
- * Settings is a child of the card screen: it opens on top of it, and the card screen stays composed underneath (hidden
- * from screen readers and keyboard focus, still, and holding back its dialogs), so a predictive back gesture can show it. The gesture shrinks Settings and rounds its corners
- * as Material's back preview does; letting go slides it away from where the finger left it, and cancelling eases it back.
+ * Two tabs and Settings, so the "back stack" is the tab and one flag. The ViewModels live as long as the app, so state
+ * survives the trip. Settings is a child of the tabs: it opens on top of them and their bar, and they stay composed
+ * underneath (hidden from screen readers and keyboard focus, still, and holding back the card screen's dialogs), so a
+ * predictive back gesture can show them. The gesture shrinks Settings and rounds its corners as Material's back preview
+ * does; letting go slides it away from where the finger left it, and cancelling eases it back.
  */
 @Composable
 private fun MenzomatNavHost() {
+    val tabs = rememberMainTabs()
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    // Asked for here and not only on the card screen: it reads the cards, also when Android reopens the app on History.
+    val cardViewModel = koinViewModel<CardViewModel>()
+    // From the top, where the card screen says why: the read error, or the question whether to save the card.
+    LaunchedEffect(cardViewModel, tabs) { cardViewModel.needsCardScreen.collect { tabs.showFromTop(MainTab.Card) } }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+        isBackEnabled = tabs.shown == MainTab.History && !showSettings,
+        onBackCompleted = { tabs.select(MainTab.Card) },
+    )
     val backNavigation = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
     NavigationBackHandler(state = backNavigation, isBackEnabled = showSettings, onBackCompleted = { showSettings = false })
 
     // Bounded, so a settling spring never overshoots into a negative corner or a screen larger than the window.
     val backPreviewProgress = remember { Animatable(0f).apply { updateBounds(lowerBound = 0f, upperBound = 1f) } }
-    // A completed gesture leaves the progress where it was, so the card screen's dimming fades out on its own.
+    // A completed gesture leaves the progress where it was, so the tab's dimming fades out on its own.
     val previewDimming = remember { Animatable(0f) }
     var isSwipeFromRight by remember { mutableStateOf(false) }
     val backGesture = backNavigation.transitionState
@@ -110,7 +139,7 @@ private fun MenzomatNavHost() {
     val focusManager = LocalFocusManager.current
     LaunchedEffect(showSettings) {
         if (showSettings) {
-            // Focus left on the card screen's Settings button would stay on the covered screen.
+            // Focus left on the tab's Settings button would stay on the covered screen.
             focusManager.clearFocus()
             backPreviewProgress.snapTo(0f)
             previewDimming.snapTo(1f)
@@ -122,10 +151,10 @@ private fun MenzomatNavHost() {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val settingsShiftPx = with(LocalDensity.current) { SETTINGS_SHIFT.roundToPx() }.let { if (isRtl) -it else it }
     val slideSpec = spatialSpec<IntOffset>()
-    // The covered card screen holds still, unless a back gesture shows it.
-    val holdCardStill = LocalReducedMotion.current || (showSettings && backGesture !is NavigationEventTransitionState.InProgress)
+    // The covered tab holds still, unless a back gesture shows it.
+    val holdTabStill = LocalReducedMotion.current || (showSettings && backGesture !is NavigationEventTransitionState.InProgress)
     Box(Modifier.fillMaxSize()) {
-        // Underneath a back preview the card screen is dimmed, so the shrinking Settings stands out from it.
+        // Underneath a back preview the tab is dimmed, so the shrinking Settings stands out from it.
         val scrim = MaterialTheme.colorScheme.scrim
         Box(
             Modifier
@@ -144,8 +173,26 @@ private fun MenzomatNavHost() {
                     if (dimming > 0f) drawRect(scrim, alpha = dimming)
                 },
         ) {
-            CompositionLocalProvider(LocalReducedMotion provides holdCardStill) {
-                CardRoute(onOpenSettings = { showSettings = true }, isCovered = showSettings)
+            CompositionLocalProvider(LocalReducedMotion provides holdTabStill) {
+                MainNavigation(tabs) { tab ->
+                    when (tab) {
+                        MainTab.Card -> CardRoute(
+                            onOpenSettings = { showSettings = true },
+                            isCovered = showSettings || tabs.isMoving,
+                            viewModel = cardViewModel,
+                        )
+                        MainTab.History -> {
+                            val cardState by cardViewModel.uiState.collectAsStateWithLifecycle()
+                            HistoryRoute(
+                                onOpenSettings = { showSettings = true },
+                                isReading = cardState.isReading,
+                                nfcStatus = cardState.nfcStatus,
+                                // Next to the card is the month, so a swipe never skips it.
+                                isArriving = { tabs.isMoving || tabs.shown != MainTab.History },
+                            )
+                        }
+                    }
+                }
             }
         }
         AnimatedVisibility(
