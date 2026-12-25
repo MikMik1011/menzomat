@@ -7,6 +7,7 @@ import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.StudyLevel
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.history.domain.model.CardSnapshot
+import st.misa.menzomat.history.domain.model.MonthAnswer
 import st.misa.menzomat.history.domain.model.SavedScan
 import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.model.ScanNumbers
@@ -53,6 +54,10 @@ internal fun CardSnapshot.toScanEntity(startsEmpty: Boolean = false) = ScanEntit
     lastTransaction = numbers.lastTransactionMeals?.toColumns(),
     startsEmpty = startsEmpty,
 )
+
+internal fun MonthAnswer.toEntity(studentId: Long) = MonthAnswerEntity(studentId, month.toString(), eaten?.toColumns())
+
+internal fun MonthAnswerEntity.toMonthAnswer() = MonthAnswer(YearMonth.parse(month), eaten?.toMealBalance())
 
 internal fun StudentEntity.toSavedStudent() = SavedStudent(
     id = id,

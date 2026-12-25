@@ -1,0 +1,353 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "1e3da30b53df7dfe425abf03f0a75914",
+    "entities": [
+      {
+        "tableName": "students",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profile_id` TEXT NOT NULL, `faculty_id` INTEGER NOT NULL, `student_index` TEXT NOT NULL, `first_name` TEXT, `last_name` TEXT, `study_year` INTEGER, `study_level` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profileId",
+            "columnName": "profile_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "facultyId",
+            "columnName": "faculty_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "studentIndex",
+            "columnName": "student_index",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "firstName",
+            "columnName": "first_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastName",
+            "columnName": "last_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "studyYear",
+            "columnName": "study_year",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "studyLevel",
+            "columnName": "study_level",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_students_profile_id_faculty_id_student_index",
+            "unique": true,
+            "columnNames": [
+              "profile_id",
+              "faculty_id",
+              "student_index"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_students_profile_id_faculty_id_student_index` ON `${TABLE_NAME}` (`profile_id`, `faculty_id`, `student_index`)"
+          }
+        ]
+      },
+      {
+        "tableName": "scans",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `student_id` INTEGER NOT NULL, `card_uid` TEXT NOT NULL, `first_seen` INTEGER NOT NULL, `last_seen` INTEGER NOT NULL, `balance_month` TEXT, `last_transaction_date` TEXT, `counter` INTEGER NOT NULL, `cash_rsd` INTEGER, `starts_empty` INTEGER NOT NULL, `balance_breakfast` INTEGER NOT NULL, `balance_lunch` INTEGER NOT NULL, `balance_dinner` INTEGER NOT NULL, `left_breakfast` INTEGER, `left_lunch` INTEGER, `left_dinner` INTEGER, `next_breakfast` INTEGER, `next_lunch` INTEGER, `next_dinner` INTEGER, `transaction_breakfast` INTEGER, `transaction_lunch` INTEGER, `transaction_dinner` INTEGER, FOREIGN KEY(`student_id`) REFERENCES `students`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "studentId",
+            "columnName": "student_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cardUid",
+            "columnName": "card_uid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "firstSeen",
+            "columnName": "first_seen",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeen",
+            "columnName": "last_seen",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "balanceMonth",
+            "columnName": "balance_month",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastTransactionDate",
+            "columnName": "last_transaction_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "counter",
+            "columnName": "counter",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cashRsd",
+            "columnName": "cash_rsd",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "startsEmpty",
+            "columnName": "starts_empty",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "balance.breakfast",
+            "columnName": "balance_breakfast",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "balance.lunch",
+            "columnName": "balance_lunch",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "balance.dinner",
+            "columnName": "balance_dinner",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "leftToBuy.breakfast",
+            "columnName": "left_breakfast",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "leftToBuy.lunch",
+            "columnName": "left_lunch",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "leftToBuy.dinner",
+            "columnName": "left_dinner",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "nextMonth.breakfast",
+            "columnName": "next_breakfast",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "nextMonth.lunch",
+            "columnName": "next_lunch",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "nextMonth.dinner",
+            "columnName": "next_dinner",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastTransaction.breakfast",
+            "columnName": "transaction_breakfast",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastTransaction.lunch",
+            "columnName": "transaction_lunch",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastTransaction.dinner",
+            "columnName": "transaction_dinner",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_scans_student_id",
+            "unique": false,
+            "columnNames": [
+              "student_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_scans_student_id` ON `${TABLE_NAME}` (`student_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "students",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "student_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "dismissed_cards",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`card_uid` TEXT NOT NULL, PRIMARY KEY(`card_uid`))",
+        "fields": [
+          {
+            "fieldPath": "cardUid",
+            "columnName": "card_uid",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "card_uid"
+          ]
+        }
+      },
+      {
+        "tableName": "saved_cards",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`student_id` INTEGER NOT NULL, `read_at` INTEGER NOT NULL, `dump` TEXT NOT NULL, PRIMARY KEY(`student_id`), FOREIGN KEY(`student_id`) REFERENCES `students`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "studentId",
+            "columnName": "student_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "readAt",
+            "columnName": "read_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dump",
+            "columnName": "dump",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "student_id"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "students",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "student_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "month_answers",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`student_id` INTEGER NOT NULL, `month` TEXT NOT NULL, `eaten_breakfast` INTEGER, `eaten_lunch` INTEGER, `eaten_dinner` INTEGER, PRIMARY KEY(`student_id`, `month`), FOREIGN KEY(`student_id`) REFERENCES `students`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "studentId",
+            "columnName": "student_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "month",
+            "columnName": "month",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eaten.breakfast",
+            "columnName": "eaten_breakfast",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "eaten.lunch",
+            "columnName": "eaten_lunch",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "eaten.dinner",
+            "columnName": "eaten_dinner",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "student_id",
+            "month"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "students",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "student_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1e3da30b53df7dfe425abf03f0a75914')"
+    ]
+  }
+}

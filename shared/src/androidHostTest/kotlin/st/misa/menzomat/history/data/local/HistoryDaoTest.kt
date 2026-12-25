@@ -236,6 +236,58 @@ class HistoryDaoTest {
         assertEquals(listOf(false, true, false), listOf("04AA", "04BB", "04CC").map { isDismissed(it) })
     }
 
+    @Test
+    fun `an answer replaces the one before`() = runTest {
+        val id = dao.record(student(), card(), scan(), addCard = true)!!
+        dao.putMonthAnswer(answer(id, month = "2026-11"))
+        dao.putMonthAnswer(answer(id, lunch = 4))
+        dao.putMonthAnswer(answer(id, lunch = 6))
+
+        assertEquals(listOf(answer(id, month = "2026-11"), answer(id, lunch = 6)), dao.monthAnswers(id).first())
+    }
+
+    @Test
+    fun `a closed question is kept without numbers`() = runTest {
+        val id = dao.record(student(), card(), scan(), addCard = true)!!
+        val closed = answer(id).copy(eaten = null)
+        dao.putMonthAnswer(closed)
+
+        assertEquals(listOf(closed), dao.monthAnswers(id).first())
+    }
+
+    @Test
+    fun `deleting the scans deletes the answers`() = runTest {
+        val id = dao.record(student(index = "1/24"), card(), scan(), addCard = true)!!
+        val other = dao.record(student(index = "2/24"), card(), scan(), addCard = true)!!
+        dao.putMonthAnswer(answer(id))
+        dao.putMonthAnswer(answer(other))
+        dao.deleteScans(id)
+
+        assertEquals(emptyList(), dao.monthAnswers(id).first())
+        assertEquals(listOf(answer(other)), dao.monthAnswers(other).first())
+    }
+
+    @Test
+    fun `starting the scans anew deletes the answers`() = runTest {
+        val id = dao.record(student(index = "1/24"), card(), scan(), addCard = true)!!
+        val other = dao.record(student(index = "2/24"), card(), scan(), addCard = true)!!
+        dao.putMonthAnswer(answer(id))
+        dao.putMonthAnswer(answer(other))
+        dao.startScansAnew(id, scan().copy(startsEmpty = true))
+
+        assertEquals(emptyList(), dao.monthAnswers(id).first())
+        assertEquals(listOf(answer(other)), dao.monthAnswers(other).first())
+    }
+
+    @Test
+    fun `deleting the card keeps the answers of a history`() = runTest {
+        val id = dao.record(student(), card(), scan(), addCard = true)!!
+        dao.putMonthAnswer(answer(id))
+        dao.deleteCard(id)
+
+        assertEquals(listOf(answer(id)), dao.monthAnswers(id).first())
+    }
+
     private suspend fun isDismissed(cardUid: String) = dao.cardStatus("ns", 1, "1/22", cardUid).first().isDismissed
 
     /** Each raises one meal, so every meal column is tried on its own. */
@@ -254,6 +306,9 @@ class HistoryDaoTest {
         studyYear = 2,
         studyLevel = "Undergraduate",
     )
+
+    private fun answer(studentId: Long, month: String = "2026-12", lunch: Int = 5) =
+        MonthAnswerEntity(studentId, month, MealColumns(breakfast = 0, lunch = lunch, dinner = 2))
 
     /** The student id is filled in by [HistoryDao.record]. */
     private fun card(dump: String = "{}", readAt: Long = 1_000L) = SavedCardEntity(studentId = 0, readAt = readAt, dump = dump)

@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.YearMonth
 import st.misa.menzomat.card.data.profile.studentcenter.StudentCenterProfile
 import st.misa.menzomat.card.data.profile.studentcenter.StudentCenters
 import st.misa.menzomat.card.data.profile.studentcenter.cardDump
@@ -32,6 +33,7 @@ import st.misa.menzomat.card.data.profile.studentcenter.padded
 import st.misa.menzomat.card.data.profile.studentcenter.text
 import st.misa.menzomat.card.data.profile.studentcenter.with
 import st.misa.menzomat.card.domain.model.AppSettings
+import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.StudyLevel
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
@@ -43,6 +45,7 @@ import st.misa.menzomat.history.data.local.HistoryDao
 import st.misa.menzomat.history.data.local.HistoryDatabase
 import st.misa.menzomat.history.data.local.SavedCardEntity
 import st.misa.menzomat.history.domain.CardSnapshotReader
+import st.misa.menzomat.history.domain.model.MonthAnswer
 import st.misa.menzomat.history.domain.model.SavedScan
 import st.misa.menzomat.history.domain.model.StudentDetails
 import st.misa.menzomat.history.domain.model.StudentKey
@@ -582,6 +585,46 @@ class DefaultHistoryRepositoryTest {
     }
 
     @Test
+    fun `an answer is read back`() = runTest {
+        repository.setOn(true)
+        val id = saveNew(card())
+        val closed = MonthAnswer(YearMonth(2026, 11), eaten = null)
+        val answered = MonthAnswer(YearMonth(2026, 12), MealBalance(breakfast = 1, lunch = 2, dinner = 3))
+        repository.answer(id, closed)
+        repository.answer(id, answered.copy(eaten = null))
+        repository.answer(id, answered)
+
+        assertEquals(listOf(closed, answered), repository.answers(id).first())
+    }
+
+    @Test
+    fun `a deleted history does not bring its answers back`() = runTest {
+        repository.setOn(true)
+        val id = saveNew(card())
+        repository.answer(id, MonthAnswer(YearMonth(2026, 12), MealBalance(1, 2, 3)))
+        repository.deleteHistory(id)
+
+        assertEquals(1, scansOf(id).size)
+        assertEquals(emptyList(), repository.answers(id).first())
+    }
+
+    @Test
+    fun `an answer for a student who is gone does nothing`() = runTest {
+        repository.setOn(true)
+        val kept = saveNew(card(uid = "04AA", index = "1/22"))
+        val gone = saveNew(card(uid = "04BB", index = "2/22"))
+        val answer = MonthAnswer(YearMonth(2026, 12), MealBalance(1, 2, 3))
+        repository.answer(kept, answer)
+        repository.deleteCard(card(uid = "04BB", index = "2/22"))
+        repository.deleteHistory(gone)
+
+        repository.answer(gone, answer)
+
+        assertEquals(emptyList(), repository.answers(gone).first())
+        assertEquals(listOf(answer), repository.answers(kept).first())
+    }
+
+    @Test
     fun `storage that fails reads as nothing saved`() = runTest { assertReadsAsNothingSaved(failingDao()) }
 
     @Test
@@ -604,11 +647,13 @@ class DefaultHistoryRepositoryTest {
         failing.setOn(true)
         assertTrue(settings.state.value.isHistoryOn)
         failing.deleteHistory(1)
+        failing.answer(1, MonthAnswer(YearMonth(2026, 12), eaten = null))
 
         assertNull(failing.cardOf(1))
         assertEquals(emptyList(), failing.cards.first())
         assertEquals(emptyList(), failing.students.first())
         assertEquals(emptyList(), failing.scans(1).first())
+        assertEquals(emptyList(), failing.answers(1).first())
         assertEquals(CardStatus.NotSaved(anasKey, ana, false), failing.statusOf(card()).first())
     }
 
@@ -628,6 +673,7 @@ class DefaultHistoryRepositoryTest {
         override fun studentsWithCard() = shaky(dao.studentsWithCard())
         override fun studentsWithScans() = shaky(dao.studentsWithScans())
         override fun scans(studentId: Long) = shaky(dao.scans(studentId))
+        override fun monthAnswers(studentId: Long) = shaky(dao.monthAnswers(studentId))
         override fun cardStatus(profileId: String, facultyId: Int, studentIndex: String, cardUid: String) =
             shaky(dao.cardStatus(profileId, facultyId, studentIndex, cardUid))
     }
@@ -638,11 +684,14 @@ class DefaultHistoryRepositoryTest {
         val id = saveNew(card())
         val friend = card(uid = "04BB", index = "15/23")
         repository.dismissNotice("04BB")
+        val answer = MonthAnswer(YearMonth(2026, 12), eaten = null)
+        repository.answer(id, answer)
         val shaky = repository(shakyDao(failures = 3, first = 0))
 
         assertEquals(listOf(id), shaky.cards.first { it.isNotEmpty() }.map { it.id })
         assertEquals(listOf(id), shaky.students.first { it.isNotEmpty() }.map { it.id })
         assertEquals(1, shaky.scans(id).first { it.isNotEmpty() }.size)
+        assertEquals(listOf(answer), shaky.answers(id).first { it.isNotEmpty() })
         assertEquals(CardStatus.Saved(id), shaky.statusOf(card()).first { it is CardStatus.Saved })
         shaky.statusOf(friend).first { it is CardStatus.NotSaved && it.isNoticeDismissed }
     }

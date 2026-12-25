@@ -29,6 +29,13 @@ internal interface HistoryDao {
     @Query("SELECT * FROM scans WHERE student_id = :studentId ORDER BY id")
     fun scans(studentId: Long): Flow<List<ScanEntity>>
 
+    @Query("SELECT * FROM month_answers WHERE student_id = :studentId ORDER BY month")
+    fun monthAnswers(studentId: Long): Flow<List<MonthAnswerEntity>>
+
+    /** Replaces an earlier answer for the same month. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putMonthAnswer(answer: MonthAnswerEntity)
+
     @Query("SELECT * FROM saved_cards")
     suspend fun savedCards(): List<SavedCardEntity>
 
@@ -70,17 +77,22 @@ internal interface HistoryDao {
         deleteStudentLeftWithNothing(studentId)
     }
 
-    /** Keeps the student's saved card; a student without one is removed. */
+    /** Deletes the history: the scans and the answers about their months. A student without a saved card is removed. */
     @Transaction
     suspend fun deleteScans(studentId: Long) {
         deleteScanRows(studentId)
+        deleteMonthAnswers(studentId)
         deleteStudentLeftWithNothing(studentId)
     }
 
-    /** Replaces the student's scans with [first], in one step so that the student is never without any. */
+    /**
+     * Replaces the student's scans with [first], in one step so that the student is never without any. The answers
+     * belonged to the old scans, so they go too.
+     */
     @Transaction
     suspend fun startScansAnew(studentId: Long, first: ScanEntity) {
         deleteScanRows(studentId)
+        deleteMonthAnswers(studentId)
         insertScan(first.copy(studentId = studentId))
     }
 
@@ -138,6 +150,9 @@ internal interface HistoryDao {
 
     @Query("DELETE FROM scans WHERE student_id = :studentId")
     suspend fun deleteScanRows(studentId: Long)
+
+    @Query("DELETE FROM month_answers WHERE student_id = :studentId")
+    suspend fun deleteMonthAnswers(studentId: Long)
 
     @Query(
         "DELETE FROM students WHERE id = :studentId " +

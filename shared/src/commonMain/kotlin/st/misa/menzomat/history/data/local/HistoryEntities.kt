@@ -49,13 +49,29 @@ internal data class ScanEntity(
     @ColumnInfo("starts_empty") val startsEmpty: Boolean = false,
 )
 
-/** A card whose offer to save it was closed. */
+/**
+ * What a student said about a month of their history, apart from the scans: the card does not show it. No [eaten] means
+ * they closed the question.
+ */
+@Entity(
+    tableName = "month_answers",
+    primaryKeys = ["student_id", "month"],
+    foreignKeys = [ForeignKey(StudentEntity::class, ["id"], ["student_id"], onDelete = ForeignKey.CASCADE)],
+)
+internal data class MonthAnswerEntity(
+    @ColumnInfo("student_id") val studentId: Long,
+    /** `2026-12`. */
+    val month: String,
+    @Embedded("eaten_") val eaten: MealColumns?,
+)
+
 /** [savedId] is the student whose card is saved, null when it is not; [isDismissed] that its notice was closed. */
 internal data class CardStatusRow(
     @ColumnInfo("saved_id") val savedId: Long?,
     @ColumnInfo("is_dismissed") val isDismissed: Boolean,
 )
 
+/** A card whose offer to save it was closed. */
 @Entity(tableName = "dismissed_cards")
 internal data class DismissedCardEntity(@PrimaryKey @ColumnInfo("card_uid") val cardUid: String)
 
