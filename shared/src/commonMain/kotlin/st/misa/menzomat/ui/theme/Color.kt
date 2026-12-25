@@ -304,6 +304,24 @@ internal fun mealColors(scheme: ColorScheme): MealColors =
         MealColors(MealInk.BreakfastLight, MealInk.LunchLight, MealInk.DinnerLight, notEaten = scheme.outlineVariant)
     }
 
+/** The streak's flame, two colors on a round badge: the one two-color icon of the app. */
+@Immutable
+class FlameColors(val badge: Color, val outer: Color, val inner: Color)
+
+/**
+ * Brand colors, picked by the scheme's luminance like [mealColors], so the flame keeps them with wallpaper colors too.
+ * A streak of nothing is not lit: gray from the scheme, its inner flame gone into the badge.
+ */
+internal fun flameColors(scheme: ColorScheme, isLit: Boolean): FlameColors = when {
+    !isLit -> FlameColors(
+        badge = scheme.surfaceContainerHighest,
+        outer = scheme.onSurfaceVariant,
+        inner = scheme.surfaceContainerHighest,
+    )
+    scheme.surface.luminance() < 0.5f -> FlameColors(badge = Isic.Tomato900, outer = Color(0xFFD9675F), inner = Isic.Khaki)
+    else -> FlameColors(badge = Isic.Tomato50, outer = Isic.Tomato600, inner = Isic.Khaki)
+}
+
 /** A cell of the year table: its fill and the number on it. */
 @Immutable
 class CellShade(val container: Color, val content: Color)

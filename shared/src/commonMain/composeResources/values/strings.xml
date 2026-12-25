@@ -198,4 +198,8 @@
     <string name="history_months">J F M A M J J A S O N D</string>
     <string name="history_delete">Obriši istoriju</string>
     <string name="history_delete_title">Obrisati istoriju (%1$s)?</string>
+    <string name="history_streak">Trenutni niz</string>
+    <string name="history_streak_best">Najduži niz</string>
+    <string name="history_days_one">%1$d dan</string>
+    <string name="history_days_other">%1$d dana</string>
 </resources>

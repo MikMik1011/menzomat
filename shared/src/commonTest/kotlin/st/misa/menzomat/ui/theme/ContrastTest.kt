@@ -206,6 +206,17 @@ class ContrastTest {
         }
     }
 
+    @Test
+    fun `the flame stands out on its badge in both schemes`() {
+        listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
+            val lit = flameColors(scheme, isLit = true)
+            assertTrue(contrast(lit.badge, lit.outer) >= COMPONENT, "$name flame")
+            assertTrue(contrast(lit.outer, lit.inner) >= 2.5, "$name inner flame")
+            val out = flameColors(scheme, isLit = false)
+            assertTrue(contrast(out.badge, out.outer) >= COMPONENT, "$name flame at zero")
+        }
+    }
+
     /** Checks every pair; [textMinimum] and [componentMinimum] raise the minimums for the stronger contrast levels. */
     private fun check(schemeName: String, colors: ColorScheme, textMinimum: Double = TEXT, componentMinimum: Double = COMPONENT) {
         val failures = colors.pairs().mapNotNull { pair ->

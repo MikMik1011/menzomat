@@ -56,6 +56,7 @@ import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.history.presentation.components.ModeSwitch
 import st.misa.menzomat.history.presentation.components.PeriodBar
 import st.misa.menzomat.history.presentation.components.PeriodCard
+import st.misa.menzomat.history.presentation.components.StreakCard
 import st.misa.menzomat.history.presentation.components.overlapping
 import st.misa.menzomat.history.presentation.components.rememberUnlessLeft
 import st.misa.menzomat.shared.resources.Res
@@ -271,6 +272,8 @@ private fun Body(
         selectedId = selected.id,
         onSelect = actions::onSelectStudent,
     )
+    // The student's, not the period's: above the periods, whose heights differ, it stays where it is.
+    state.streak?.let { StreakCard(it, today) }
     ModeSwitch(
         isYear = pages.currentPage == PeriodMode.Year.ordinal,
         onSelectYear = { pages.requestScrollToPage((if (it) PeriodMode.Year else PeriodMode.Month).ordinal) },
