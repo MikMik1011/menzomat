@@ -10,16 +10,22 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import st.misa.menzomat.ui.theme.LocalReducedMotion
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -51,12 +57,24 @@ fun Modifier.swipesTurn(pages: PagerState, enabled: Boolean): Modifier {
  * For a pager with others inside it: a flick that the inner ones pass on turns the page, as a flick on the pager itself
  * does. By default a pager drops that speed and goes by the distance alone. A line of text that is flung to its end
  * still does not turn the page, which is then at rest.
+ *
+ * A drag inside also stops a pager that is still on its way to a page. By default it goes on under the finger, for a
+ * distance that the drag has made wrong, and stays between two pages.
  */
 @Composable
 fun rememberFlicksFromInside(pages: PagerState): NestedScrollConnection {
     val default = PagerDefaults.pageNestedScrollConnection(pages, Orientation.Horizontal)
-    return remember(pages, default) {
+    val scope = rememberCoroutineScope()
+    return remember(pages, default, scope) {
         object : NestedScrollConnection by default {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.x != 0f && pages.isScrollInProgress) {
+                    // At once: the pager ignores a flick that is passed on to it while it is still on its way.
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) { pages.stopScroll() }
+                }
+                return default.onPreScroll(available, source)
+            }
+
             override suspend fun onPostFling(consumed: Velocity, available: Velocity) = Velocity.Zero
         }
     }
