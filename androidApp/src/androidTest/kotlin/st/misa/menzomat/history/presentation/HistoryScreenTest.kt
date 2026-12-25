@@ -622,6 +622,23 @@ class HistoryScreenTest {
         rule.onNodeWithText("the card").assertIsDisplayed()
     }
 
+    /** The second flick catches the tabs while the first one still moves them. */
+    @Test
+    fun aQuickFlickBackGoesAllTheWayToTheCard() {
+        showBesideACard()
+        listOf(50L, 100L, 150L, 200L, 300L).forEach { pause ->
+            rule.mainClock.autoAdvance = false
+            flick(-0.4f)
+            rule.mainClock.advanceTimeBy(pause)
+            flick(0.4f)
+            rule.mainClock.autoAdvance = true
+
+            rule.onNodeWithText("the card").assertExists("after $pause ms")
+            // Stuck between the two, both would be there.
+            monthButton().assertDoesNotExist()
+        }
+    }
+
     @Test
     fun aSwipeOnTheNameOrTheTopBarGoesToTheYearToo() {
         showBesideACard()
