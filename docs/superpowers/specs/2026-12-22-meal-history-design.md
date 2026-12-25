@@ -1,6 +1,6 @@
 # Saved cards, meal history and statistics: design
 
-Date: 2026-12-22. Status: meal history and saved cards approved on 2026-12-22.
+Date: 2026-12-22. Status: meal history and saved cards approved on 2026-12-22. The meals before a month's first scan were added on 2026-12-25, in [a design of their own](2026-12-25-unlogged-meals-design.md).
 
 Items marked **(my call)** were not discussed and are proposals. Everything else was decided in the conversation.
 
@@ -157,9 +157,9 @@ Canteen hours are not used. **(decided with the user)**
 
 **The first scan**
 
-A history starts with the meals of the card's last transaction, on their date, and every later scan adds to them.
+A history starts with the meals of the card's last transaction, on their date, and every later scan adds to them. The meals eaten earlier in that month are worked out from the same scan and added without a date, once the student has said how many. A later month can start the same way, in Belgrade often without a question. [The newer design](2026-12-25-unlogged-meals-design.md) has the rule and says when the app asks. **(changed on 2026-12-25)**
 
-- A last transaction without meals (a top-up) adds nothing.
+- A last transaction without meals (a top-up) adds nothing by itself.
 - **A replacement card** adds the meals its own first scan shows only if they are dated after the old card's last scan. Otherwise they could be counted twice. If the old card's scan is on a later day than the new card's, the phone's clock was wrong, and the date of the old card's last transaction counts instead. **(my call)**
 - **After a history was deleted** while history is on, the new one starts empty. With history off nothing is started, so turning it on again starts from the copy, meals included.
 - A scan whose last transaction or its date cannot be read is left out, and its neighbours are compared with each other.
@@ -209,7 +209,7 @@ Examples:
 
 **What can go wrong:** a meal eaten out of the usual order, such as a lunch after a dinner, can land on a wrong day when it was not scanned. So can meals eaten after a scan made with the phone's clock ahead by a few days, as said above. The number of meals is still right.
 
-**Over a month's end** meals that were not scanned can be missing. In Belgrade those are all that the last transaction no longer shows. In Novi Sad that happens when meals were bought and eaten after the last scan and before the month ended, and when more than one month passed between the scans. The calendar leaves those places blank. The same goes for a new ten-day period in Belgrade, for someone who had not bought everything it took away.
+**Over a month's end** meals that were not scanned can be missing. In Belgrade those are all from the old month that the last transaction no longer shows; the ones from the new month are counted as before a first scan. In Novi Sad that happens when meals were bought and eaten after the last scan and before the month ended, and when more than one month passed between the scans. The calendar leaves those places blank. The same goes for a new ten-day period in Belgrade, for someone who had not bought everything it took away.
 
 These rules were tried on every order of meals, top-ups and scans: about 870,000 over up to four days with at most one of each meal a day, and about 1.5 million over up to three days with up to two of each. Within a month the number of meals was always right, no meal was on a wrong day, and every range held the real day. The same held for the about 1 million of these that the app's tests repeat with the phone's clock a week ahead at the first scan, and for those they repeat with it 1, 2 and 3 days ahead, except on the days that cannot be told from the card.
 
@@ -297,7 +297,7 @@ The page scrolls when the screen is short.
   - A week is only as tall as its tallest stack of dots, so a week without meals takes no more room than its day numbers, and the calendar ends right under its last week.
   - **When a place is gray:** the meals before the last one of a day are over, since after a dinner there is no breakfast or lunch. **(decided with the user)** So on the day of the latest scan, which may not be over, only the places after its last meal are blank.
   - **When a place is blank:** that meal could have been eaten that day without the app knowing. It is undated over that day, or some meals between two scans could not be told. This is decided for each meal, on the days it could be from: inside a range of undated dinners a breakfast can still be gray.
-  - On the first day of a history, a top-up before the first scan can have hidden an earlier meal. It is not counted, and its place is gray. **(my call)**
+  - On the first day of a history, a top-up before the first scan can have hidden an earlier meal. It is not counted, and its place is gray, unless the student enters it with the meals before the first scan. **(my call)**
   - A replacement card can have been in use since the old card's last transaction, so the days from that one to the new card's first scan are not known. The card with the latest transaction is the one that goes on, also when an older one was scanned after it. **(my call)**
   - The legend carries each meal's total. Today is marked. Days after today are dimmed.
   - An undated range is a shaded band over its days. Ranges that overlap share one band. Under the calendar each range is written out with its meals. **(my call)**

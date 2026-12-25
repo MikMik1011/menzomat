@@ -6,7 +6,7 @@
 
 ## English
 
-Last updated: 22 December 2026
+Last updated: 26 December 2026
 
 Menzomat is a free, open-source Android app that reads a student canteen card over NFC and shows what is stored on it. It is not affiliated with the student centers, the Universities of Novi Sad and Belgrade or ISIC.
 
@@ -25,6 +25,7 @@ When you hold your card against the phone, the app reads the data stored on the 
 - The last card you read is stored in the app's private storage on your phone, so you can look at it without the card.
 - Any other card is kept only once you save it, whether it is yours or someone else's. For a saved card the app keeps the city, name, faculty, index number and year of study, and one copy of the latest card, with its chip number and without the national identification number. Each new scan of that card replaces the copy.
 - Meal history is off until you turn it on. While it is on, the app also keeps the meal, cash and transaction numbers of each scan of the saved cards, with their dates and the card's chip number. It starts from the saved copies.
+- History can also ask how many meals were eaten in a month before its first scan. The app then keeps the number of meals you enter for that month, or that you closed the question.
 - If you close the notice that offers to save a card, the app remembers only that card's chip number, so that the notice stays closed.
 - Your settings (theme, card type, colors, and whether meal history is on) are stored in the app's private storage too.
 - All of this stays on your phone. It is excluded from Android backups and device transfers, so it does not go to cloud backups and is not copied to a new phone.
@@ -33,7 +34,7 @@ When you hold your card against the phone, the app reads the data stored on the 
 ### How to delete it
 
 - The trash icon on the Card tab deletes the card on screen and, if it was saved, its saved copy. Its meal history stays, with the name, city, faculty, index number and year of study.
-- The trash icon in History deletes the meal history of the student shown. The saved card stays, and while history is on, a new history starts from its copy, without the meals the copy already shows.
+- The trash icon in History deletes the meal history of the student shown, with the numbers of meals you entered and the questions you closed. The saved card stays, and while history is on, a new history starts from its copy, without the meals the copy already shows.
 - To remove a person's card and meals, first delete their saved card and then their history. The chip number of a card whose notice you closed stays until you save that card, clear the app's data or uninstall it. The file of your last bug report stays until your next report, or until you clear the data or uninstall.
 - Turning history off deletes nothing. No more scans are added, and saved copies are still updated.
 - Uninstalling the app deletes everything.
@@ -79,7 +80,7 @@ Miša Stefanović, contact@misa.st
 
 ## Srpski
 
-Poslednja izmena: 22. decembar 2026.
+Poslednja izmena: 26. decembar 2026.
 
 Menzomat je besplatna Android aplikacija otvorenog koda koja preko NFC-a čita studentsku menza karticu i prikazuje šta je na njoj zapisano. Nije povezana sa studentskim centrima, univerzitetima u Novom Sadu i Beogradu niti sa ISIC-om.
 
@@ -98,6 +99,7 @@ Kada karticu prislonite uz telefon, aplikacija čita podatke zapisane na kartici
 - Poslednja pročitana kartica čuva se u privatnoj memoriji aplikacije na vašem telefonu, da biste je mogli pogledati bez kartice.
 - Svaka druga kartica čuva se tek kada je sačuvate, bilo da je vaša ili tuđa. Za sačuvanu karticu aplikacija čuva grad, ime i prezime, fakultet, broj indeksa i godinu studija, kao i jednu kopiju kartice u poslednjem pročitanom stanju, sa brojem čipa i bez JMBG-a. Svako novo čitanje te kartice zamenjuje kopiju.
 - Istorija obroka je isključena dok je sami ne uključite. Dok je uključena, aplikacija čuva i podatke o obrocima, novcu i transakcijama iz svakog čitanja sačuvanih kartica, sa datumima i brojem čipa kartice. Počinje od sačuvanih kopija.
+- Istorija može i da pita koliko je obroka u nekom mesecu pojedeno pre prvog čitanja. Aplikacija tada čuva broj obroka koji unesete za taj mesec ili to da ste pitanje zatvorili.
 - Ako zatvorite obaveštenje koje nudi čuvanje kartice, aplikacija pamti samo broj čipa te kartice, da bi obaveštenje ostalo zatvoreno.
 - Podešavanja (tema, vrsta kartice, boje i to da li je istorija obroka uključena) takođe se čuvaju u privatnoj memoriji aplikacije.
 - Sve ovo ostaje na vašem telefonu. Isključeno je iz Android rezervnih kopija i prenosa na drugi uređaj, pa ne odlazi u rezervne kopije u oblaku i ne kopira se na novi telefon.
@@ -106,7 +108,7 @@ Kada karticu prislonite uz telefon, aplikacija čita podatke zapisane na kartici
 ### Kako se briše
 
 - Ikonica korpe na ekranu Kartica briše prikazanu karticu i, ako je bila sačuvana, njenu sačuvanu kopiju. Istorija obroka za nju ostaje, zajedno sa imenom i prezimenom, gradom, fakultetom, brojem indeksa i godinom studija.
-- Ikonica korpe na ekranu Istorija briše istoriju obroka prikazanog studenta. Sačuvana kartica ostaje, a dok je istorija uključena, od njene kopije počinje nova istorija, bez obroka koji se na kopiji već vide.
+- Ikonica korpe na ekranu Istorija briše istoriju obroka prikazanog studenta, zajedno sa brojem obroka koji ste uneli i pitanjima koja ste zatvorili. Sačuvana kartica ostaje, a dok je istorija uključena, od njene kopije počinje nova istorija, bez obroka koji se na kopiji već vide.
 - Da biste uklonili karticu i obroke jedne osobe, prvo obrišite njenu sačuvanu karticu, pa zatim njenu istoriju. Broj čipa kartice čije ste obaveštenje zatvorili ostaje dok tu karticu ne sačuvate, ne obrišete podatke aplikacije ili je ne deinstalirate. Datoteka poslednje prijave greške ostaje do sledeće prijave, odnosno dok ne obrišete podatke aplikacije ili je ne deinstalirate.
 - Isključivanje istorije ne briše ništa. Nova čitanja se više ne dodaju, a sačuvane kopije se i dalje osvežavaju.
 - Deinstalacijom aplikacije briše se sve.
