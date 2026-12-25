@@ -114,6 +114,14 @@ class MonthStartTest {
     }
 
     @Test
+    fun `more than two a day where meals carry over leaves only the number shown`() {
+        val start = noviSad(numbers(1, m(0, 3, 0), balance = m(0, 0, 0), left = m(31, 28, 31)))
+
+        assertEquals(listOf(3), start.choices[Meal.Lunch])
+        assertEquals(3, start.suggested.lunch)
+    }
+
+    @Test
     fun `numbers that cannot be read say nothing`() {
         val readable = numbers(5, m(0, 1, 0))
         val unreadable = listOf(
@@ -150,6 +158,7 @@ class MonthStartTest {
                     val case = "${month.numberOfDays} days, day $day, bought $bought, eaten $eaten, left $left"
                     assertTrue(eaten in start.choices.getValue(Meal.Lunch), case)
                     assertTrue(start.suggested.lunch <= eaten, case)
+                    if (start.isCertain) assertEquals(eaten, start.suggested.lunch, case)
                     casesOnDay[day] = (casesOnDay[day] ?: 0) + 1
                 }
             }
