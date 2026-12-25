@@ -68,7 +68,9 @@ class HistoryViewModelTest {
         for (student in listOf(ana, petar, maja)) owners[uidOf(student)] = student
     }
     private val history = FakeHistoryRepository(settings)
-    private val profiles = ProfileRegistry(listOf(StubProfile("ns", 0, carriesMealsOver = true), StubProfile("bg", 0)))
+    private val profiles = ProfileRegistry(
+        listOf(StubProfile("ns", 0, carriesMealsOver = true), StubProfile("bg", 0, hasTenDayPeriods = true)),
+    )
 
     /** Runs on the clock of the test, like the main thread. */
     private val io by lazy { StandardTestDispatcher() }
@@ -485,6 +487,23 @@ class HistoryViewModelTest {
         val viewModel = viewModel()
         viewModel.onSelectMode(PeriodMode.Year)
         assertEquals(MealBalance(0, 2, 1), state(viewModel).period?.summary?.total)
+
+        viewModel.onSelectStudent(petar.id)
+
+        assertEquals(MealBalance(0, 2, 0), state(viewModel).period?.summary?.total)
+    }
+
+    @Test
+    fun `whether left to buy expires every ten days is up to the city`() = runTest {
+        val before = LocalDate(2026, 12, 9)
+        val after = LocalDate(2026, 12, 12)
+        val scans = listOf(
+            scan(before, before, balance = MealBalance(0, 6, 0), left = MealBalance(31, 21, 31)),
+            scan(after, after, id = 2, counter = 102, balance = MealBalance(0, 5, 0), left = MealBalance(21, 21, 21)),
+        )
+        history.histories.value = listOf(History(ana, scans), History(petar, scans))
+        val viewModel = viewModel()
+        assertEquals(MealBalance(10, 2, 10), state(viewModel).period?.summary?.total)
 
         viewModel.onSelectStudent(petar.id)
 

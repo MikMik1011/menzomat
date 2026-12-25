@@ -27,6 +27,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
+import st.misa.menzomat.card.domain.profile.CardProfile
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
@@ -88,9 +89,9 @@ class HistoryViewModel(
 
     /** Worked out again only when the student or their scans change, not for every month shown. */
     private val meals: Flow<StudentMeals> = selection
-        .map { it.student?.run { id to carriesMealsOver() } }
+        .map { it.student?.run { id to profiles.byId(key.profileId) } }
         .distinctUntilChanged()
-        .flatMapLatest { student -> student?.let { (id, carriesOver) -> mealsOf(id, carriesOver) } ?: flowOf(StudentMeals()) }
+        .flatMapLatest { student -> student?.let { (id, profile) -> mealsOf(id, profile) } ?: flowOf(StudentMeals()) }
 
     /** The histories are there before history is on, and would show as off for a moment, so the screen stays as it was. */
     private val isTurningOn = MutableStateFlow(false)
@@ -189,12 +190,19 @@ class HistoryViewModel(
 
     private fun statusOf(card: LastCard): Flow<CardStatus?> = card.dump?.let(savedCards::statusOf) ?: flowOf(null)
 
-    private fun mealsOf(studentId: Long, carriesOver: Boolean): Flow<StudentMeals> = history.scans(studentId)
+    private fun mealsOf(studentId: Long, profile: CardProfile?): Flow<StudentMeals> = history.scans(studentId)
         .distinctUntilChanged()
         .withIndex()
         // When a history is deleted, its scans can be gone a moment before its student.
         .filter { (index, scans) -> index == 0 || scans.isNotEmpty() }
-        .map { (_, scans) -> StudentMeals(studentId, mealHistory(scans, carriesOver)) }
+        .map { (_, scans) ->
+            val history = mealHistory(
+                scans,
+                carriesOver = profile?.carriesMealsOver ?: false,
+                hasTenDayPeriods = profile?.hasTenDayPeriods ?: false,
+            )
+            StudentMeals(studentId, history)
+        }
 
     private fun shown(
         selection: Selection,
@@ -235,8 +243,6 @@ class HistoryViewModel(
         is CardStatus.NotSaved -> student.key == key
         CardStatus.NotEligible, null -> false
     }
-
-    private fun SavedStudent.carriesMealsOver() = profiles.byId(key.profileId)?.carriesMealsOver ?: false
 
     /** The last card read and how many came before it. */
     private data class LastCard(val turn: Int, val dump: CardDump?)

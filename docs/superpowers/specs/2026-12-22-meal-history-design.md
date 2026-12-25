@@ -149,6 +149,7 @@ What the card does **(from the user)**:
 - **The transaction counter** (XP) rises with every use of the card and never starts over. By how much is not a count of meals: two dinners paid at once raised it by 3, like one. So it only tells whether the card was used.
 - **The balance and left to buy** tell what that was. A meal lowers the balance by one. Buying one raises the balance by one and lowers left to buy by one.
 - **A new month** starts left to buy over, at the card's first use in it. In Novi Sad the balance goes on, since meals carry over one month. In Belgrade it starts over too.
+- **A new ten-day period in Belgrade** (from the 11th and the 21st) lowers left to buy to at most the days from its start to the end of the month, at the card's next use: what was not bought until then has expired. **(from real cards, added on 2026-12-25)**
 
 That left to buy starts at one of each meal for every day of the month is not from the user. It is taken from the cards in the app's tests, which fit 31 in October, December and January.
 
@@ -171,6 +172,8 @@ First, the meals `b`'s last transaction shows that `a` did not: on the same date
 2. **It changed:** those meals were eaten. How much it changed is not used. **(decided with the user)** More can be hidden, by a new day or by a top-up. For each type, eaten is `(a.balance - b.balance) + (a.leftToBuy - b.leftToBuy)`. Buying one and eating one leaves the balance as it was and lowers left to buy by one, so one was eaten. It is used only when it holds up:
    - both scans are from the same balance month and left to buy is readable in both, since a new month starts left to buy over;
    - left to buy did not go up, and no type is lower than what the last transaction already proves.
+
+   In Belgrade `a.leftToBuy` is first lowered to the most that the ten-day period of `b`'s date leaves. If that changes it, meals bought and eaten in the old period after `a` leave no trace, so more may have been eaten. A real card showed the numbers of the next period two days early, so where those hold up too, they are used: a meal that may only have expired is never counted.
 3. **A new month started, in a city that carries meals over (Novi Sad):** the balance goes on, so for each type eaten is `(a.balance - b.balance) + (days in b's month - b.leftToBuy)`. It is used only when it holds up: **(decided with the user)**
    - `b`'s balance month is the one right after `a`'s, and left to buy is readable in `b` and at most the days of the month;
    - no type is lower than what the last transaction already proves.
@@ -206,7 +209,7 @@ Examples:
 
 **What can go wrong:** a meal eaten out of the usual order, such as a lunch after a dinner, can land on a wrong day when it was not scanned. So can meals eaten after a scan made with the phone's clock ahead by a few days, as said above. The number of meals is still right.
 
-**Over a month's end** meals that were not scanned can be missing. In Belgrade those are all that the last transaction no longer shows. In Novi Sad that happens when meals were bought and eaten after the last scan and before the month ended, and when more than one month passed between the scans. The calendar leaves those places blank.
+**Over a month's end** meals that were not scanned can be missing. In Belgrade those are all that the last transaction no longer shows. In Novi Sad that happens when meals were bought and eaten after the last scan and before the month ended, and when more than one month passed between the scans. The calendar leaves those places blank. The same goes for a new ten-day period in Belgrade, for someone who had not bought everything it took away.
 
 These rules were tried on every order of meals, top-ups and scans: about 870,000 over up to four days with at most one of each meal a day, and about 1.5 million over up to three days with up to two of each. Within a month the number of meals was always right, no meal was on a wrong day, and every range held the real day. The same held for the about 1 million of these that the app's tests repeat with the phone's clock a week ahead at the first scan, and for those they repeat with it 1, 2 and 3 days ahead, except on the days that cannot be told from the card.
 

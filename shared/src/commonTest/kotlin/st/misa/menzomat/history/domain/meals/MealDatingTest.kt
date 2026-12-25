@@ -480,6 +480,33 @@ class MealDatingTest {
         assertTrue(complete in 1..<tried, "$complete of $tried are complete")
     }
 
+    /** Left to buy starts at 31, 21 and 11, so a new period lowers one, two or none of them. */
+    @Test
+    fun `every order over a new ten-day period is counted right or not at all`() {
+        var complete = 0
+        val tried = listOf(10, 20).flatMap { lastOfPeriod ->
+            listOf(0, 1, 10).map { bought ->
+                MealOrders(
+                    december(lastOfPeriod),
+                    lastDay = december(lastOfPeriod + 1),
+                    topUps = 2,
+                    bought = bought,
+                    hasTenDayPeriods = true,
+                )
+            }
+        }.sumOf { orders ->
+            orders.forEach { order ->
+                val meals = newMeals(order.before.numbers, order.after.numbers, carriesOver = false, hasTenDayPeriods = true)!!
+                val counted = meals.shown + meals.hidden
+                val eaten = order.eaten.sum()
+                if (meals.isComplete) complete++
+                if (if (meals.isComplete) counted != eaten else Meal.entries.any { counted[it] > eaten[it] }) order.failWith(meals)
+                assertDated(order, order.date(meals))
+            }
+        }
+        assertTrue(complete in 1..<tried, "$complete of $tried are complete")
+    }
+
     /** The meals are exactly those eaten, each on its day or in a range that holds it. */
     private fun assertCountedAndDated(order: MealOrder) = assertDated(order, assertCounted(order))
 
@@ -515,7 +542,7 @@ class MealDatingTest {
         }
     }
 
-    private fun MealOrder.newMeals() = newMeals(before.numbers, after.numbers, carriesOver = true)!!
+    private fun MealOrder.newMeals() = newMeals(before.numbers, after.numbers, carriesOver = true, hasTenDayPeriods = false)!!
 
     private fun MealOrder.date(meals: NewMeals) = dateMeals(meals, before, after, countedOn = { MealBalance.NONE })
 

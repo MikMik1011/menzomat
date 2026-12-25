@@ -9,10 +9,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class MealCountTest {
-    /** Within a month it makes no difference whether meals carry over. */
+    /** The same in every city: carrying meals over matters only in a new month, ten-day periods only when one began. */
     private fun assertMeals(expected: NewMeals, before: ScanNumbers, after: ScanNumbers) {
-        for (carriesOver in listOf(true, false)) {
-            assertEquals(expected, newMeals(before, after, carriesOver), "carriesOver = $carriesOver")
+        for (carriesOver in listOf(true, false)) for (hasTenDayPeriods in listOf(true, false)) {
+            assertEquals(
+                expected,
+                newMeals(before, after, carriesOver, hasTenDayPeriods),
+                "carriesOver = $carriesOver, hasTenDayPeriods = $hasTenDayPeriods",
+            )
         }
     }
 
@@ -277,6 +281,85 @@ class MealCountTest {
         )
     }
 
+    private fun mealsInBelgrade(before: ScanNumbers, after: ScanNumbers) =
+        newMeals(before, after, carriesOver = false, hasTenDayPeriods = true)
+
+    /** What was not bought in the first ten days cannot be bought any more, so left to buy fell without a purchase. */
+    @Test
+    fun `left to buy that expired with a ten-day period was not eaten`() {
+        val before = numbers(9, m(0, 1, 0), balance = m(0, 6, 0), left = m(31, 21, 31))
+        val after = numbers(12, m(0, 1, 0), counter = 102, balance = m(0, 5, 0), left = m(21, 21, 21))
+
+        assertEquals(result(shown = m(0, 1, 0), isComplete = false), mealsInBelgrade(before, after))
+    }
+
+    @Test
+    fun `where left to buy does not expire the same fall was bought and eaten`() {
+        val before = numbers(9, m(0, 1, 0), balance = m(0, 6, 0), left = m(31, 21, 31))
+        val after = numbers(12, m(0, 1, 0), counter = 102, balance = m(0, 5, 0), left = m(21, 21, 21))
+
+        assertEquals(
+            result(shown = m(0, 1, 0), hidden = m(10, 0, 10), hadTopUp = true),
+            newMeals(before, after, carriesOver = true, hasTenDayPeriods = false),
+        )
+    }
+
+    @Test
+    fun `meals bought and forgotten in a new ten-day period`() {
+        val before = numbers(9, m(0, 1, 0), balance = m(0, 6, 0), left = m(31, 21, 31))
+        val after = numbers(12, m(0, 1, 0), counter = 109, balance = m(0, 14, 0), left = m(21, 11, 21))
+
+        assertEquals(
+            result(shown = m(0, 1, 0), hidden = m(0, 1, 0), hadTopUp = true, isComplete = false),
+            mealsInBelgrade(before, after),
+        )
+    }
+
+    @Test
+    fun `the last ten-day period starts at the days left from the 21st`() {
+        val before = numbers(18, m(0, 1, 0), balance = m(0, 1, 3), left = m(21, 21, 21))
+        val after = numbers(21, m(0, 1, 0), counter = 107, balance = m(0, 4, 3), left = m(11, 7, 11))
+
+        assertEquals(
+            result(shown = m(0, 1, 0), hadTopUp = true, isComplete = false),
+            mealsInBelgrade(before, after),
+        )
+    }
+
+    /** Left to buy was low enough to stay, so nothing expired and everything can be told. */
+    @Test
+    fun `a whole month bought at once loses nothing with a new ten-day period`() {
+        val before = numbers(9, m(0, 1, 0), balance = m(20, 21, 22), left = m(1, 1, 1))
+        val after = numbers(12, m(0, 1, 0), counter = 108, balance = m(20, 19, 21), left = m(1, 1, 1))
+
+        assertEquals(result(shown = m(0, 1, 0), hidden = m(0, 1, 1)), mealsInBelgrade(before, after))
+    }
+
+    /** A real card showed the next period's numbers with a last transaction on the 9th. */
+    @Test
+    fun `a ten-day period that began before its first day`() {
+        val before = numbers(8, m(0, 1, 0), balance = m(0, 7, 0), left = m(31, 21, 31))
+        val after = numbers(9, m(0, 1, 0), counter = 102, balance = m(0, 6, 0), left = m(21, 21, 21))
+
+        assertEquals(result(shown = m(0, 1, 0), isComplete = false), mealsInBelgrade(before, after))
+    }
+
+    @Test
+    fun `ten of each meal bought at once are not taken for expired ones`() {
+        val before = numbers(1, MealBalance.NONE, balance = MealBalance.NONE, left = m(31, 31, 31))
+        val after = numbers(3, m(0, 1, 0), counter = 107, balance = m(9, 9, 10), left = m(21, 21, 21))
+
+        assertEquals(result(shown = m(0, 1, 0), hidden = m(1, 0, 0), hadTopUp = true), mealsInBelgrade(before, after))
+    }
+
+    @Test
+    fun `more left to buy than a ten-day period has is not used`() {
+        val before = numbers(9, m(0, 1, 0), balance = m(0, 6, 0), left = m(31, 21, 31))
+        val after = numbers(12, m(0, 1, 0), counter = 102, balance = m(0, 5, 0), left = m(31, 21, 31))
+
+        assertEquals(result(shown = m(0, 1, 0), isComplete = false), mealsInBelgrade(before, after))
+    }
+
     /** From a scan on 30 December to one that shows a lunch on the 2nd of [month]. */
     private fun mealsUpTo(
         month: YearMonth,
@@ -289,6 +372,7 @@ class MealCountTest {
         after = numbers(2, m(0, 1, 0), counter, balance, left, month)
             .copy(lastTransactionDate = LocalDate(month.year, month.month, 2)),
         carriesOver = carriesOver,
+        hasTenDayPeriods = !carriesOver,
     )
 
     @Test
@@ -380,8 +464,8 @@ class MealCountTest {
     fun `an unreadable last transaction gives nothing to compare`() {
         val readable = numbers(21, m(0, 1, 0))
         for (unreadable in listOf(readable.copy(lastTransactionMeals = null), readable.copy(lastTransactionDate = null))) {
-            assertNull(newMeals(unreadable, readable, carriesOver = true))
-            assertNull(newMeals(readable, unreadable, carriesOver = true))
+            assertNull(newMeals(unreadable, readable, carriesOver = true, hasTenDayPeriods = false))
+            assertNull(newMeals(readable, unreadable, carriesOver = true, hasTenDayPeriods = false))
         }
     }
 }
