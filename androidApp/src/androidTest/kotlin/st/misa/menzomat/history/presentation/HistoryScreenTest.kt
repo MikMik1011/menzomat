@@ -169,6 +169,9 @@ class HistoryScreenTest {
         override fun onEarlier() { calls += "earlier" }
         override fun onLater() { calls += "later" }
         override fun onOpenMonth(month: YearMonth) { calls += "open $month" }
+        override fun onAnswerMonth(studentId: Long, month: YearMonth, eaten: MealBalance?) {
+            calls += "answer $studentId $month ${eaten?.run { "$breakfast/$lunch/$dinner" }}"
+        }
     }
 
     private val actions = RecordingActions()
