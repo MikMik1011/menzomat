@@ -121,7 +121,7 @@ private fun leftToBuyAtStart(
 }
 
 /** The days on which a ten-day period starts. The last one goes on to the end of the month. */
-private val PERIOD_STARTS = listOf(1, 11, 21)
+internal val PERIOD_STARTS = listOf(1, 11, 21)
 
 /**
  * [countedOn] is what the history already has for a day. Asked for the day from which [before] was last seen, it can
@@ -197,7 +197,7 @@ internal fun mealsAtFirstScan(first: SavedScan, previousCardLastSeen: LocalDate?
 
 private val LocalDateRange.isSingleDay: Boolean get() = start == endInclusive
 
-private fun mealBalance(count: (Meal) -> Int) =
+internal fun mealBalance(count: (Meal) -> Int) =
     MealBalance(count(Meal.Breakfast), count(Meal.Lunch), count(Meal.Dinner))
 
-private operator fun MealBalance.minus(other: MealBalance) = mealBalance { this[it] - other[it] }
+internal operator fun MealBalance.minus(other: MealBalance) = mealBalance { this[it] - other[it] }
