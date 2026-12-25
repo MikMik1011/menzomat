@@ -5,10 +5,12 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
+import kotlinx.datetime.plusMonth
 import kotlinx.datetime.toLocalDateTime
 import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.get
+import st.misa.menzomat.history.domain.model.MonthAnswer
 import st.misa.menzomat.history.domain.model.SavedScan
 import kotlin.time.Instant
 
@@ -21,16 +23,23 @@ data class MealHistory(
     val firstDay: LocalDate,
     /** The latest scan. */
     val lastDay: LocalDate,
+    /** The months whose meals before their first scan are counted or asked about, in the order they were scanned. */
+    val starts: List<CountedStart> = emptyList(),
 )
+
+/** [total] is null while the student has not answered. */
+data class CountedStart(val start: MonthStart, val total: MealBalance?)
 
 /**
  * The history of one student, from their [scans] in the order they were saved. Null without scans. [carriesOver] and
- * [hasTenDayPeriods] are their city's, as in [newMeals].
+ * [hasTenDayPeriods] are their city's, as in [newMeals]. [answers] are the student's, about the meals before a month's
+ * first scan.
  */
 internal fun mealHistory(
     scans: List<SavedScan>,
     carriesOver: Boolean,
     hasTenDayPeriods: Boolean,
+    answers: List<MonthAnswer> = emptyList(),
     zone: TimeZone = CARD_TIME_ZONE,
 ): MealHistory? {
     if (scans.isEmpty()) return null
@@ -43,6 +52,7 @@ internal fun mealHistory(
 
     val counted = mutableMapOf<LocalDateRange, MealBalance>()
     val possible = mutableListOf<PossibleMeal>()
+    val starts = mutableListOf<CountedStart>()
 
     fun countedOn(day: LocalDate): MealBalance = counted[day..day] ?: MealBalance.NONE
 
@@ -82,6 +92,13 @@ internal fun mealHistory(
             val record = mealsAtFirstScan(scan, previousCardLastSeen)
             if (record != null) count(record) else possible += scan.mealsNotCounted()
         }
+
+        val start = countedStart(scan, readable.take(index), before, carriesOver, hasTenDayPeriods, answers) ?: continue
+        starts += start
+        val added = start.mealsBeforeShown() ?: continue
+        count(added)
+        // They can be from any of these days, so none of them must call such a meal skipped.
+        possible += added.meals.possibleOn(added.days)
     }
 
     val lastDay = scans.maxOf { it.dayOf(it.lastSeen) }
@@ -96,12 +113,56 @@ internal fun mealHistory(
             readable.firstOrNull()?.numbers?.lastTransactionDate,
         ).min(),
         lastDay = lastDay,
+        starts = starts,
     )
 }
+
+/**
+ * The start of the month that [scan] is the first to show, with the total the student answered or the card leaves no
+ * doubt about, or none while that is asked. Null when there is nothing to add or ask: the month was scanned before, the
+ * app has nothing to start from, the scan before it counts those meals, or the question was closed. [earlier] are the
+ * scans before it, [before] the latest of them of the same card.
+ */
+private fun countedStart(
+    scan: SavedScan,
+    earlier: List<SavedScan>,
+    before: SavedScan?,
+    carriesOver: Boolean,
+    hasTenDayPeriods: Boolean,
+    answers: List<MonthAnswer>,
+): CountedStart? {
+    val start = monthStart(scan.numbers, carriesOver, hasTenDayPeriods) ?: return null
+    if (earlier.any { it.numbers.balanceMonth == start.month }) return null
+
+    val needsAnswer = if (earlier.isEmpty()) {
+        // The first month of a history is always asked about, even when only one total fits.
+        if (scan.startsEmpty) return null else true
+    } else {
+        val monthBefore = before?.numbers?.balanceMonth ?: return null
+        // A balance carried into the next month is compared with the scan before it, which counts those meals.
+        if (monthBefore >= start.month || (carriesOver && monthBefore.plusMonth() == start.month)) return null
+        !start.isCertain
+    }
+
+    val answer = answers.firstOrNull { it.month == start.month }
+    val total = if (answer != null) answer.eaten ?: return null else start.suggested.takeUnless { needsAnswer }
+    return CountedStart(start, total)
+}
+
+/** The meals of the total that the last transaction does not show, on the days up to it. */
+private fun CountedStart.mealsBeforeShown(): MealRecord? {
+    val total = total ?: return null
+    val meals = mealBalance { maxOf(total[it] - start.shown[it], 0) }
+    return if (meals.isEmpty) null else MealRecord(start.month.firstDay..start.upTo, meals)
+}
+
+/** Each of these meals as one that may have been eaten on any of [days]. */
+private fun MealBalance.possibleOn(days: LocalDateRange): List<PossibleMeal> =
+    Meal.entries.filter { this[it] > 0 }.map { PossibleMeal(it, days) }
 
 /** Meals a first scan shows without counting them: known to be eaten that day, so they must not look skipped. */
 private fun SavedScan.mealsNotCounted(): List<PossibleMeal> {
     val date = numbers.lastTransactionDate ?: return emptyList()
     val meals = numbers.lastTransactionMeals ?: return emptyList()
-    return Meal.entries.filter { meals[it] > 0 }.map { PossibleMeal(it, date..date) }
+    return meals.possibleOn(date..date)
 }

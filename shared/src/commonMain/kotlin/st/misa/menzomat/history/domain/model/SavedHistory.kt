@@ -36,6 +36,9 @@ data class SavedScan(
     val startsEmpty: Boolean = false,
 )
 
+/** What the student said was eaten in [month] up to its first scan. [eaten] is null when they closed the question. */
+data class MonthAnswer(val month: YearMonth, val eaten: MealBalance?)
+
 data class CardSnapshot(
     val key: StudentKey,
     val details: StudentDetails,
