@@ -43,6 +43,20 @@ Belgrade sells meals in tens until the 20th, one by one from the 21st, and next 
 - A number below zero, or below what the last transaction shows, doesn’t fit.
 - A number above two of a meal per day doesn’t fit, since [two a day is the limit](https://www.uns.ac.rs/index.php/studije/stud-servisi/stud-centar). Only when no number fits are the last transaction’s meals suggested.
 
+## Meals carried over in Novi Sad
+
+Meals carry over one month only, and left to buy starts every month at one of each meal per day, whatever was carried over (from the user). The cases are for lunch, with made-up numbers, in November and December.
+
+| Scans | What happened | What the student sees |
+| --- | --- | --- |
+| First scan on 3 December | 10 carried over, 1 eaten | A question, with 1 suggested and up to 6 to pick |
+| First scan on 10 December | 10 carried over, 10 bought, 15 eaten | A question, with 5 suggested and up to 20 to pick |
+| 28 November, 3 December | 10 bought in November carried over, 1 eaten | 1 lunch in December, no question |
+| 28 November, 10 December | 10 bought in November carried over, 10 bought, 15 eaten | 15 more lunches: 1 on 10 December, 14 undated from 28 November to 10 December |
+| 28 November, 3 December | The 10 on the card were carried into November and expired with it, 5 bought, 1 eaten | 1 lunch in December |
+
+Carried meals only ever make a suggestion too low. Between two scans, meals that may have expired are never counted, so carried ones eaten after the last scan of their month are missed.
+
 ## The question
 
 A notice on that month in History opens it, so nothing pops up during a scan.
