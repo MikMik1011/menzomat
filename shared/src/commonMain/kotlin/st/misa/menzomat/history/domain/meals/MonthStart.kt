@@ -19,7 +19,7 @@ data class MonthStart(
     val shown: MealBalance,
     /**
      * The totals that could be right for each meal, lowest first, [shown] always among them. They only decide whether to
-     * ask: the student can enter any number.
+     * ask: the student can enter any number up to two of a meal a day.
      */
     val choices: Map<Meal, List<Int>>,
     /** The lowest total that fits the card. */

@@ -58,13 +58,13 @@ Each meal in the sheet has one of three labels. The app already tells the first 
 - **One shape:** every meal is a round dot in its color, wherever its day comes from (the user’s idea, instead of diamonds for added meals).
 - **No band for undated meals:** the calendar loses the band over the days they could be from (decided with the user). The list under the calendar still gives the dates and meals, and an open day shows “2 undated”. The list loses its small band too. A day in such a range without meals now looks like a day when nothing was eaten, until it is opened.
 - **Empty circles:** a day with at least one meal always shows all three places, with a gray empty circle for each meal that isn’t logged (decided with the user). It no longer says the meal was certainly not eaten: the open day tells whether one is undated, not known, or ruled out by the scans. Days without any meal stay empty.
-- **The 1st of a month:** when the question about unlogged meals can only mean that one day, its meals are also “Entered by you”. There − and + change the answer to the question, so they aren’t locked either. **(my call)**
+- **The 1st of a month:** when the question about unlogged meals can only mean that one day, its meals are also “Entered by you”. There − and + are kept as that day’s own number, and the question goes away, so they aren’t locked either. **(my call)**
 
 ## Changing the meals of a day
 
 The student can add a breakfast, lunch or dinner to any day up to today, also when the scans show none, and take off every meal the last transaction doesn’t show (decided with the user). So for each meal of a day **the last transaction comes first, then the student’s number, then what the app calculates**. How it counts is my call:
 
-- **Undated first:** when the day is in an undated range that still has that meal, one is taken from there and the total stays the same. If several ranges cover the day, it comes from the one that ends first.
+- **Undated first:** when the day is in an undated range that still has that meal, one is taken from there and the total stays the same. If several ranges cover the day, a range between two scans that still has the meal by the app’s own number goes before the one from before a month’s first scan, and the student’s answers never change which one it is.
 - **Otherwise one more:** the totals of that month and year go up by one.
 - **No meal twice:** the app keeps how many of a meal the student says the day had. A lunch added by hand and then read from the card stays one lunch. It changes to “Last transaction” and counts for the streak. When a later scan finds undated meals over that day, the added one is taken from those.
 - **− on an added meal:** it becomes undated again, or the total goes down.

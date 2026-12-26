@@ -6,7 +6,7 @@
 
 ## English
 
-Last updated: 22 December 2026
+Last updated: 26 December 2026
 
 These terms cover your use of Menzomat, a free, open-source Android app that reads a student canteen card over NFC and shows what is stored on it. By installing or using the app you agree to them. If you do not agree, do not use the app.
 
@@ -31,7 +31,7 @@ The app is free. It has no paid features, no subscriptions and no ads. A tip thr
 
 ### What the app shows
 
-What the app shows about a card is read from the card at the moment you tapped it and decoded by the app. Meal history is worked out by the app from those readings. The format of the card is not published by the student centers: it was worked out from real cards, so the app can get things wrong.
+What the app shows about a card is read from the card at the moment you tapped it and decoded by the app. Meal history is worked out by the app from those readings and from what you enter yourself. The format of the card is not published by the student centers: it was worked out from real cards, so the app can get things wrong.
 
 - **The card is not the official record.** Your meals, cash balance and dates as the student center keeps them are what count at the canteen. If the app and the canteen disagree, the canteen is right.
 - **The card shown can be out of date.** The app shows the last card it read, or a saved card you open, as it was when last tapped, so anything bought or eaten since is not in it.
@@ -73,7 +73,7 @@ contact@misa.st
 
 ## Srpski
 
-Poslednja izmena: 22. decembar 2026.
+Poslednja izmena: 26. decembar 2026.
 
 Ovi uslovi važe za korišćenje aplikacije Menzomat, besplatne Android aplikacije otvorenog koda koja preko NFC-a čita studentsku menza karticu i prikazuje šta je na njoj zapisano. Instaliranjem ili korišćenjem aplikacije prihvatate ove uslove. Ako se ne slažete s njima, nemojte koristiti aplikaciju.
 
@@ -98,7 +98,7 @@ Aplikacija je besplatna. Nema plaćenih funkcija, pretplata ni reklama. Donacija
 
 ### Šta aplikacija prikazuje
 
-Ono što aplikacija prikazuje o kartici pročitano je sa nje u trenutku kada ste je prislonili i dekodirano u aplikaciji. Istoriju obroka aplikacija izračunava iz tih čitanja. Studentski centri ne objavljuju format kartice: on je utvrđen na osnovu stvarnih kartica, pa aplikacija može da pogreši.
+Ono što aplikacija prikazuje o kartici pročitano je sa nje u trenutku kada ste je prislonili i dekodirano u aplikaciji. Istoriju obroka aplikacija izračunava iz tih čitanja i onoga što sami unesete. Studentski centri ne objavljuju format kartice: on je utvrđen na osnovu stvarnih kartica, pa aplikacija može da pogreši.
 
 - **Kartica nije zvanična evidencija.** U menzi važe vaši obroci, stanje novca i datumi onako kako ih vodi studentski centar. Ako se aplikacija i menza ne slažu, važi ono što kaže menza.
 - **Prikazana kartica može biti zastarela.** Aplikacija prikazuje poslednju pročitanu karticu, ili sačuvanu karticu koju otvorite, onakvu kakva je bila pri poslednjem prislanjanju, pa ono što je od tada kupljeno ili pojedeno nije u njoj.
