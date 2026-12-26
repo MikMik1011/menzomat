@@ -460,6 +460,42 @@ class MealCountTest {
         assertEquals(result(shown = m(0, 1, 0), isComplete = false), meals)
     }
 
+    /** From a scan on 28 November with ten lunches on the card to one that shows a lunch on 3 December. */
+    private fun mealsAfterCarryOver(balance: MealBalance, leftBefore: MealBalance?): NewMeals? {
+        val before = numbers(28, m(0, 1, 0), balance = m(0, 10, 0), left = leftBefore, month = YearMonth(2026, 11))
+        val after = numbers(3, m(0, 1, 0), counter = 113, balance = balance, left = m(31, 26, 31))
+        return newMeals(
+            before = before.copy(lastTransactionDate = LocalDate(2026, 11, 28)),
+            after = after,
+            carriesOver = true,
+            hasTenDayPeriods = false,
+        )
+    }
+
+    private val oneLunchAfterCarryOver = result(shown = m(0, 1, 0), hadTopUp = true, isComplete = false)
+
+    /** Nothing was bought in November, so all ten are from October and expire with November. */
+    @Test
+    fun `meals that expire after being carried over are not counted as eaten`() {
+        val meals = mealsAfterCarryOver(balance = m(0, 4, 0), leftBefore = m(30, 30, 30))
+
+        assertEquals(oneLunchAfterCarryOver, meals)
+    }
+
+    @Test
+    fun `meals carried over twice that stay on the card take nothing from the count`() {
+        val meals = mealsAfterCarryOver(balance = m(0, 14, 0), leftBefore = m(30, 30, 30))
+
+        assertEquals(oneLunchAfterCarryOver, meals)
+    }
+
+    @Test
+    fun `without left to buy everything on the card may have expired`() {
+        val meals = mealsAfterCarryOver(balance = m(0, 4, 0), leftBefore = null)
+
+        assertEquals(oneLunchAfterCarryOver, meals)
+    }
+
     @Test
     fun `an unreadable last transaction gives nothing to compare`() {
         val readable = numbers(21, m(0, 1, 0))
