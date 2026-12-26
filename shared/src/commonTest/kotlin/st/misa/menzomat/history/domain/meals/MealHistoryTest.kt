@@ -619,4 +619,50 @@ class MealHistoryTest {
 
         assertEquals(listOf(on(december(1), m(0, 2, 0))), history.records)
     }
+
+    /** Ten lunches carried into December and one of them eaten. */
+    private val carriedOverScan = scan(december(3), m(0, 1, 0), balance = m(0, 9, 0), left = m(31, 31, 31))
+
+    /** Ten lunches still on the card at the end of November. */
+    private val lateNovemberScan = scan(november(28), m(0, 1, 0), balance = m(0, 10, 0), left = m(30, 20, 30))
+
+    @Test
+    fun `a first scan with meals carried over asks and adds nothing`() {
+        val asked = noviSad(listOf(carriedOverScan))
+        val answered = noviSad(listOf(carriedOverScan), answered(m(0, 3, 0)))
+
+        assertNull(asked.starts.single().total)
+        assertEquals(1, asked.mealCount())
+        assertEquals(
+            listOf(MealRecord(december(1)..december(3), m(0, 2, 0))),
+            answered.records.filterNot { it.isDated },
+        )
+    }
+
+    @Test
+    fun `meals carried over from a scanned month are counted when eaten`() {
+        val history = noviSad(
+            listOf(
+                lateNovemberScan,
+                scan(december(3), m(0, 1, 0), counter = 103, balance = m(0, 9, 0), left = m(31, 31, 31)),
+            ),
+        )
+
+        assertEquals(listOf(novemberMonth), history.startMonths())
+        assertEquals(m(0, 1, 0), history.summaryOf(decemberMonth).total)
+    }
+
+    @Test
+    fun `meals carried over and bought are both counted when eaten`() {
+        val history = noviSad(
+            listOf(
+                lateNovemberScan,
+                scan(december(10), m(0, 1, 0), counter = 130, balance = m(0, 5, 0), left = m(31, 21, 31)),
+            ),
+        )
+
+        val since = history.records.filter { it.days.endInclusive > november(28) }
+        assertEquals(m(0, 15, 0), since.fold(MealBalance.NONE) { sum, record -> sum + record.meals })
+        assertEquals(listOf(on(december(10), m(0, 1, 0))), since.filter { it.days == december(10)..december(10) })
+    }
 }

@@ -35,6 +35,26 @@ class MonthStartTest {
         assertEquals((1..48).toList(), start.choices[Meal.Lunch])
     }
 
+    /** Ten lunches carried over and one of them eaten. */
+    @Test
+    fun `meals carried over are not taken for eaten ones`() {
+        val start = noviSad(numbers(3, m(0, 1, 0), balance = m(0, 9, 0), left = m(31, 31, 31)))
+
+        assertEquals(m(0, 1, 0), start.suggested)
+        assertEquals((1..6).toList(), start.choices[Meal.Lunch])
+        assertFalse(start.isCertain)
+    }
+
+    /** Ten lunches carried over, ten bought and fifteen eaten. */
+    @Test
+    fun `meals carried over hide as many that were eaten`() {
+        val start = noviSad(numbers(10, m(0, 1, 0), balance = m(0, 5, 0), left = m(31, 21, 31)))
+
+        assertEquals(m(0, 5, 0), start.suggested)
+        assertTrue(15 in start.choices.getValue(Meal.Lunch))
+        assertFalse(start.isCertain)
+    }
+
     @Test
     fun `until the tenth one total fits in Belgrade`() {
         val start = belgrade(numbers(10, m(0, 1, 0), balance = m(0, 2, 10), left = m(31, 21, 21)))
