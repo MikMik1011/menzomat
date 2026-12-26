@@ -1,6 +1,7 @@
 package st.misa.menzomat.history.presentation
 
 import android.content.res.Configuration
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,11 +24,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
@@ -1030,6 +1033,29 @@ class HistoryScreenTest {
         sheetOf(day(16)).assertIsDisplayed()
         rule.onNodeWithText(string(Res.string.history_note_add)).assertDoesNotExist()
         rule.onNodeWithText("Beans").assertDoesNotExist()
+    }
+
+    /** What Android is told about [node], or null when it is left out. */
+    private fun toldToAndroid(node: SemanticsNode): AccessibilityNodeInfo? = rule.runOnUiThread {
+        (node.root as ViewRootForTest).view.accessibilityNodeProvider.createAccessibilityNodeInfo(node.id)
+    }
+
+    private fun SemanticsNode.withDescendants(): List<SemanticsNode> = listOf(this) + children.flatMap { it.withDescendants() }
+
+    /** Compose tells Android only the written text of a node that can be edited, so the name needs a node of its own. */
+    @Test
+    fun aScreenReaderIsToldWhatTheNoteFieldIsFor() {
+        show(withDays(fourteenth.copy(notes = mapOf(Meal.Lunch to "Bean soup"))))
+        val name = string(Res.string.history_note_edit, string(Res.string.meals_lunch))
+        open(14)
+        tap("Bean soup")
+        val field = rule.onNode(hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNode()
+
+        val told = field.withDescendants().mapNotNull(::toldToAndroid)
+
+        assertEquals("android.widget.EditText", told.first().className.toString())
+        assertEquals("Bean soup", told.first().text.toString())
+        assertTrue(told.any { it.text?.toString() == name }, "$told")
     }
 
     @Test

@@ -1,8 +1,10 @@
 package st.misa.menzomat.history.presentation.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +32,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import org.jetbrains.compose.resources.stringResource
@@ -106,9 +109,10 @@ internal fun NoteField(note: String?, mealName: String, draft: MutableState<Text
                         draft.value = null
                     }
                     hadFocus = it.isFocused
-                }
-                // Read as a label is: a description would be read instead of what is written.
-                .semantics { text = AnnotatedString(edit) },
+                },
+            // The name for a screen reader, in a node of its own as a label is: Android is told only what is written in
+            // the field's own node. A label would show, and a suffix this small does not.
+            suffix = { Box(Modifier.size(1.dp).semantics { text = AnnotatedString(edit) }) },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             minLines = 2,
             shape = MaterialTheme.shapes.small,
