@@ -113,7 +113,7 @@ class SharedModuleTest {
                 koin.read(afterALunch)
 
                 val scans = history.scans(student.id).first { it.size == 2 }
-                val meals = mealHistory(scans, carriesOver = true)?.records?.map { it.meals }
+                val meals = mealHistory(scans, carriesOver = true, hasTenDayPeriods = false)?.records?.map { it.meals }
                 assertEquals(listOf(MealBalance(breakfast = 0, lunch = 1, dinner = 0)), meals)
             }
         }

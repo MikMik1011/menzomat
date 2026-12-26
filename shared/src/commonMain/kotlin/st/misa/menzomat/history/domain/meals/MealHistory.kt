@@ -23,8 +23,16 @@ data class MealHistory(
     val lastDay: LocalDate,
 )
 
-/** The history of one student, from their [scans] in the order they were saved. Null without scans. */
-internal fun mealHistory(scans: List<SavedScan>, carriesOver: Boolean, zone: TimeZone = CARD_TIME_ZONE): MealHistory? {
+/**
+ * The history of one student, from their [scans] in the order they were saved. Null without scans. [carriesOver] and
+ * [hasTenDayPeriods] are their city's, as in [newMeals].
+ */
+internal fun mealHistory(
+    scans: List<SavedScan>,
+    carriesOver: Boolean,
+    hasTenDayPeriods: Boolean,
+    zone: TimeZone = CARD_TIME_ZONE,
+): MealHistory? {
     if (scans.isEmpty()) return null
 
     /** The day of [instant], or of the last transaction if the phone's clock was behind it. */
@@ -57,7 +65,7 @@ internal fun mealHistory(scans: List<SavedScan>, carriesOver: Boolean, zone: Tim
     for ((index, scan) in readable.withIndex()) {
         val before = latestOfCard.put(scan.numbers.cardUid, scan)
         if (before != null) {
-            val meals = newMeals(before.numbers, scan.numbers, carriesOver) ?: continue
+            val meals = newMeals(before.numbers, scan.numbers, carriesOver, hasTenDayPeriods) ?: continue
             val dated = dateMeals(meals, before, scan, zone, ::countedOn)
             dated.records.forEach(::count)
             possible += dated.possible

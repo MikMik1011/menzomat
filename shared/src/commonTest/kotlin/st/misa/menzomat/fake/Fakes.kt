@@ -90,6 +90,7 @@ class StubProfile(
     override val mealSchedule: MealSchedule? = null,
     private val card: StudentCard = StudentCard(cardNumber = "decoded-by-$id"),
     override val carriesMealsOver: Boolean = false,
+    override val hasTenDayPeriods: Boolean = false,
 ) : CardProfile {
     override val displayName = "University $id"
     override val shortName = id.uppercase()
