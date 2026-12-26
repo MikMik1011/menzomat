@@ -1,0 +1,175 @@
+package st.misa.menzomat.history.domain.meals
+
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
+import st.misa.menzomat.card.domain.model.Meal
+import st.misa.menzomat.card.domain.model.MealBalance
+import st.misa.menzomat.card.domain.model.get
+import st.misa.menzomat.history.domain.model.DayMeal
+import st.misa.menzomat.history.domain.model.MealNote
+import st.misa.menzomat.history.domain.model.UndatedAnswer
+
+/** The meals of one day, by where the day comes from. */
+data class DayMeals(
+    val scanned: MealBalance = MealBalance.NONE,
+    val calculated: MealBalance = MealBalance.NONE,
+    val entered: MealBalance = MealBalance.NONE,
+    /** What the app counts without the student’s numbers. */
+    val counted: MealBalance = scanned + calculated + entered,
+    /** The meals whose number the student set. */
+    val changed: Set<Meal> = emptySet(),
+) {
+    val total: MealBalance get() = scanned + calculated + entered
+}
+
+/** Meals that are from one of [days], without saying which. */
+data class UndatedLine(
+    val days: LocalDateRange,
+    /** The last day its meals can be from: the first logged day for the ones before a month’s first scan. */
+    val until: LocalDate = days.endInclusive,
+    /** What is left without a day. */
+    val left: MealBalance,
+    /** The meals the student added on its days, which its number includes. */
+    val onDays: MealBalance = MealBalance.NONE,
+    /** What the app would leave without a day. */
+    val suggested: MealBalance = left,
+    /** The most that can be left: two of a meal a day, less what those days have. */
+    val most: MealBalance,
+    val start: CountedStart? = null,
+    val isAnswered: Boolean = false,
+) {
+    /** A question still to be asked has no line, since the notice asks it. */
+    val isShown: Boolean get() = !left.isEmpty || start?.isClosed == true || (isAnswered && onDays.isEmpty)
+
+    operator fun contains(date: LocalDate): Boolean = date in days.start..until
+
+    /** The number to keep so that [left] stays without a day, or null when it is what the app counts. */
+    fun numberToKeep(left: MealBalance): MealBalance? = when {
+        // The answer to a month's start is its total, so it has the meals the last transaction shows too.
+        start != null -> left + onDays + start.start.shown
+        left == suggested -> null
+        else -> left + onDays
+    }
+}
+
+data class MealDiary(
+    /** The days with a meal or a number of the student’s. */
+    val days: Map<LocalDate, DayMeals>,
+    val lines: List<UndatedLine>,
+    val possible: List<PossibleMeal>,
+    val notes: Map<LocalDate, Map<Meal, String>>,
+    val firstDay: LocalDate,
+    val lastDay: LocalDate,
+)
+
+/** Lays the student's own numbers and notes over the counted meals. */
+internal fun MealHistory.withEntries(
+    dayMeals: List<DayMeal> = emptyList(),
+    undatedAnswers: List<UndatedAnswer> = emptyList(),
+    notes: List<MealNote> = emptyList(),
+): MealDiary {
+    val numbers = dayMeals.groupBy { it.date }
+    val lines = openLines(undatedAnswers, numbers.keys)
+    val days = records.filter { it.isDated }.groupBy { it.days.start }.mapValues { dayOf(it.value) }.toMutableMap()
+
+    for (date in numbers.keys.sorted()) {
+        var day = days[date] ?: DayMeals()
+        for (number in numbers.getValue(date).sortedBy { it.meal }) {
+            val meal = number.meal
+            val more = maxOf(day.scanned[meal], number.count) - day.total[meal]
+            if (more > 0) {
+                repeat(more) { lines.give(date, meal) }
+                day = day.copy(entered = day.entered + one(meal, more))
+            } else {
+                val fromEntered = minOf(day.entered[meal], -more)
+                day = day.copy(
+                    entered = day.entered - one(meal, fromEntered),
+                    calculated = day.calculated - one(meal, -more - fromEntered),
+                )
+            }
+            day = day.copy(changed = day.changed + meal)
+        }
+        days[date] = day
+    }
+
+    return MealDiary(
+        days = days,
+        lines = lines.map { it.toUndatedLine(days) },
+        possible = possible,
+        notes = notes.groupBy { it.date }.mapValues { (_, those) -> those.associate { it.meal to it.text } },
+        firstDay = firstDay,
+        lastDay = lastDay,
+    )
+}
+
+private fun dayOf(records: List<MealRecord>): DayMeals {
+    fun from(source: MealSource) =
+        records.filter { it.source == source }.fold(MealBalance.NONE) { sum, record -> sum + record.meals }
+    return DayMeals(from(MealSource.LastTransaction), from(MealSource.Calculated), from(MealSource.Entered))
+}
+
+/** A line while the days take meals from it. [app] is its number without the student's. */
+private class OpenLine(
+    val days: LocalDateRange,
+    val until: LocalDate,
+    val number: MealBalance,
+    val app: MealBalance,
+    val start: CountedStart?,
+    val isAnswered: Boolean,
+    var onDays: MealBalance = MealBalance.NONE,
+) {
+    var left = number
+
+    fun toUndatedLine(counted: Map<LocalDate, DayMeals>) = UndatedLine(
+        days = days,
+        until = until,
+        left = left,
+        onDays = onDays,
+        suggested = mealBalance { maxOf(app[it] - onDays[it], 0) },
+        most = mealBalance { meal -> (days.start..until).sumOf { maxOf(2 - (counted[it]?.total?.get(meal) ?: 0), 0) } },
+        start = start,
+        isAnswered = isAnswered,
+    )
+}
+
+/** Every undated record and every month's start, in the order they end. [changedDays] have a number of the student's. */
+private fun MealHistory.openLines(answers: List<UndatedAnswer>, changedDays: Set<LocalDate>): List<OpenLine> {
+    val undated = records.filterNot { it.isDated }.associate { it.days to it.meals }
+    val startsByDays = starts.associateBy { it.start.days }
+    val answered = answers.associate { it.days to it.eaten }
+
+    return (undated.keys + startsByDays.keys).mapNotNull { days ->
+        val start = startsByDays[days]
+        if (start == null) {
+            val meals = undated.getValue(days)
+            val answer = answered[days]
+            return@mapNotNull OpenLine(days, days.endInclusive, answer ?: meals, meals, start = null, answer != null)
+        }
+        val (month, total) = start.start to start.total
+        val app = month.suggested - month.shown
+        if (days.start != days.endInclusive) {
+            OpenLine(days, month.upTo, undated[days] ?: MealBalance.NONE, app, start, start.isAnswered)
+        } else if (days.start in changedDays) {
+            // The student's numbers for that day say it all.
+            null
+        } else {
+            // With one day to be from, the meals of the total are on it already.
+            val onDay = mealBalance { maxOf((total?.get(it) ?: 0) - month.shown[it], 0) }
+            OpenLine(days, month.upTo, MealBalance.NONE, app, start, start.isAnswered, onDays = onDay)
+        }
+    }.sortedBy { it.days.endInclusive }
+}
+
+/** Takes one [meal] for [date] from the line that ends first. Without one that has it, it is one more. */
+private fun List<OpenLine>.give(date: LocalDate, meal: Meal) {
+    val covering = filter { date in it.days.start..it.until }
+    val from = covering.filter { it.left[meal] > 0 }.minByOrNull { it.days.endInclusive }
+    if (from != null) {
+        from.left = from.left - one(meal)
+        from.onDays += one(meal)
+    } else {
+        covering.forEach { it.onDays += one(meal) }
+    }
+}
+
+private fun one(meal: Meal, count: Int = 1) = mealBalance { if (it == meal) count else 0 }
