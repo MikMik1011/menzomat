@@ -26,7 +26,7 @@
 
 ## Global Constraints
 
-- Start only once PRs 27, 28, 18 and 23 are in `feat/history`. Branch `feat/calendar-days` from it, and bring the spec, the prototype and this plan from `feat/calendar-days-design`. Names below are the ones in those PRs: if one has changed since, follow the code.
+- Branch `feat/calendar-days` starts from `feat/unlogged-meals` (PR 28) with `feat/streaks` (PR 18, with 23 and 24) merged in, since it needs both and neither is in `feat/history` yet. Names below are the ones in those PRs: if one has changed since, follow the code.
 - `AGENTS.md` applies in full: tests first, texts in both string files, colors only in `Color.kt`, `internal` implementation classes, test names in `commonTest` without punctuation, everything in `commonMain`.
 - A day without a scan never adds to the streak, a meal is never counted twice, and the text of a note is never lost unless the student clears it or deletes the history.
 - The student’s numbers never change a scan, and meals of the last transaction are never taken off.
