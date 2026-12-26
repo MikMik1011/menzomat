@@ -74,7 +74,7 @@ A notice on that month in History opens it, so nothing pops up during a scan.
 ```
 
 - **Only unlogged meals:** 13 dinners fit the card, and the one on 22 December is logged, so the question starts at 12. That is also what the undated line shows after saving.
-- **Days:** the range ends the day before the first logged day. It includes that day when the last transaction shows no meal, since a top-up can have hidden some, and when it is the 2nd, so the meals aren’t all put on the 1st. If a lunch, a top-up and a dinner were all on the 22nd, the lunch is listed under 1–21 December. The total is right either way.
+- **Days:** the range ends the day before the first logged day. It includes that day when the last transaction shows no meal, since a top-up can have hidden some, and when it is the 2nd, so the meals aren’t all put on the 1st. If a lunch, a top-up and a dinner were all on the 22nd, the lunch is listed under 1–21 December, and the calendar shows none on the 22nd. The total is right either way.
 - **Limits:** each number starts at 0, and with the logged meals it goes up to two per day. In Belgrade − and + move between that lowest number and the numbers that fit, which are 10 apart.
 - **Save:** the entered numbers become the undated line. Tapping that line opens the question again. An answer that adds no meals leaves a “Meals, 1–21 Dec” line under the calendar instead, which does the same.
 - **Cancel:** the notice stays.
