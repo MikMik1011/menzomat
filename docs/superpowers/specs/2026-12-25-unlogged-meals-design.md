@@ -28,12 +28,12 @@ For each meal, the suggestion is the lowest number that fits the card, up to the
 | --- | --- | --- |
 | Novi Sad | Any day | All, or more if meals were carried over |
 | Belgrade | 1st to 10th | All |
-| Belgrade | 11th to 20th | All, or up to 10 fewer |
-| Belgrade | From the 21st | All, or up to 20 fewer |
+| Belgrade | 11th to 20th | All, or 10 fewer |
+| Belgrade | From the 21st | All, or 10 or 20 fewer |
 
-Belgrade sells meals in tens until the 20th, one by one from the 21st, and next month’s from the 27th. That is from the user, and unofficial guides agree ([November 2026](https://youthvibes.rs/vodic-za-brucose-u-beogradu/), [May 2026](https://sbu-poslovi.rs/studentske-menze/)). Buying doesn’t change the total. What nobody bought in time expires: ten meals a period, or fewer when some were bought ahead in the month before. It is not known whether those are sold one by one, so every number in between fits too. The suggestion is the lowest number for someone who buys in tens. Examples for a 31-day month:
+Belgrade sells meals in tens until the 20th, one by one from the 21st, and next month’s from the 27th, only in tens. That is from the user, and unofficial guides agree on the days ([November 2026](https://youthvibes.rs/vodic-za-brucose-u-beogradu/), [May 2026](https://sbu-poslovi.rs/studentske-menze/)). Buying doesn’t change the total, also for meals bought ahead, which are taken to lower the new month’s left to buy. Only ten meals nobody bought in time expire, so the numbers that fit are always 10 apart. Examples for a 31-day month:
 
-| What happened | On the card | Left to buy | Numbers that fit when buying in tens |
+| What happened | On the card | Left to buy | Numbers that fit |
 | --- | --- | --- | --- |
 | Bought 10 on the 1st, ate 8, scanned on the 15th | 2 | 21 | 8 |
 | Then bought 10 more | 12 | 11 | 8 |
@@ -75,7 +75,7 @@ A notice on that month in History opens it, so nothing pops up during a scan.
 
 - **Only unlogged meals:** 13 dinners fit the card, and the one on 22 December is logged, so the question starts at 12. That is also what the undated line shows after saving.
 - **Days:** the range ends the day before the first logged day. It includes that day when the last transaction shows no meal, since a top-up can have hidden some, and when it is the 2nd, so the meals aren’t all put on the 1st. If a lunch, a top-up and a dinner were all on the 22nd, the lunch is listed under 1–21 December, and the calendar shows none on the 22nd. The total is right either way.
-- **Limits:** each number starts at 0, and with the logged meals it goes up to two per day. In Belgrade − and + move between that lowest number and the numbers that fit.
+- **Limits:** each number starts at 0, and with the logged meals it goes up to two per day. In Belgrade − and + move between that lowest number and the numbers that fit, which are 10 apart.
 - **Save:** the entered numbers become the undated line. Tapping that line opens the question again. An answer that adds no meals leaves a “Meals, 1–21 Dec” line under the calendar instead, which does the same.
 - **Cancel:** the notice stays.
 - **Closing the notice:** nothing is added, and the notice doesn’t come back. The same “Meals, 1–21 Dec” line stays under the calendar, so closing it by accident loses nothing.
@@ -106,11 +106,10 @@ Decided with the user: the third.
 
 ## Check on real cards before release
 
-The Belgrade part can be built now. After the 10th − and + move by one, in case meals are sold one by one ahead. If they only go in tens, they can move by 10, and one number is certain more often.
+The Belgrade part can be built now, with − and + moving by 10. A real card that shows single meals bought before the 21st would change that to steps of one.
 
 - [ ] Belgrade: a real card fits the rule of tens until the 20th. Nothing official was found.
 - [ ] Belgrade: left to buy starts the month at one of each meal per day.
-- [ ] Belgrade: whether next month’s meals are sold one by one from the 27th.
 - [ ] Belgrade: whether meals bought ahead for the next month lower that month’s left to buy. If they don’t, the number by the 10th is only a minimum: the app has to ask there too, and the choices also need higher numbers.
 - [ ] Belgrade: the day left to buy falls around the 11th and the 21st.
 - [ ] A card with lunch only: what it holds for breakfast and dinner. If it holds 0 left, the suggestion can be too high late in the month. One real card kept both at one a day, as the rule expects; none from Belgrade yet.

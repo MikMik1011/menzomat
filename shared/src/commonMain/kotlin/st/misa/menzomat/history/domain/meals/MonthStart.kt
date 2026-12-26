@@ -19,7 +19,7 @@ data class MonthStart(
     val shown: MealBalance,
     /** The totals the student can pick for each meal, lowest first, [shown] always among them. */
     val choices: Map<Meal, List<Int>>,
-    /** The lowest total that fits the card, in Belgrade for meals bought in tens. */
+    /** The lowest total that fits the card. */
     val suggested: MealBalance,
     /** False when another total could be right too. */
     val isCertain: Boolean,
@@ -48,15 +48,12 @@ internal fun monthStart(numbers: ScanNumbers, carriesOver: Boolean, hasTenDayPer
     val most = 2 * upTo.day
     val periodsOver = if (hasTenDayPeriods) PERIOD_STARTS.count { it <= upTo.day } - 1 else 0
 
-    // Each period that is over can have expired ten meals that were never bought, or fewer when some were bought ahead in
-    // the month before: those are not always tens.
+    // Each period that is over can have expired ten meals that were never bought: until the 20th they are sold only in
+    // tens, and so are the next month's, from the 27th.
     val fitting = Meal.entries.associateWith { meal ->
-        (maxOf(gone[meal] - 10 * periodsOver, shown[meal])..minOf(gone[meal], most)).toList()
+        (periodsOver downTo 0).map { gone[meal] - 10 * it }.filter { it in shown[meal]..most }
     }
-    val suggested = mealBalance { meal ->
-        val inTens = (periodsOver downTo 0).map { gone[meal] - 10 * it }
-        inTens.firstOrNull { it in fitting.getValue(meal) } ?: shown[meal]
-    }
+    val suggested = mealBalance { fitting.getValue(it).firstOrNull() ?: shown[it] }
 
     // A meal with nothing left to buy and nothing on the card can be one the student does not get.
     val isCertain = !carriesOver && Meal.entries.all { meal ->
