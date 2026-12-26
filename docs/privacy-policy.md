@@ -25,6 +25,7 @@ When you hold your card against the phone, the app reads the data stored on the 
 - The last card you read is stored in the app's private storage on your phone, so you can look at it without the card.
 - Any other card is kept only once you save it, whether it is yours or someone else's. For a saved card the app keeps the city, name, faculty, index number and year of study, and one copy of the latest card, with its chip number and without the national identification number. Each new scan of that card replaces the copy.
 - Meal history is off until you turn it on. While it is on, the app also keeps the meal, cash and transaction numbers of each scan of the saved cards, with their dates and the card's chip number. It starts from the saved copies.
+- In the history you can add meals to a day or take them off, enter how many were eaten on days the card does not tell apart, and write a note for each meal. The app keeps the numbers you enter, the days they are for and the text of your notes. A note can hold anything you type, personal data too.
 - History can also ask how many meals were eaten in a month before its first scan. The app then keeps the number of meals you enter for that month, or that you closed the question.
 - If you close the notice that offers to save a card, the app remembers only that card's chip number, so that the notice stays closed.
 - Your settings (theme, card type, colors, and whether meal history is on) are stored in the app's private storage too.
@@ -33,8 +34,9 @@ When you hold your card against the phone, the app reads the data stored on the 
 
 ### How to delete it
 
-- The trash icon on the Card tab deletes the card on screen and, if it was saved, its saved copy. Its meal history stays, with the name, city, faculty, index number and year of study.
-- The trash icon in History deletes the meal history of the student shown, with the numbers of meals you entered and the questions you closed. The saved card stays, and while history is on, a new history starts from its copy, without the meals the copy already shows.
+- The trash icon on the Card tab deletes the card on screen and, if it was saved, its saved copy. Its meal history stays, with everything you entered in it and the name, city, faculty, index number and year of study.
+- The trash icon in History deletes the meal history of the student shown, with the meals and notes you entered and the questions you closed. The saved card stays, and while history is on, a new history starts from its copy, without the meals the copy already shows.
+- Clearing the text of a note deletes it. A note is only hidden while its meal is not in the history, for example after you take it off, and shows again once the meal is back.
 - To remove a person's card and meals, first delete their saved card and then their history. The chip number of a card whose notice you closed stays until you save that card, clear the app's data or uninstall it. The file of your last bug report stays until your next report, or until you clear the data or uninstall.
 - Turning history off deletes nothing. No more scans are added, and saved copies are still updated.
 - Uninstalling the app deletes everything.
@@ -47,6 +49,8 @@ These are the only ways data can leave, and each one starts with you:
 
 - **Share, copy or save the raw data.** The data goes to the app, clipboard or file you pick. It contains personal data, so be careful where you send it. The raw data of a card you just scanned includes the national identification number; a saved copy you open does not.
 - **Report a bug.** The app opens a draft in your email app, addressed to contact@misa.st, with the card on the Card tab, the last one read or opened, attached as a file. That file can include the national identification number. Nothing is sent until you press send in your email app. If you send it, I receive the email and the attached card data, and your email provider handles it on its way. I use it only to find the problem or add support for your card, on the basis of your consent, which you give by sending the email and can withdraw at any time by asking me to delete it. I do not share it, and I delete the email and its attachment once the problem is fixed or your card is supported. Real card data is never published; the project's test data is made up.
+
+Neither of them includes your meal history, the meals you entered or your notes.
 
 ### Children
 
@@ -99,6 +103,7 @@ Kada karticu prislonite uz telefon, aplikacija čita podatke zapisane na kartici
 - Poslednja pročitana kartica čuva se u privatnoj memoriji aplikacije na vašem telefonu, da biste je mogli pogledati bez kartice.
 - Svaka druga kartica čuva se tek kada je sačuvate, bilo da je vaša ili tuđa. Za sačuvanu karticu aplikacija čuva grad, ime i prezime, fakultet, broj indeksa i godinu studija, kao i jednu kopiju kartice u poslednjem pročitanom stanju, sa brojem čipa i bez JMBG-a. Svako novo čitanje te kartice zamenjuje kopiju.
 - Istorija obroka je isključena dok je sami ne uključite. Dok je uključena, aplikacija čuva i podatke o obrocima, novcu i transakcijama iz svakog čitanja sačuvanih kartica, sa datumima i brojem čipa kartice. Počinje od sačuvanih kopija.
+- U istoriji možete da dodate obroke nekom danu ili da ih sklonite s njega, da unesete koliko ih je pojedeno u danima koje kartica ne razlikuje i da uz svaki obrok napišete belešku. Aplikacija čuva brojeve koje unesete, dane na koje se odnose i tekst beležaka. U belešci može da bude bilo šta što upišete, pa i lični podaci.
 - Istorija može i da pita koliko je obroka u nekom mesecu pojedeno pre prvog čitanja. Aplikacija tada čuva broj obroka koji unesete za taj mesec ili to da ste pitanje zatvorili.
 - Ako zatvorite obaveštenje koje nudi čuvanje kartice, aplikacija pamti samo broj čipa te kartice, da bi obaveštenje ostalo zatvoreno.
 - Podešavanja (tema, vrsta kartice, boje i to da li je istorija obroka uključena) takođe se čuvaju u privatnoj memoriji aplikacije.
@@ -107,8 +112,9 @@ Kada karticu prislonite uz telefon, aplikacija čita podatke zapisane na kartici
 
 ### Kako se briše
 
-- Ikonica korpe na ekranu Kartica briše prikazanu karticu i, ako je bila sačuvana, njenu sačuvanu kopiju. Istorija obroka za nju ostaje, zajedno sa imenom i prezimenom, gradom, fakultetom, brojem indeksa i godinom studija.
-- Ikonica korpe na ekranu Istorija briše istoriju obroka prikazanog studenta, zajedno sa brojem obroka koji ste uneli i pitanjima koja ste zatvorili. Sačuvana kartica ostaje, a dok je istorija uključena, od njene kopije počinje nova istorija, bez obroka koji se na kopiji već vide.
+- Ikonica korpe na ekranu Kartica briše prikazanu karticu i, ako je bila sačuvana, njenu sačuvanu kopiju. Istorija obroka za nju ostaje, zajedno sa svim što ste u nju uneli, imenom i prezimenom, gradom, fakultetom, brojem indeksa i godinom studija.
+- Ikonica korpe na ekranu Istorija briše istoriju obroka prikazanog studenta, zajedno sa obrocima i beleškama koje ste uneli i pitanjima koja ste zatvorili. Sačuvana kartica ostaje, a dok je istorija uključena, od njene kopije počinje nova istorija, bez obroka koji se na kopiji već vide.
+- Beleška se briše kada joj obrišete tekst. Dok njenog obroka nema u istoriji, na primer kada ga sklonite, beleška je samo sakrivena i ponovo se vidi kada se obrok vrati.
 - Da biste uklonili karticu i obroke jedne osobe, prvo obrišite njenu sačuvanu karticu, pa zatim njenu istoriju. Broj čipa kartice čije ste obaveštenje zatvorili ostaje dok tu karticu ne sačuvate, ne obrišete podatke aplikacije ili je ne deinstalirate. Datoteka poslednje prijave greške ostaje do sledeće prijave, odnosno dok ne obrišete podatke aplikacije ili je ne deinstalirate.
 - Isključivanje istorije ne briše ništa. Nova čitanja se više ne dodaju, a sačuvane kopije se i dalje osvežavaju.
 - Deinstalacijom aplikacije briše se sve.
@@ -121,6 +127,8 @@ Ovo su jedini načini da podaci napuste telefon, i svaki počinje od vas:
 
 - **Deljenje, kopiranje ili čuvanje sirovih podataka.** Podaci idu u aplikaciju, privremenu memoriju ili datoteku koju izaberete. Sadrže lične podatke, pa pazite kome ih šaljete. Sirovi podaci upravo pročitane kartice sadrže i JMBG, a sačuvana kopija koju otvorite ga ne sadrži.
 - **Prijava greške.** Aplikacija otvara nacrt u vašoj aplikaciji za e-poštu, upućen na contact@misa.st, sa karticom sa ekrana Kartica (poslednjom pročitanom ili otvorenom) u prilogu. Ta datoteka može sadržati i JMBG. Ništa se ne šalje dok vi ne pritisnete slanje u aplikaciji za e-poštu. Ako pošaljete, ja primam poruku i priložene podatke kartice, a vaš pružalac e-pošte ih prenosi. Koristim ih samo da pronađem grešku ili dodam podršku za vašu karticu, na osnovu vašeg pristanka, koji dajete slanjem poruke i možete ga povući u bilo kom trenutku tako što zatražite brisanje. Ne delim ih, a poruku i prilog brišem čim se greška ispravi ili vaša kartica dobije podršku. Stvarni podaci kartica se nikada ne objavljuju; probni podaci u projektu su izmišljeni.
+
+Ni jedno ni drugo ne sadrži istoriju obroka, obroke koje ste uneli ni vaše beleške.
 
 ### Deca
 

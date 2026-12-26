@@ -26,7 +26,7 @@ A streak in the History tab: how many days in a row a student has eaten in the c
 
 ## Rules
 
-- **A streak day** is a day with at least one dated meal, so a day with a colored dot in the calendar. How many meals does not matter. Opening the app, or scanning again without having eaten, adds nothing. **(my call)**
+- **A streak day** is a day with at least one dated meal, so a day with a colored dot in the calendar. How many meals does not matter. Opening the app, or scanning again without having eaten, adds nothing. **(my call)** **(changed on 2026-12-26: only days with a meal from a last transaction are in the number, and other days with a dated meal keep the streak going, see [the newer design](2026-12-26-calendar-days-design.md))**
 - **A day that is not known breaks the streak**, just like a day without a meal. Undated meals never fill a day, also when their range covers it. **(my call)** This is harsh on someone who ate but did not scan, but it rewards scanning every day and keeps the rule that days are never guessed.
 - **The current streak** is the run that ends today or yesterday. Today never breaks it, since the day is not over. If the last streak day is before yesterday, the current streak is 0. **(my call)**
 - **A late scan can bring it back.** If it dates yesterday's meals, the days join up again. **(my call)**

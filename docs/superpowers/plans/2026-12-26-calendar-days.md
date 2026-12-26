@@ -176,7 +176,7 @@ The rules, in this order:
 
 1. **Lines.** Every undated record is a line, and so is every `CountedStart`, with `until = start.upTo`, also when it adds no meals. Its record, when there is one, is the one with the same days. A line’s number is the student’s for exactly those days, else the record’s. For a `CountedStart` it is the record’s, or nothing without one, and `isAnswered` is its own. An answer for days that no line has is ignored.
 2. **Days, from the first to the last.** For each number of the student’s, the day gets `maxOf(scanned, count)`.
-   - Above what the app counts, the rest is `entered`. Each such meal is taken from the line that covers the day, still has that meal and ends first. Without one it is one more, and counts in `onDays` of every line that covers the day.
+   - Above what the app counts, the rest is `entered`. Each such meal counts in `onDays` of at most one line that covers the day, and which one never depends on the student’s answers: of the lines between two scans the first to end that still has the meal by the app’s own number, else the month’s start, else the first to end. What is left of a line is its number less `onDays`, never below 0, so a meal beyond that number, or on a day without a line, is one more.
    - Below it, `entered` meals go first, then `calculated` ones. They don’t go back to a line.
 3. **What a line says.** `suggested` is the app’s number less `onDays`, never below 0. For a `CountedStart` that is `start.suggested - start.shown - onDays`. `most` adds up `2 - total` over `days.start..until`, never below 0 for a day.
 4. **`isShown`:** when something is left, when its question is closed, or when it is answered and `onDays` is empty. A question still to be asked is not shown, since the notice asks it.
