@@ -111,7 +111,7 @@ class ContrastTest {
         listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
             val colors = mealColors(scheme)
             listOf(
-                "breakfast" to colors.breakfast, "lunch" to colors.lunch, "dinner" to colors.dinner, "not eaten" to colors.notEaten,
+                "breakfast" to colors.breakfast, "lunch" to colors.lunch, "dinner" to colors.dinner, "not logged" to colors.notLogged,
             ).forEach { (meal, color) ->
                 val ratio = contrast(scheme.surfaceContainerLow, color)
                 assertTrue(ratio >= COMPONENT, "$name $meal contrast $ratio")

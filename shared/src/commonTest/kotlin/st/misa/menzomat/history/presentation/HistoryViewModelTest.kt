@@ -1,5 +1,15 @@
 package st.misa.menzomat.history.presentation
 
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,6 +35,7 @@ import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import st.misa.menzomat.card.domain.model.AppSettings
 import st.misa.menzomat.card.domain.model.Faculty
+import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.ScanEvent
 import st.misa.menzomat.card.domain.model.StudyLevel
@@ -40,23 +51,16 @@ import st.misa.menzomat.fake.StubProfile
 import st.misa.menzomat.history.domain.meals.CARD_TIME_ZONE
 import st.misa.menzomat.history.domain.meals.MealStreak
 import st.misa.menzomat.history.domain.meals.MonthSummary
+import st.misa.menzomat.history.domain.meals.StreakDays
 import st.misa.menzomat.history.domain.meals.YearSummary
+import st.misa.menzomat.history.domain.model.DayMeal
+import st.misa.menzomat.history.domain.model.MealNote
 import st.misa.menzomat.history.domain.model.MonthAnswer
 import st.misa.menzomat.history.domain.model.SavedScan
 import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.model.ScanNumbers
 import st.misa.menzomat.history.domain.model.StudentDetails
 import st.misa.menzomat.history.domain.model.StudentKey
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 import st.misa.menzomat.history.domain.repository.HistoryRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -776,18 +780,20 @@ class HistoryViewModelTest {
 
     // The streak
 
+    private val oneDay get() = StreakDays(today..today, 1)
+
     @Test
     fun `the streak is the same for every period`() = runTest {
         histories(ana, firstDay = LocalDate(2026, 11, 30))
         history.histories.update { (own) -> listOf(own.copy(scans = own.scans + scan(today, today, id = 2, counter = 103))) }
         val viewModel = viewModel()
-        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
+        assertEquals(MealStreak(oneDay, oneDay), state(viewModel).streak)
 
         viewModel.onEarlier()
-        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
+        assertEquals(MealStreak(oneDay, oneDay), state(viewModel).streak)
 
         viewModel.onSelectMode(PeriodMode.Year)
-        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
+        assertEquals(MealStreak(oneDay, oneDay), state(viewModel).streak)
     }
 
     @Test
@@ -798,10 +804,12 @@ class HistoryViewModelTest {
             History(petar, listOf(scan(monday, monday), scan(today, today, id = 2, counter = 103))),
         )
         val viewModel = viewModel()
-        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
+        assertEquals(MealStreak(oneDay, oneDay), state(viewModel).streak)
 
+        // Tuesday has no scan, but the balance tells that a meal was eaten.
+        val bothDays = StreakDays(monday..today, 2)
         viewModel.onSelectStudent(petar.id)
-        assertEquals(MealStreak(monday..today, monday..today), state(viewModel).streak)
+        assertEquals(MealStreak(bothDays, bothDays), state(viewModel).streak)
     }
 
     @Test
@@ -810,10 +818,10 @@ class HistoryViewModelTest {
         val viewModel = viewModel()
 
         viewModel.onToday(LocalDate(2026, 12, 23))
-        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
+        assertEquals(MealStreak(oneDay, oneDay), state(viewModel).streak)
 
         viewModel.onToday(LocalDate(2026, 12, 24))
-        assertEquals(MealStreak(null, today..today), state(viewModel).streak)
+        assertEquals(MealStreak(null, oneDay), state(viewModel).streak)
     }
 
     @Test
@@ -824,6 +832,30 @@ class HistoryViewModelTest {
 
         assertNotNull(state.period)
         assertNull(state.streak)
+    }
+
+    // What the student entered
+
+    @Test
+    fun `the meals and notes the student entered are shown`() = runTest {
+        histories(ana)
+        val monday = LocalDate(2026, 12, 21)
+        history.histories.update { (own) ->
+            listOf(
+                own.copy(
+                    dayMeals = listOf(DayMeal(monday, Meal.Dinner, 1)),
+                    notes = listOf(MealNote(monday, Meal.Dinner, "Bean soup")),
+                ),
+            )
+        }
+
+        val state = state(viewModel())
+
+        val day = assertIs<MonthSummary>(state.period?.summary).days[20]
+        assertEquals(MealBalance(0, 0, 1), day.meals)
+        assertEquals(mapOf(Meal.Dinner to "Bean soup"), day.notes)
+        assertEquals(MealBalance(0, 1, 1), state.period?.summary?.total)
+        assertTrue(assertNotNull(state.period).hasMealsEver)
     }
 
     private fun TestScope.viewModel(

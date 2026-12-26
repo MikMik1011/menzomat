@@ -34,10 +34,11 @@ import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.card.displayName
 import st.misa.menzomat.core.domain.desfire.CardDump
-import st.misa.menzomat.history.domain.meals.MealHistory
+import st.misa.menzomat.history.domain.meals.MealDiary
 import st.misa.menzomat.history.domain.meals.mealHistory
 import st.misa.menzomat.history.domain.meals.streakOn
 import st.misa.menzomat.history.domain.meals.summaryOf
+import st.misa.menzomat.history.domain.meals.withEntries
 import st.misa.menzomat.history.domain.model.MonthAnswer
 import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.repository.CardStatus
@@ -114,7 +115,7 @@ class HistoryViewModel(
     ) { selection, meals, isOn, today, mode ->
         // The meals of a student just selected come a moment later.
         val isReady = !isTurningOn.value && meals.studentId == selection.student?.id
-        if (isOn != null && isReady) shown(selection, meals.history, isOn, today, mode) else null
+        if (isOn != null && isReady) shown(selection, meals.diary, isOn, today, mode) else null
     }
         .filterNotNull()
         .flowOn(io)
@@ -203,49 +204,49 @@ class HistoryViewModel(
         // When a history is deleted, its scans can be gone a moment before its student.
         .filter { (index, saved) -> index == 0 || saved.scans.isNotEmpty() }
         .map { (_, saved) ->
-            val meals = mealHistory(
+            val diary = mealHistory(
                 saved.scans,
                 carriesOver = profile?.carriesMealsOver ?: false,
                 hasTenDayPeriods = profile?.hasTenDayPeriods ?: false,
                 answers = saved.answers,
-            )
-            StudentMeals(studentId, meals)
+            )?.withEntries(saved.dayMeals, saved.undatedAnswers, saved.notes)
+            StudentMeals(studentId, diary)
         }
 
     private fun shown(
         selection: Selection,
-        history: MealHistory?,
+        diary: MealDiary?,
         isOn: Boolean,
         today: LocalDate,
         mode: PeriodMode,
     ): Shown {
         val current = today.yearMonth
         // The phone's clock can be behind the first scan.
-        val first = minOf(history?.firstDay?.yearMonth ?: current, current)
+        val first = minOf(diary?.firstDay?.yearMonth ?: current, current)
         val month = (selection.month ?: current).coerceIn(first, current)
         val state = HistoryUiState(
             isLoaded = true,
             isOn = isOn,
             unsavedCard = selection.unsavedCard?.takeIf { isOn },
             students = selection.students.map { it.toOption(profiles) },
-            selected = selection.student?.takeIf { history != null }?.toOption(profiles),
+            selected = selection.student?.takeIf { diary != null }?.toOption(profiles),
             mode = mode,
-            monthPeriod = history?.periodOf(month, PeriodMode.Month, first, current),
-            yearPeriod = history?.periodOf(month, PeriodMode.Year, first, current),
-            streak = history?.streakOn(today),
+            monthPeriod = diary?.periodOf(month, PeriodMode.Month, first, current),
+            yearPeriod = diary?.periodOf(month, PeriodMode.Year, first, current),
+            streak = diary?.streakOn(today),
         )
         return Shown(state, month)
     }
 
-    private fun MealHistory.periodOf(month: YearMonth, mode: PeriodMode, first: YearMonth, last: YearMonth): ShownPeriod {
-        val hasMealsEver = records.isNotEmpty()
+    private fun MealDiary.periodOf(month: YearMonth, mode: PeriodMode, first: YearMonth, last: YearMonth): ShownPeriod {
+        val hasMealsEver = days.values.any { !it.total.isEmpty } || lines.any { !it.left.isEmpty }
         return when (mode) {
             PeriodMode.Month -> ShownPeriod(
                 summaryOf(month),
                 canGoEarlier = month > first,
                 canGoLater = month < last,
                 hasMealsEver = hasMealsEver,
-                start = starts.firstOrNull { it.start.month == month },
+                start = lines.firstOrNull { it.start?.start?.month == month }?.start,
             )
             PeriodMode.Year ->
                 ShownPeriod(summaryOf(month.year), month.year > first.year, month.year < last.year, hasMealsEver)
@@ -285,7 +286,7 @@ class HistoryViewModel(
     /** [month] is the place in both modes: the month shown, or the one the year goes back to. */
     private data class Shown(val state: HistoryUiState, val month: YearMonth)
 
-    private data class StudentMeals(val studentId: Long? = null, val history: MealHistory? = null)
+    private data class StudentMeals(val studentId: Long? = null, val diary: MealDiary? = null)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

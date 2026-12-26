@@ -79,7 +79,9 @@ internal fun PeriodCard(
                     is YearSummary -> YearTable(summary, onOpenMonth)
                 }
             }
-            if (summary is MonthSummary) UndatedMeals(summary.undated, start, onAskAgain)
+            if (summary is MonthSummary) {
+                UndatedMeals(summary.undated.filterNot { it.left.isEmpty }, start, onAskAgain)
+            }
         }
     }
 }

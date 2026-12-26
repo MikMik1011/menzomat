@@ -71,7 +71,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
 import org.jetbrains.compose.resources.StringResource
@@ -87,11 +86,13 @@ import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.CountedStart
-import st.misa.menzomat.history.domain.meals.MealRecord
+import st.misa.menzomat.history.domain.meals.DayMeals
 import st.misa.menzomat.history.domain.meals.MealStreak
 import st.misa.menzomat.history.domain.meals.MonthStart
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.PeriodSummary
+import st.misa.menzomat.history.domain.meals.StreakDays
+import st.misa.menzomat.history.domain.meals.UndatedLine
 import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.rememberMainTabs
 import st.misa.menzomat.shared.resources.Res
@@ -114,8 +115,8 @@ import st.misa.menzomat.shared.resources.history_later
 import st.misa.menzomat.shared.resources.history_month
 import st.misa.menzomat.shared.resources.history_more
 import st.misa.menzomat.shared.resources.history_no_meals
-import st.misa.menzomat.shared.resources.history_not_eaten
 import st.misa.menzomat.shared.resources.history_not_known
+import st.misa.menzomat.shared.resources.history_not_logged
 import st.misa.menzomat.shared.resources.history_off
 import st.misa.menzomat.shared.resources.history_privacy
 import st.misa.menzomat.shared.resources.history_save_name
@@ -158,16 +159,23 @@ class HistoryScreenTest {
 
     private fun month(
         meals: Map<Int, MealBalance> = mapOf(17 to MealBalance(0, 1, 2)),
-        undated: List<MealRecord> = emptyList(),
+        undated: List<UndatedLine> = emptyList(),
         month: YearMonth = december,
     ) = MonthSummary(
         month = month,
         days = month.days.map { date ->
-            CalendarDay(date, meals[date.day] ?: MealBalance(0, 0, 0), emptySet(), undated.any { date in it.days })
+            CalendarDay(
+                date,
+                DayMeals(scanned = meals[date.day] ?: MealBalance.NONE),
+                undated = undated.filter { date in it }.map { it.left }.fold(MealBalance.NONE, MealBalance::plus),
+            )
         },
         undated = undated,
-        total = (meals.values + undated.map { it.meals }).fold(MealBalance(0, 0, 0), MealBalance::plus),
+        total = (meals.values + undated.map { it.left }).fold(MealBalance(0, 0, 0), MealBalance::plus),
     )
+
+    private fun line(first: LocalDate, last: LocalDate, meals: MealBalance) =
+        UndatedLine(first..last, left = meals, most = meals)
 
     private val year = YearSummary(
         year = 2026,
@@ -207,7 +215,7 @@ class HistoryScreenTest {
 
     /** December once its start is known, with the unlogged meals before the 22nd undated. */
     private fun answered(total: MealBalance = MealBalance(0, 5, 2)) = state(
-        summary = month(undated = listOf(MealRecord(LocalDate(2026, 12, 1)..LocalDate(2026, 12, 21), MealBalance(0, 4, 0)))),
+        summary = month(undated = listOf(line(LocalDate(2026, 12, 1), LocalDate(2026, 12, 21), MealBalance(0, 4, 0)))),
         start = start(total),
     )
 
@@ -366,8 +374,8 @@ class HistoryScreenTest {
 
     /** So many days, the current ones up to today and the best ones up to the end of March. */
     private fun streak(current: Int, best: Int, bestEnd: LocalDate = LocalDate(2026, 3, 31)) = MealStreak(
-        current = if (current > 0) today.minus(current - 1, DateTimeUnit.DAY)..today else null,
-        best = bestEnd.minus(best - 1, DateTimeUnit.DAY)..bestEnd,
+        current = if (current > 0) StreakDays(today.minus(current - 1, DateTimeUnit.DAY)..today, current) else null,
+        best = StreakDays(bestEnd.minus(best - 1, DateTimeUnit.DAY)..bestEnd, best),
     )
 
     @Test
@@ -461,7 +469,7 @@ class HistoryScreenTest {
     fun theStreakStaysInPlaceWhateverIsShown() {
         val shown = showStreak()
         val atFirst = placeOfTheStreak()
-        val undated = MealRecord(LocalDateRange(LocalDate(2026, 12, 3), LocalDate(2026, 12, 5)), MealBalance(0, 2, 0))
+        val undated = line(LocalDate(2026, 12, 3), LocalDate(2026, 12, 5), MealBalance(0, 2, 0))
 
         val months = mapOf(
             "of four weeks" to month(month = YearMonth(2027, 2)),
@@ -497,27 +505,25 @@ class HistoryScreenTest {
 
     @Test
     fun aDayIsReadOutWithAllItsMeals() {
-        show(state())
+        show(state(summary = month(meals = mapOf(17 to MealBalance(1, 1, 2)))))
 
-        val description = string(Res.string.history_description, "2026-12-17", meals(lunch = 1, dinner = 2))
+        val all = "${string(Res.string.meal_times, string(Res.string.meals_breakfast), 1)} · ${meals(lunch = 1, dinner = 2)}"
+        val description = string(Res.string.history_description, "2026-12-17", all)
         rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun aDayIsReadOutWithTheMealsThatWereNotEaten() {
-        val december17 = month().let { month ->
-            month.copy(days = month.days.map { if (it.date.day == 17) it.copy(notEaten = setOf(Meal.Breakfast)) else it })
-        }
-        show(state(summary = december17))
+    fun aDayIsReadOutWithTheMealsThatAreNotLogged() {
+        show(state())
 
-        val notEaten = string(Res.string.history_not_eaten, string(Res.string.meals_breakfast))
-        val description = string(Res.string.history_description, "2026-12-17", "${meals(lunch = 1, dinner = 2)} · $notEaten")
+        val notLogged = string(Res.string.history_not_logged, string(Res.string.meals_breakfast))
+        val description = string(Res.string.history_description, "2026-12-17", "${meals(lunch = 1, dinner = 2)} · $notLogged")
         rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun anUndatedRangeIsWrittenOutAndItsDaysAreNotKnown() {
-        val range = MealRecord(LocalDateRange(LocalDate(2026, 12, 15), LocalDate(2026, 12, 16)), MealBalance(0, 1, 0))
+        val range = line(LocalDate(2026, 12, 15), LocalDate(2026, 12, 16), MealBalance(0, 1, 0))
         show(state(summary = month(meals = emptyMap(), undated = listOf(range))))
 
         rule.onNodeWithText(string(Res.string.history_undated, "15–16\u00A0DEC")).performScrollTo().assertIsDisplayed()
@@ -744,7 +750,7 @@ class HistoryScreenTest {
 
     @Test
     fun theTopBarIsPlainAgainOnceAShortPageReplacesAScrolledOne() {
-        val ranges = (1..10).map { MealRecord(LocalDateRange(LocalDate(2026, 12, it), LocalDate(2026, 12, it + 1)), MealBalance(0, 1, 0)) }
+        val ranges = (1..10).map { line(LocalDate(2026, 12, it), LocalDate(2026, 12, it + 1), MealBalance(0, 1, 0)) }
         val shown = mutableStateOf(state(summary = month(undated = ranges)))
         showAtFixedSize { shown.value }
         fun barColor(): Color {
@@ -1233,7 +1239,7 @@ class HistoryScreenTest {
 
     @Test
     fun onlyTheLineOfTheStartOpensTheQuestion() {
-        val later = MealRecord(LocalDate(2026, 12, 23)..LocalDate(2026, 12, 25), MealBalance(0, 1, 0))
+        val later = line(LocalDate(2026, 12, 23), LocalDate(2026, 12, 25), MealBalance(0, 1, 0))
         val shown = answered()
         val summary = shown.monthPeriod?.summary as MonthSummary
         show(shown.copy(monthPeriod = shown.monthPeriod?.copy(summary = summary.copy(undated = summary.undated + later))))

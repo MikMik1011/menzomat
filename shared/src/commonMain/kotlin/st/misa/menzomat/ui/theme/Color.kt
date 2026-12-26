@@ -277,9 +277,9 @@ internal fun errorTintColors(scheme: ColorScheme): TintColors {
 val MaterialTheme.errorTint: TintColors
     @Composable @ReadOnlyComposable get() = errorTintColors(colorScheme)
 
-/** The dots of the history calendar: one color for each meal, and one for a meal known not to have been eaten. */
+/** The dots of the history calendar: one color for each meal, and one for a meal that is not logged. */
 @Immutable
-class MealColors(val breakfast: Color, val lunch: Color, val dinner: Color, val notEaten: Color) {
+class MealColors(val breakfast: Color, val lunch: Color, val dinner: Color, val notLogged: Color) {
     operator fun get(meal: Meal): Color = when (meal) {
         Meal.Breakfast -> breakfast
         Meal.Lunch -> lunch
@@ -299,9 +299,9 @@ private object MealInk {
 /** Picked by the scheme's luminance, so wallpaper colors get the right set too. */
 internal fun mealColors(scheme: ColorScheme): MealColors =
     if (scheme.surface.luminance() < 0.5f) {
-        MealColors(MealInk.BreakfastDark, MealInk.LunchDark, MealInk.DinnerDark, notEaten = scheme.outline)
+        MealColors(MealInk.BreakfastDark, MealInk.LunchDark, MealInk.DinnerDark, notLogged = scheme.outline)
     } else {
-        MealColors(MealInk.BreakfastLight, MealInk.LunchLight, MealInk.DinnerLight, notEaten = scheme.outline)
+        MealColors(MealInk.BreakfastLight, MealInk.LunchLight, MealInk.DinnerLight, notLogged = scheme.outline)
     }
 
 /** The streak's flame, two colors on a round badge: the one two-color icon of the app. */

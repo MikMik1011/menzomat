@@ -199,7 +199,7 @@
     <string name="history_fewer">Fewer, %1$s</string>
     <string name="history_more">More, %1$s</string>
     <string name="history_not_known">not known</string>
-    <string name="history_not_eaten">Not eaten: %1$s</string>
+    <string name="history_not_logged">Not logged: %1$s</string>
     <string name="history_description">%1$s: %2$s</string>
     <string name="history_weekdays">M T W T F S S</string>
     <string name="history_months">Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec</string>

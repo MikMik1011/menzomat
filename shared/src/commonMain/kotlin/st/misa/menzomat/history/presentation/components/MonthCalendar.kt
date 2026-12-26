@@ -34,13 +34,13 @@ import st.misa.menzomat.card.domain.model.get
 import st.misa.menzomat.card.presentation.mealName
 import st.misa.menzomat.card.presentation.mealsText
 import st.misa.menzomat.history.domain.meals.CalendarDay
-import st.misa.menzomat.history.domain.meals.MealRecord
 import st.misa.menzomat.history.domain.meals.MonthSummary
+import st.misa.menzomat.history.domain.meals.UndatedLine
 import st.misa.menzomat.history.domain.meals.calendarWeeks
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.history_description
-import st.misa.menzomat.shared.resources.history_not_eaten
 import st.misa.menzomat.shared.resources.history_not_known
+import st.misa.menzomat.shared.resources.history_not_logged
 import st.misa.menzomat.shared.resources.history_weekdays
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.ui.theme.mealColors
@@ -51,18 +51,19 @@ private val DOT_SIZE = 6.dp
 private val DOT_COLUMN = 8.dp
 private const val MOST_DOTS = 3
 
-/** The line of the hollow dot for a meal that was not eaten. */
+/** The line of the hollow dot for a meal that is not logged. */
 private val HOLLOW_LINE = 1.5.dp
 
 /**
- * A month as weeks from Monday, each day with a column of dots for every meal. The days of an undated range carry a
- * band. The last week's space under its dots is part of the gap under the calendar.
+ * A month as weeks from Monday, each day with a column of dots for every meal. The days undated meals can be from
+ * carry a band. The last week's space under its dots is part of the gap under the calendar.
  */
 @Composable
 internal fun MonthCalendar(month: MonthSummary, today: LocalDate, modifier: Modifier = Modifier) {
     val spacing = MaterialTheme.spacing
     val weeks = remember(month.month) { calendarWeeks(month.month) }
     val days = month.days.associateBy { it.date }
+    val undated = month.undated.filterNot { it.left.isEmpty }
     Column(
         modifier.fillMaxWidth().overlapping(bottom = spacing.extraSmall),
         verticalArrangement = Arrangement.spacedBy(spacing.extraSmall),
@@ -84,7 +85,7 @@ internal fun MonthCalendar(month: MonthSummary, today: LocalDate, modifier: Modi
                 week.forEach { date ->
                     val cell = Modifier.weight(1f).fillMaxHeight()
                     val day = date?.let(days::get)
-                    if (day == null) Box(cell) else Day(day, month.undated, today, cell)
+                    if (day == null) Box(cell) else Day(day, undated, today, cell)
                 }
             }
         }
@@ -92,11 +93,12 @@ internal fun MonthCalendar(month: MonthSummary, today: LocalDate, modifier: Modi
 }
 
 @Composable
-private fun Day(day: CalendarDay, ranges: List<MealRecord>, today: LocalDate, modifier: Modifier) {
+private fun Day(day: CalendarDay, lines: List<UndatedLine>, today: LocalDate, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val dates = LocalPlatformServices.current.dateFormatter
-    val band = if (day.isUndated) {
-        val (begins, ends) = bandEnds(day.date, ranges)
+    val isUndated = !day.undated.isEmpty
+    val band = if (isUndated) {
+        val (begins, ends) = bandEnds(day.date, lines)
         var shape = MaterialTheme.shapes.large
         if (!begins) shape = shape.copy(topStart = ZeroCornerSize, bottomStart = ZeroCornerSize)
         if (!ends) shape = shape.copy(topEnd = ZeroCornerSize, bottomEnd = ZeroCornerSize)
@@ -105,7 +107,7 @@ private fun Day(day: CalendarDay, ranges: List<MealRecord>, today: LocalDate, mo
         Modifier
     }
     val hasMeals = day.meals.total > 0
-    val words = if (hasMeals || day.isUndated) {
+    val words = if (hasMeals || isUndated) {
         stringResource(
             Res.string.history_description,
             dates.mediumDate(day.date),
@@ -142,26 +144,26 @@ private fun Day(day: CalendarDay, ranges: List<MealRecord>, today: LocalDate, mo
     }
 }
 
-/** "Lunch ×1 · Dinner ×2 · Not eaten: Breakfast": all that the day's dots say. */
+/** "Lunch ×1 · Dinner ×2 · Not logged: Breakfast": all that the day's dots say. */
 @Composable
 private fun dayText(day: CalendarDay): String {
     val eaten = mealsText(day.meals)
-    if (day.notEaten.isEmpty()) return eaten
-    val notEaten = Meal.entries.filter { it in day.notEaten }.map { mealName(it) }.joinToString(", ")
-    return "$eaten · ${stringResource(Res.string.history_not_eaten, notEaten)}"
+    if (day.notLogged.isEmpty()) return eaten
+    val notLogged = Meal.entries.filter { it in day.notLogged }.map { mealName(it) }.joinToString(", ")
+    return "$eaten · ${stringResource(Res.string.history_not_logged, notLogged)}"
 }
 
 @Composable
 private fun Dots(day: CalendarDay) {
     val colors = mealColors(MaterialTheme.colorScheme)
     // The colors alone do not stand out enough on the band.
-    val ring = if (day.isUndated) MaterialTheme.colorScheme.surfaceContainerLow else Color.Transparent
+    val ring = if (!day.undated.isEmpty) MaterialTheme.colorScheme.surfaceContainerLow else Color.Transparent
     Row {
         Meal.entries.forEach { meal ->
             val eaten = day.meals[meal].coerceAtMost(MOST_DOTS)
             Column(Modifier.width(DOT_COLUMN)) {
                 repeat(eaten) { Dot(Modifier.background(colors[meal], CircleShape), ring) }
-                if (eaten == 0 && meal in day.notEaten) Dot(Modifier.border(HOLLOW_LINE, colors.notEaten, CircleShape), ring)
+                if (eaten == 0 && meal in day.notLogged) Dot(Modifier.border(HOLLOW_LINE, colors.notLogged, CircleShape), ring)
             }
         }
     }

@@ -559,7 +559,7 @@ class MealHistoryTest {
             listOf(MealRecord(december(1)..december(21), m(0, 4, 12))),
             history.records.filterNot { it.isDated },
         )
-        assertEquals(m(0, 5, 15), history.summaryOf(decemberMonth).total)
+        assertEquals(m(0, 5, 15), history.withEntries().summaryOf(decemberMonth).total)
         assertEquals(emptySet(), history.possibleOn(december(1)))
     }
 
@@ -595,7 +595,7 @@ class MealHistoryTest {
             listOf(MealRecord(december(1)..december(4), m(0, 3, 0))),
             history.records.filterNot { it.isDated },
         )
-        assertEquals(m(0, 4, 0), history.summaryOf(decemberMonth).total)
+        assertEquals(m(0, 4, 0), history.withEntries().summaryOf(decemberMonth).total)
     }
 
     @Test
@@ -608,9 +608,9 @@ class MealHistoryTest {
         val answered = belgrade(*scans, answers = answered(m(0, 2, 0)))
         val closed = belgrade(*scans, answers = answered(null))
 
-        assertEquals(m(0, 2, 0), answered.summaryOf(decemberMonth).total)
+        assertEquals(m(0, 2, 0), answered.withEntries().summaryOf(decemberMonth).total)
         assertFalse(closed.starts.last().isOpen)
-        assertEquals(m(0, 1, 0), closed.summaryOf(decemberMonth).total)
+        assertEquals(m(0, 1, 0), closed.withEntries().summaryOf(decemberMonth).total)
     }
 
     @Test
@@ -622,7 +622,7 @@ class MealHistoryTest {
 
         assertEquals(listOf(novemberMonth, decemberMonth), history.startMonths())
         assertNull(history.starts.last().total)
-        assertEquals(m(0, 1, 0), history.summaryOf(decemberMonth).total)
+        assertEquals(m(0, 1, 0), history.withEntries().summaryOf(decemberMonth).total)
     }
 
     @Test
@@ -663,7 +663,7 @@ class MealHistoryTest {
         )
 
         assertEquals(listOf(novemberMonth), history.startMonths())
-        assertEquals(m(0, 2, 0), history.summaryOf(decemberMonth).total)
+        assertEquals(m(0, 2, 0), history.withEntries().summaryOf(decemberMonth).total)
     }
 
     @Test
@@ -749,7 +749,7 @@ class MealHistoryTest {
         )
 
         assertEquals(listOf(novemberMonth), history.startMonths())
-        assertEquals(m(0, 1, 0), history.summaryOf(decemberMonth).total)
+        assertEquals(m(0, 1, 0), history.withEntries().summaryOf(decemberMonth).total)
     }
 
     @Test

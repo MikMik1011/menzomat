@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.presentation.mealsText
 import st.misa.menzomat.history.domain.meals.CountedStart
-import st.misa.menzomat.history.domain.meals.MealRecord
+import st.misa.menzomat.history.domain.meals.UndatedLine
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.history_start_change
 import st.misa.menzomat.shared.resources.history_start_enter
@@ -41,16 +41,16 @@ private val TOUCH_ROOM = 6.dp
 private val MARK_WIDTH = 22.dp
 
 /**
- * The meals of a month that have no day, under its calendar: a line, then each range of [ranges] beside a piece of
- * its band. The card around it leaves the gap above the line. The range of a [start] opens its question again. Without
- * such a range, because the question was closed or no meals were entered, a row of its own does, so neither is final.
- * Draws nothing when there is no row.
+ * The meals of a month that have no day, under its calendar: a line, then what is left of each of [lines] beside a
+ * piece of its band. The card around it leaves the gap above the line. The line of a [start] opens its question again.
+ * Without such a line, because the question was closed or no meals were entered, a row of its own does, so neither is
+ * final. Draws nothing when there is no row.
  */
 @Composable
-internal fun UndatedMeals(ranges: List<MealRecord>, start: CountedStart?, onAskAgain: () -> Unit, modifier: Modifier = Modifier) {
+internal fun UndatedMeals(lines: List<UndatedLine>, start: CountedStart?, onAskAgain: () -> Unit, modifier: Modifier = Modifier) {
     val known = start?.takeUnless { it.isOpen }
-    val hasRowOfItsOwn = known != null && known.hasChoice && ranges.none { it.days == known.start.days }
-    if (ranges.isEmpty() && !hasRowOfItsOwn) return
+    val hasRowOfItsOwn = known != null && known.hasChoice && lines.none { it.days == known.start.days }
+    if (lines.isEmpty() && !hasRowOfItsOwn) return
 
     val spacing = MaterialTheme.spacing
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing.small)) {
@@ -71,12 +71,12 @@ internal fun UndatedMeals(ranges: List<MealRecord>, start: CountedStart?, onAskA
                 )
             }
         }
-        ranges.forEach { range ->
+        lines.forEach { line ->
             DaysRow(
                 // A range over a year's end comes with its years, and can then wrap here.
-                title = stringResource(Res.string.history_undated, daysText(range.days)),
-                meals = mealsText(range.meals),
-                onClick = onAskAgain.takeIf { range.days == known?.start?.days },
+                title = stringResource(Res.string.history_undated, daysText(line.days)),
+                meals = mealsText(line.left),
+                onClick = onAskAgain.takeIf { line.days == known?.start?.days },
                 clickLabel = stringResource(Res.string.history_start_change),
             ) {
                 Box(Modifier.size(width = MARK_WIDTH, height = 12.dp).background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.small))

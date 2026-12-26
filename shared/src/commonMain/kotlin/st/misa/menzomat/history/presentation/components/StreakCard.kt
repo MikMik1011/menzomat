@@ -22,9 +22,9 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateRange
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.history.domain.meals.MealStreak
+import st.misa.menzomat.history.domain.meals.StreakDays
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.history_days_one
 import st.misa.menzomat.shared.resources.history_days_other
@@ -51,11 +51,11 @@ internal fun StreakCard(streak: MealStreak, today: LocalDate, modifier: Modifier
     }
 }
 
-/** A badge, and a label above a number of days and their dates; read out as one phrase. */
+/** A badge, and a label above a number of scanned days and the dates of the streak; read out as one phrase. */
 @Composable
-private fun Half(label: String, days: LocalDateRange?, today: LocalDate, badge: @Composable () -> Unit) {
+private fun Half(label: String, streak: StreakDays?, today: LocalDate, badge: @Composable () -> Unit) {
     val spacing = MaterialTheme.spacing
-    val count = days?.size ?: 0
+    val count = streak?.scanned ?: 0
     val formatter = LocalPlatformServices.current.dateFormatter
     Row(
         modifier = Modifier.semantics(mergeDescendants = true) {},
@@ -71,7 +71,7 @@ private fun Half(label: String, days: LocalDateRange?, today: LocalDate, badge: 
             )
             Text(
                 // An empty line where there are no dates keeps the two halves level.
-                days?.let { formatter.dayRange(it.start, it.endInclusive, withYear = it.endInclusive.year != today.year) }.orEmpty(),
+                streak?.days?.let { formatter.dayRange(it.start, it.endInclusive, withYear = it.endInclusive.year != today.year) }.orEmpty(),
                 style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Heading),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 // As wide as there is room, while it asks only for its longest word: long dates wrap, and do not push
