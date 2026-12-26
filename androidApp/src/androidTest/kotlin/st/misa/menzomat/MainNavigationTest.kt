@@ -1,22 +1,30 @@
 package st.misa.menzomat
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.platform.testTag
@@ -40,7 +48,10 @@ import org.junit.Test
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.nav_card
 import st.misa.menzomat.shared.resources.nav_history
+import st.misa.menzomat.ui.theme.LocalReducedMotion
 import st.misa.menzomat.ui.theme.MenzomatTheme
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class MainNavigationTest {
@@ -213,15 +224,89 @@ class MainNavigationTest {
         tab(Res.string.nav_card).assertIsSelected()
     }
 
+    /** A page of one color, so that how much of it is there can be seen. */
+    private fun showColoredPages(reducedMotion: Boolean = false, jumpAtOnceTo: MainTab? = null) = rule.setContent {
+        tabs = rememberMainTabs()
+        LaunchedEffect(Unit) { jumpAtOnceTo?.let(tabs::select) }
+        MenzomatTheme {
+            CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
+                MainNavigation(tabs) { Box(Modifier.fillMaxSize().background(if (it == MainTab.Card) Color.Red else Color.Blue)) }
+            }
+        }
+    }
+
+    private fun colorInTheMiddle(): Color = rule.onRoot().captureToImage().let { it.toPixelMap()[it.width / 2, it.height / 2] }
+
+    @Test
+    fun aPickedTabFadesIn() {
+        showColoredPages()
+        rule.mainClock.autoAdvance = false
+
+        tab(Res.string.nav_history).performClick()
+        // Not in its full color in any of the first frames, which would be a flash before the fade.
+        repeat(5) { frame ->
+            rule.mainClock.advanceTimeByFrame()
+            assertNotEquals(Color.Blue, colorInTheMiddle(), "frame $frame")
+        }
+        rule.mainClock.advanceTimeBy(2000)
+        assertEquals(Color.Blue, colorInTheMiddle())
+    }
+
+    /** As a card that is read while the app opens. */
+    @Test
+    fun aTabPickedWhileTheScreenIsStartingIsShownToo() {
+        showColoredPages(jumpAtOnceTo = MainTab.History)
+
+        rule.waitForIdle()
+        assertEquals(Color.Blue, colorInTheMiddle())
+    }
+
+    @Test
+    fun aPickedTabIsThereAtOnceWithoutAnimations() {
+        showColoredPages(reducedMotion = true)
+        rule.mainClock.autoAdvance = false
+
+        tab(Res.string.nav_history).performClick()
+        rule.mainClock.advanceTimeBy(32)
+
+        assertEquals(Color.Blue, colorInTheMiddle())
+    }
+
+    @Test
+    fun aTabThatIsAlreadyShownDoesNotFade() {
+        showColoredPages()
+        rule.mainClock.autoAdvance = false
+
+        tab(Res.string.nav_card).performClick()
+        rule.mainClock.advanceTimeBy(32)
+
+        assertEquals(Color.Red, colorInTheMiddle())
+    }
+
+    @Test
+    fun aSwipedTabSlidesInWithoutAFade() {
+        showColoredPages()
+
+        rule.onRoot().performTouchInput {
+            down(center)
+            repeat(6) { moveBy(Offset(-width / 10f, 0f), delayMillis = 50) }
+        }
+
+        assertEquals(Color.Blue, colorInTheMiddle())
+        rule.onRoot().performTouchInput { up() }
+    }
+
     @Test
     fun aNarrowWindowHasTheTabsInABarUnderTheContent() {
-        show(DpSize(400.dp, 800.dp)) { Text("content") }
+        show(DpSize(400.dp, 800.dp)) { Box(Modifier.fillMaxSize().testTag("page")) { Text("content") } }
 
         val content = rule.onNodeWithText("content").getUnclippedBoundsInRoot()
         val card = tab(Res.string.nav_card).getUnclippedBoundsInRoot()
         val history = tab(Res.string.nav_history).getUnclippedBoundsInRoot()
         assertTrue(card.top >= content.bottom, "$card is not under $content")
         assertTrue(history.left >= card.right, "$history is not beside $card")
+        // Material's short bar, which leaves the page 16dp more than the one before it.
+        assertEquals(64.dp, rule.onRoot().getUnclippedBoundsInRoot().bottom - rule.onNodeWithTag("page").getUnclippedBoundsInRoot().bottom)
     }
 
     @Test

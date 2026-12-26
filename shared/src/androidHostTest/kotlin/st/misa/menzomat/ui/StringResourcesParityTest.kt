@@ -51,6 +51,17 @@ class StringResourcesParityTest {
         }
     }
 
+    /** The year table takes them apart at the spaces, and has room for three letters. */
+    @Test
+    fun `the months of the year are twelve different names of three letters`() {
+        listOf("values", "values-en").forEach { locale ->
+            val xml = File(resources, "$locale/strings.xml").readText()
+            val names = assertNotNull(Regex("""<string name="history_months">(.*?)</string>""").find(xml)).groupValues[1].split(" ")
+            assertEquals(12, names.toSet().size, "$names in $locale")
+            assertTrue(names.all { it.length == 3 }, "$names in $locale")
+        }
+    }
+
     @Test
     fun `settings names the widgets as the widget picker does`() {
         fun text(folder: File, locale: String, name: String) =

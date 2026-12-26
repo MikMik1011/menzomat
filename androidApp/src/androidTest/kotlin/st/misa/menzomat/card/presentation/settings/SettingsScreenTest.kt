@@ -3,9 +3,15 @@ package st.misa.menzomat.card.presentation.settings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -27,6 +33,7 @@ import st.misa.menzomat.shared.resources.about_terms
 import st.misa.menzomat.shared.resources.about_tip
 import st.misa.menzomat.shared.resources.history_title
 import st.misa.menzomat.shared.resources.settings_open_on_tap
+import st.misa.menzomat.shared.resources.settings_profile_auto
 import st.misa.menzomat.shared.resources.settings_quick_access_section
 import st.misa.menzomat.shared.resources.settings_widget_add
 import st.misa.menzomat.shared.resources.settings_widget_failed
@@ -71,6 +78,28 @@ class SettingsScreenTest {
         rule.onNodeWithText(string(Res.string.about_privacy)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(string(Res.string.about_terms)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(string(Res.string.about_tip)).performScrollTo().assertIsDisplayed()
+    }
+
+    /** A row is one thing to a screen reader: its name and what it does. */
+    @Test
+    fun everyRowSaysItsNameAndWhatItIs() {
+        show()
+        fun roleOf(label: StringResource) =
+            rule.onNodeWithText(string(label)).assertTextEquals(string(label)).assertHasClickAction().fetchSemanticsNode().config[SemanticsProperties.Role]
+
+        assertEquals(Role.Switch, roleOf(Res.string.history_title))
+        assertEquals(Role.Button, roleOf(Res.string.about_source))
+        assertEquals(Role.RadioButton, roleOf(Res.string.settings_profile_auto))
+        rule.onNodeWithText(string(Res.string.settings_profile_auto)).assertIsSelected()
+    }
+
+    /** One that does nothing is another kind of list item. */
+    @Test
+    fun theTextOfEveryRowStartsOnTheSameLine() {
+        show()
+        fun startOf(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().left
+
+        assertEquals(startOf(testPlatform.appInfo.versionName), startOf(string(Res.string.about_source)))
     }
 
     @Test

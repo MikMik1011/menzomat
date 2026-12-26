@@ -6,6 +6,7 @@ import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import org.jetbrains.compose.resources.stringResource
@@ -28,7 +29,7 @@ internal fun SaveCardNotice(withMeals: Boolean, onSave: () -> Unit, onDismiss: (
         action = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 NoticeTextAction(stringResource(Res.string.card_save_confirm), onSave)
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.error_dismiss))
                 }
             }

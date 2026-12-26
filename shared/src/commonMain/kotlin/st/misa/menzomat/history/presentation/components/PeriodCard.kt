@@ -69,7 +69,7 @@ internal fun PeriodCard(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
                     Total(summary.total.total)
-                    if (summary is MonthSummary) Legend(summary.total)
+                    MealTotals(summary.total, withColors = summary is MonthSummary)
                 }
                 when (summary) {
                     is MonthSummary -> {
@@ -99,9 +99,9 @@ private fun Total(count: Int) {
     }
 }
 
-/** Which color is which meal in the calendar, each with its total. */
+/** How many of each meal, and [withColors] also which color is which meal in the calendar. */
 @Composable
-private fun Legend(total: MealBalance) {
+private fun MealTotals(total: MealBalance, withColors: Boolean) {
     val spacing = MaterialTheme.spacing
     val colors = mealColors(MaterialTheme.colorScheme)
     FlowRow(
@@ -114,7 +114,7 @@ private fun Legend(total: MealBalance) {
                 horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(10.dp).background(colors[meal], CircleShape))
+                if (withColors) Box(Modifier.size(10.dp).background(colors[meal], CircleShape))
                 Text("${mealName(meal)} ${total[meal]}", style = MaterialTheme.typography.bodySmall)
             }
         }

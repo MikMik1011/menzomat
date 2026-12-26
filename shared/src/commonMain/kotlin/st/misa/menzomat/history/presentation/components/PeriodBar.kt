@@ -8,6 +8,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,11 +55,11 @@ internal fun PeriodBar(label: String, hasEarlier: Boolean, hasLater: Boolean, on
         modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onEarlier, modifier = arrow, enabled = hasEarlier) {
+        IconButton(onClick = onEarlier, shapes = IconButtonDefaults.shapes(), modifier = arrow, enabled = hasEarlier) {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = stringResource(Res.string.history_earlier))
         }
         Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-        IconButton(onClick = onLater, modifier = arrow, enabled = hasLater) {
+        IconButton(onClick = onLater, shapes = IconButtonDefaults.shapes(), modifier = arrow, enabled = hasLater) {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = stringResource(Res.string.history_later))
         }
     }

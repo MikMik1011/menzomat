@@ -145,7 +145,9 @@ private fun NoticeLine(
 fun NoticeTextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     TextButton(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
         modifier = modifier,
         colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+        contentPadding = ButtonDefaults.TextButtonContentPadding,
     ) { Text(text) }
 }

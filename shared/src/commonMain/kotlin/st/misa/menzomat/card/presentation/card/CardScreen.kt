@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -97,16 +98,16 @@ fun CardScreen(
                     scrollBehavior = scrollBehavior,
                     actions = {
                         if (shownUid != null && state.saveOffer == SaveOffer.Icon) {
-                            IconButton(onClick = { actions.onSaveCard(shownUid) }) {
+                            IconButton(onClick = { actions.onSaveCard(shownUid) }, shapes = IconButtonDefaults.shapes()) {
                                 Icon(Icons.Rounded.BookmarkBorder, contentDescription = stringResource(Res.string.card_save))
                             }
                         }
                         if (shownUid != null) {
-                            IconButton(onClick = { askedToDelete = shownUid }) {
+                            IconButton(onClick = { askedToDelete = shownUid }, shapes = IconButtonDefaults.shapes()) {
                                 Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.action_delete_data))
                             }
                         }
-                        IconButton(onClick = onOpenSettings) {
+                        IconButton(onClick = onOpenSettings, shapes = IconButtonDefaults.shapes()) {
                             Icon(Icons.Rounded.Settings, contentDescription = stringResource(Res.string.action_settings))
                         }
                     },
