@@ -200,6 +200,8 @@
     <string name="history_more">Više, %1$s</string>
     <string name="history_not_known">nije poznato</string>
     <string name="history_not_logged">Nije upisano: %1$s</string>
+    <string name="history_entered">Uneto ručno</string>
+    <string name="history_not_scanned">Nije očitano</string>
     <string name="history_description">%1$s: %2$s</string>
     <string name="history_weekdays">P U S Č P S N</string>
     <string name="history_months">Jan Feb Mar Apr Maj Jun Jul Avg Sep Okt Nov Dec</string>
@@ -207,6 +209,7 @@
     <string name="history_delete_title">Obrisati istoriju (%1$s)?</string>
     <string name="history_streak">Trenutni niz</string>
     <string name="history_streak_best">Najduži niz</string>
+    <string name="history_streak_rule">Niz raste samo danima kada prisloniš karticu. Ostali dani sa obrokom ga ne prekidaju.</string>
     <string name="history_days_one">%1$d dan</string>
     <string name="history_days_other">%1$d dana</string>
 </resources>

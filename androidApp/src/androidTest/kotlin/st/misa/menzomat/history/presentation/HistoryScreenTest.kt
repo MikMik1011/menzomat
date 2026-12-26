@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -64,6 +65,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -110,6 +112,7 @@ import st.misa.menzomat.shared.resources.history_delete
 import st.misa.menzomat.shared.resources.history_delete_title
 import st.misa.menzomat.shared.resources.history_description
 import st.misa.menzomat.shared.resources.history_earlier
+import st.misa.menzomat.shared.resources.history_entered
 import st.misa.menzomat.shared.resources.history_fewer
 import st.misa.menzomat.shared.resources.history_later
 import st.misa.menzomat.shared.resources.history_month
@@ -117,6 +120,7 @@ import st.misa.menzomat.shared.resources.history_more
 import st.misa.menzomat.shared.resources.history_no_meals
 import st.misa.menzomat.shared.resources.history_not_known
 import st.misa.menzomat.shared.resources.history_not_logged
+import st.misa.menzomat.shared.resources.history_not_scanned
 import st.misa.menzomat.shared.resources.history_off
 import st.misa.menzomat.shared.resources.history_privacy
 import st.misa.menzomat.shared.resources.history_save_name
@@ -127,6 +131,7 @@ import st.misa.menzomat.shared.resources.history_start_notice
 import st.misa.menzomat.shared.resources.history_start_question
 import st.misa.menzomat.shared.resources.history_streak
 import st.misa.menzomat.shared.resources.history_streak_best
+import st.misa.menzomat.shared.resources.history_streak_rule
 import st.misa.menzomat.shared.resources.history_title
 import st.misa.menzomat.shared.resources.history_turn_on
 import st.misa.menzomat.shared.resources.history_undated
@@ -176,6 +181,15 @@ class HistoryScreenTest {
 
     private fun line(first: LocalDate, last: LocalDate, meals: MealBalance) =
         UndatedLine(first..last, left = meals, most = meals)
+
+    /** A December with meals only on [days]. */
+    private fun monthWith(vararg days: CalendarDay): MonthSummary {
+        val empty = month(meals = emptyMap())
+        return empty.copy(
+            days = empty.days.map { day -> days.find { it.date == day.date } ?: day },
+            total = days.map { it.meals }.fold(MealBalance.NONE, MealBalance::plus),
+        )
+    }
 
     private val year = YearSummary(
         year = 2026,
@@ -530,14 +544,295 @@ class HistoryScreenTest {
         rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
     }
 
+    private fun day(day: Int) = LocalDate(2026, 12, day)
+    private val lunch = MealBalance(0, 1, 0)
+    private val dinner = MealBalance(0, 0, 1)
+
+    /** A day of December that is read out with exactly these [parts]. */
+    private fun dayReadAs(day: Int, vararg parts: String) =
+        rule.onNodeWithContentDescription(string(Res.string.history_description, day(day).toString(), parts.joinToString(" · ")))
+
+    /** Whatever is said about it. */
+    private fun dayNode(day: Int) = rule.onNodeWithContentDescription(day(day).toString(), substring = true)
+
+    private fun notLogged(vararg meals: StringResource) = string(Res.string.history_not_logged, meals.joinToString(", ") { string(it) })
+    private fun times(meal: StringResource, count: Int = 1) = string(Res.string.meal_times, string(meal), count)
+    private fun noMeals() = string(Res.string.history_no_meals)
+
     @Test
-    fun anUndatedRangeIsWrittenOutAndItsDaysAreNotKnown() {
+    fun aDayUpToTodayIsAButton() {
+        show(state(summary = monthWith(CalendarDay(day(17), DayMeals(scanned = lunch)))))
+
+        listOf(1, 17, 22).forEach { day ->
+            dayNode(day).assertHasClickAction().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        }
+        dayNode(23).assertDoesNotExist()
+        rule.onNodeWithText("23").assertDoesNotExist()
+    }
+
+    /** As when the phone's clock is behind the card. */
+    @Test
+    fun aDayAfterTodayWithMealsIsReadOutAndDoesNothing() {
+        show(state(summary = monthWith(CalendarDay(day(23), DayMeals(scanned = lunch)))))
+
+        dayReadAs(23, times(Res.string.meals_lunch), notLogged(Res.string.meals_breakfast, Res.string.meals_dinner)).assertHasNoClickAction()
+    }
+
+    @Test
+    fun aDayIsReadOutWithWhatTheStudentEntered() {
+        show(state(summary = monthWith(CalendarDay(day(15), DayMeals(scanned = lunch, entered = dinner)))))
+
+        val entered = string(Res.string.history_description, string(Res.string.history_entered), string(Res.string.meals_dinner))
+        dayReadAs(15, meals(lunch = 1, dinner = 1), entered, notLogged(Res.string.meals_breakfast)).assertExists()
+    }
+
+    @Test
+    fun aDayIsReadOutAsNotScanned() {
+        show(state(summary = monthWith(CalendarDay(day(15), DayMeals(calculated = lunch)))))
+
+        dayReadAs(
+            15,
+            times(Res.string.meals_lunch),
+            notLogged(Res.string.meals_breakfast, Res.string.meals_dinner),
+            string(Res.string.history_not_scanned),
+        ).assertExists()
+    }
+
+    @Test
+    fun aDayWithoutMealsSaysSo() {
+        show(state())
+
+        dayReadAs(16, noMeals()).assertExists()
+    }
+
+    @Test
+    fun anUndatedDayIsReadOutAsNotKnown() {
+        show(state(summary = monthWith(CalendarDay(day(15), undated = lunch), CalendarDay(day(16), notKnown = setOf(Meal.Dinner)))))
+
+        listOf(15, 16).forEach { dayReadAs(it, string(Res.string.history_not_known)).assertExists() }
+        dayReadAs(17, noMeals()).assertExists()
+    }
+
+    @Test
+    fun theKeyIsOnlyInAMonthWithADayNotScanned() {
+        val shown = mutableStateOf(state())
+        show { shown.value }
+        rule.onNodeWithText(string(Res.string.history_not_scanned)).assertDoesNotExist()
+
+        shown.value = state(summary = monthWith(CalendarDay(day(15), DayMeals(scanned = lunch)), CalendarDay(day(16), DayMeals(entered = dinner))))
+        rule.onNodeWithText(string(Res.string.history_not_scanned)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun anEmptyMonthStillShowsItsDays() {
+        show(state(summary = month(meals = emptyMap())))
+
+        rule.onNodeWithText(noMeals()).assertIsDisplayed()
+        listOf(1, 22).forEach { dayReadAs(it, noMeals()).performScrollTo().assertIsDisplayed().assertHasClickAction() }
+    }
+
+    @Test
+    fun aTappedDayIsMarked() {
+        show(state())
+        fun look() = dayNode(16).performScrollTo().captureToImage().toPixelMap().buffer.toList()
+        val before = look()
+
+        dayNode(16).performClick()
+        rule.waitForIdle()
+
+        assertNotEquals(before, look())
+    }
+
+    @Test
+    fun everyDayIsTallEnoughToTapAndAWeekSharesTheWidth() {
+        val scale = mutableStateOf(1f)
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(scale.value)) {
+                CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                    MenzomatTheme {
+                        Box(Modifier.requiredWidth(360.dp)) {
+                            HistoryScreen(state(), actions, today, isReading = false, onOpenSettings = {})
+                        }
+                    }
+                }
+            }
+        }
+
+        listOf(1f, 2f).forEach {
+            scale.value = it
+            rule.waitForIdle()
+            val days = (1..22).map { day -> dayNode(day).assertHeightIsAtLeast(48.dp).getUnclippedBoundsInRoot() }
+            days.forEach { day -> assertEquals(days.first().width.value, day.width.value, absoluteTolerance = 1f) }
+        }
+    }
+
+    /** The 21st was not scanned. */
+    private val scannedSevenTimes = StreakDays(LocalDate(2026, 12, 18)..LocalDate(2026, 12, 25), scanned = 7)
+
+    @Test
+    fun aStreakSaysHowManyOfItsDaysWereScanned() {
+        show(state(streak = MealStreak(current = null, best = scannedSevenTimes)))
+
+        rule.onNodeWithText(string(Res.string.history_days_other, 7)).assertExists()
+        rule.onNodeWithText(string(Res.string.history_days_other, 8)).assertDoesNotExist()
+    }
+
+    private val streakRule by lazy { string(Res.string.history_streak_rule) }
+    private fun half(label: StringResource) = rule.onNodeWithText(string(label))
+
+    /** Lunches from the 19th to today, and a better streak in March. */
+    private fun withStreaks() = state(
+        summary = monthWith(*(19..22).map { CalendarDay(day(it), DayMeals(scanned = lunch)) }.toTypedArray()),
+        students = listOf(ana, marko),
+        streak = streak(4, 23),
+    )
+
+    private fun lunchReadAs(day: Int, vararg streaks: String) =
+        dayReadAs(day, times(Res.string.meals_lunch), notLogged(Res.string.meals_breakfast, Res.string.meals_dinner), *streaks)
+
+    @Test
+    fun aTappedStreakShowsItsRuleAndOpensItsMonth() {
+        show(withStreaks())
+        rule.onNodeWithText(streakRule).assertDoesNotExist()
+        half(Res.string.history_streak).assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
+
+        half(Res.string.history_streak).performClick()
+        rule.waitForIdle()
+
+        half(Res.string.history_streak).assertIsSelected().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        rule.onNodeWithText(streakRule).assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        lunchReadAs(19, string(Res.string.history_streak)).assertExists()
+        dayReadAs(18, noMeals()).assertExists()
+        assertEquals(listOf("open 2026-12"), actions.calls)
+
+        half(Res.string.history_streak).performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithText(streakRule).assertDoesNotExist()
+        lunchReadAs(19).assertExists()
+        assertEquals(listOf("open 2026-12"), actions.calls)
+    }
+
+    @Test
+    fun theOtherStreakTakesTheShownOnesPlace() {
+        show(withStreaks())
+        half(Res.string.history_streak).performClick()
+
+        half(Res.string.history_streak_best).performClick()
+        rule.waitForIdle()
+
+        half(Res.string.history_streak_best).assertIsSelected()
+        half(Res.string.history_streak).assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
+        lunchReadAs(19).assertExists()
+        assertEquals(listOf("open 2026-12", "open 2026-03"), actions.calls)
+    }
+
+    @Test
+    fun aStreakThatIsCurrentAndBestHasBothNames() {
+        val both = StreakDays(day(19)..day(22), scanned = 4)
+        show(withStreaks().copy(streak = MealStreak(both, both)))
+        val names = arrayOf(string(Res.string.history_streak), string(Res.string.history_streak_best))
+
+        listOf(Res.string.history_streak, Res.string.history_streak_best).forEach {
+            half(it).performClick()
+            rule.waitForIdle()
+            half(it).assertIsSelected()
+            lunchReadAs(19, *names).assertExists()
+        }
+    }
+
+    @Test
+    fun withoutACurrentStreakThereIsNothingToShow() {
+        val shown = mutableStateOf(withStreaks())
+        show { shown.value }
+        half(Res.string.history_streak).performClick()
+
+        // As when a day passes while the app is open.
+        shown.value = shown.value.copy(streak = streak(0, 23))
+        rule.waitForIdle()
+
+        half(Res.string.history_streak).assertIsNotEnabled()
+        rule.onNodeWithText(streakRule).assertDoesNotExist()
+    }
+
+    /** The state comes a moment after the tap, as for a month tapped in the year. */
+    @Test
+    fun aStreakTappedInTheYearOpensItsMonthOnceItIsTheOneShown() {
+        val december = withStreaks().copy(mode = PeriodMode.Year)
+        val shown = mutableStateOf(december.copy(monthPeriod = december.monthPeriod?.copy(summary = month().copy(month = YearMonth(2026, 11)))))
+        show { shown.value }
+
+        // By hand, since the card grows longer than the month is waited for.
+        rule.mainClock.autoAdvance = false
+        half(Res.string.history_streak).performClick()
+        rule.mainClock.advanceTimeBy(100)
+        yearButton().assertIsSelected()
+        rule.onNodeWithText("2026-11").assertDoesNotExist()
+
+        shown.value = december
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        monthButton().assertIsSelected()
+        lunchReadAs(19, string(Res.string.history_streak)).assertExists()
+    }
+
+    @Test
+    fun theOtherStudentStartsWithoutAStreakShown() {
+        val shown = mutableStateOf(withStreaks())
+        show { shown.value }
+        half(Res.string.history_streak).performClick()
+        rule.onNodeWithText(streakRule).assertExists()
+
+        shown.value = withStreaks().copy(selected = marko)
+        rule.waitForIdle()
+        rule.onNodeWithText(streakRule).assertDoesNotExist()
+        lunchReadAs(19).assertExists()
+
+        shown.value = withStreaks()
+        rule.waitForIdle()
+        rule.onNodeWithText(streakRule).assertDoesNotExist()
+    }
+
+    @Test
+    fun aShownStreakStaysWhileTheStateLoadsAnew() {
+        val shown = mutableStateOf(withStreaks())
+        show { shown.value }
+        half(Res.string.history_streak).performClick()
+
+        shown.value = HistoryUiState()
+        rule.waitForIdle()
+        shown.value = withStreaks()
+
+        rule.onNodeWithText(streakRule).assertExists()
+    }
+
+    @Test
+    fun aShownStreakSurvivesARotation() {
+        val rotate = showWithRotation(withStreaks())
+        half(Res.string.history_streak).performClick()
+
+        rotate()
+
+        rule.onNodeWithText(streakRule).assertExists()
+    }
+
+    @Test
+    fun aShownStreakIsGoneAfterTheTabWasLeft() {
+        val isShown = showAsTab(withStreaks())
+        half(Res.string.history_streak).performClick()
+
+        leaveAndComeBack(isShown)
+
+        rule.onNodeWithText(streakRule).assertDoesNotExist()
+    }
+
+    @Test
+    fun anUndatedRangeIsWrittenOut() {
         val range = line(LocalDate(2026, 12, 15), LocalDate(2026, 12, 16), MealBalance(0, 1, 0))
         show(state(summary = month(meals = emptyMap(), undated = listOf(range))))
 
         rule.onNodeWithText(string(Res.string.history_undated, "15–16\u00A0DEC")).performScrollTo().assertIsDisplayed()
-        val description = string(Res.string.history_description, "2026-12-15", string(Res.string.history_not_known))
-        rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
     }
 
     @Test

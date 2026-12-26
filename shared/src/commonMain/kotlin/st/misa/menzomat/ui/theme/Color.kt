@@ -322,6 +322,20 @@ internal fun flameColors(scheme: ColorScheme, isLit: Boolean): FlameColors = whe
     else -> FlameColors(badge = Isic.Tomato50, outer = Isic.Tomato600, inner = Isic.Khaki)
 }
 
+/** The highlight over a streak, and the circle of a scanned day in it. */
+@Immutable
+class StreakColors(val band: Color, val day: Color, val onDay: Color)
+
+/** On the flame's badge color, so a shown streak looks like its half of the card. */
+internal fun streakColors(scheme: ColorScheme): StreakColors {
+    val band = flameColors(scheme, isLit = true).badge
+    return if (scheme.surface.luminance() < 0.5f) {
+        StreakColors(band, day = Isic.Tomato300, onDay = Neutral.T6)
+    } else {
+        StreakColors(band, day = Color(0xFFB8433C), onDay = Isic.White)
+    }
+}
+
 /** A cell of the year table: its fill and the number on it. */
 @Immutable
 class CellShade(val container: Color, val content: Color)

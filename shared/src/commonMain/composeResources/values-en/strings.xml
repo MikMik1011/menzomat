@@ -200,6 +200,8 @@
     <string name="history_more">More, %1$s</string>
     <string name="history_not_known">not known</string>
     <string name="history_not_logged">Not logged: %1$s</string>
+    <string name="history_entered">Entered by you</string>
+    <string name="history_not_scanned">Not scanned</string>
     <string name="history_description">%1$s: %2$s</string>
     <string name="history_weekdays">M T W T F S S</string>
     <string name="history_months">Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec</string>
@@ -207,6 +209,7 @@
     <string name="history_delete_title">Delete the history of %1$s?</string>
     <string name="history_streak">Current streak</string>
     <string name="history_streak_best">Best streak</string>
+    <string name="history_streak_rule">A streak grows only on days you scan. Other days with a meal don’t break it.</string>
     <string name="history_days_one">%1$d day</string>
     <string name="history_days_other">%1$d days</string>
 </resources>

@@ -219,6 +219,16 @@ class ContrastTest {
         }
     }
 
+    @Test
+    fun `a shown streak is readable in both schemes`() {
+        listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
+            val colors = streakColors(scheme)
+            assertTrue(contrast(colors.band, colors.day) >= COMPONENT, "$name scanned day on the band")
+            assertTrue(contrast(colors.day, colors.onDay) >= TEXT, "$name number of a scanned day")
+            assertTrue(contrast(colors.band, scheme.onSurface) >= TEXT, "$name number of another day")
+        }
+    }
+
     /** Checks every pair; [textMinimum] and [componentMinimum] raise the minimums for the stronger contrast levels. */
     private fun check(schemeName: String, colors: ColorScheme, textMinimum: Double = TEXT, componentMinimum: Double = COMPONENT) {
         val failures = colors.pairs().mapNotNull { pair ->
