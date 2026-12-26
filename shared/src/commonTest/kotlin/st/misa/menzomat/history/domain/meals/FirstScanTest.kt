@@ -11,7 +11,7 @@ class FirstScanTest {
     @Test
     fun `the meals shown are on their date`() {
         assertEquals(
-            MealRecord(december(21)..december(21), m(0, 2, 1)),
+            MealRecord(december(21)..december(21), m(0, 2, 1), MealSource.LastTransaction),
             mealsAtFirstScan(firstScan(numbers(21, m(0, 2, 1)))),
         )
     }
@@ -30,7 +30,7 @@ class FirstScanTest {
     @Test
     fun `a replacement card adds its later meals`() {
         assertEquals(
-            MealRecord(december(21)..december(21), m(0, 1, 1)),
+            MealRecord(december(21)..december(21), m(0, 1, 1), MealSource.LastTransaction),
             mealsAtFirstScan(firstScan(numbers(21, m(0, 1, 1))), previousCardLastSeen = december(18)),
         )
     }

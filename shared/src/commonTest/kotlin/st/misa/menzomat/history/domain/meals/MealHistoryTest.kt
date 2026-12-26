@@ -60,7 +60,8 @@ class MealHistoryTest {
     private fun historyOf(vararg scans: SavedScan, carriesOver: Boolean = true, hasTenDayPeriods: Boolean = false) =
         assertNotNull(mealHistory(scans.toList(), carriesOver, hasTenDayPeriods))
 
-    private fun on(date: LocalDate, meals: MealBalance) = MealRecord(date..date, meals)
+    private fun on(date: LocalDate, meals: MealBalance, source: MealSource = MealSource.LastTransaction) =
+        MealRecord(date..date, meals, source)
 
     private fun MealHistory.possibleOn(date: LocalDate): Set<Meal> =
         possible.filter { date in it.days }.map { it.meal }.toSet()
@@ -108,6 +109,50 @@ class MealHistoryTest {
 
         assertEquals(listOf(on(december(21), m(0, 2, 1)), on(december(22), m(0, 1, 0))), history.records)
         assertEquals(4, history.records.sumOf { it.meals.total })
+    }
+
+    @Test
+    fun `a meal only the balance shows is calculated`() {
+        val history = historyOf(
+            scan(december(21), m(0, 1, 0)),
+            scan(december(22), m(0, 1, 0), counter = 106, balance = m(10, 19, 14)),
+        )
+
+        assertEquals(
+            listOf(
+                on(december(21), m(0, 1, 0)),
+                on(december(21), m(0, 0, 1), MealSource.Calculated),
+                on(december(22), m(0, 1, 0)),
+            ),
+            history.records,
+        )
+    }
+
+    @Test
+    fun `a lunch hidden by a top up the same day is calculated`() {
+        val history = historyOf(
+            scan(december(21), m(0, 1, 0), lastSeen = december(22)),
+            scan(december(22), m(0, 0, 0), counter = 105, balance = m(10, 23, 15), left = m(5, 1, 5)),
+        )
+
+        assertEquals(
+            listOf(on(december(21), m(0, 1, 0)), on(december(22), m(0, 1, 0), MealSource.Calculated)),
+            history.records,
+        )
+    }
+
+    @Test
+    fun `undated meals are not possible besides`() {
+        val history = historyOf(
+            scan(december(14), m(0, 1, 0)),
+            scan(december(18), m(0, 1, 0), counter = 106, balance = m(10, 18, 15)),
+        )
+
+        assertEquals(emptySet(), history.possibleOn(december(15)))
+        assertEquals(
+            listOf(MealRecord(december(14)..december(17), m(0, 1, 0))),
+            history.records.filterNot { it.isDated },
+        )
     }
 
     @Test
@@ -227,7 +272,7 @@ class MealHistoryTest {
             ),
             history.records,
         )
-        assertEquals(setOf(Meal.Lunch), history.possibleOn(december(14)))
+        assertEquals(emptySet(), history.possibleOn(december(14)))
     }
 
     @Test
@@ -360,7 +405,10 @@ class MealHistoryTest {
             scan(december(22), MealBalance.NONE, counter = 107, balance = m(10, 21, 15), left = m(5, 3, 5)),
         )
 
-        assertEquals(listOf(on(december(21), m(0, 0, 1)), on(december(22), m(0, 1, 0))), history.records)
+        assertEquals(
+            listOf(on(december(21), m(0, 0, 1)), on(december(22), m(0, 1, 0), MealSource.Calculated)),
+            history.records,
+        )
     }
 
     @Test
@@ -488,6 +536,7 @@ class MealHistoryTest {
 
         val start = history.starts.single()
         assertNull(start.total)
+        assertFalse(start.isAnswered)
         assertEquals(m(0, 4, 13), start.start.suggested)
         assertEquals(4, history.mealCount())
         assertEquals((22..24).map { december(it)..december(it) }, history.records.map { it.days })
@@ -511,7 +560,7 @@ class MealHistoryTest {
             history.records.filterNot { it.isDated },
         )
         assertEquals(m(0, 5, 15), history.summaryOf(decemberMonth).total)
-        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(1)))
+        assertEquals(emptySet(), history.possibleOn(december(1)))
     }
 
     @Test
@@ -624,7 +673,25 @@ class MealHistoryTest {
             answers = answered(m(0, 2, 0)),
         )
 
-        assertEquals(listOf(on(december(1), m(0, 2, 0))), history.records)
+        assertEquals(
+            listOf(on(december(1), m(0, 1, 0)), on(december(1), m(0, 1, 0), MealSource.Entered)),
+            history.records,
+        )
+        assertTrue(history.starts.single().isAnswered)
+    }
+
+    @Test
+    fun `meals counted without an answer are calculated also on the first`() {
+        val history = belgrade(
+            scan(november(28), m(0, 1, 0)),
+            scan(december(1), m(0, 1, 0), counter = 103, balance = m(0, 8, 0), left = m(31, 21, 31)),
+        )
+
+        assertEquals(
+            listOf(on(december(1), m(0, 1, 0)), on(december(1), m(0, 1, 0), MealSource.Calculated)),
+            history.records.filter { it.days.start >= december(1) },
+        )
+        assertFalse(history.starts.last().isAnswered)
     }
 
     /** On the 2nd too they can be hidden by a top-up, so they must not get the 1st as their day. */
@@ -648,7 +715,7 @@ class MealHistoryTest {
         val asked = noviSad(decemberScans)
         val history = noviSad(decemberScans, answered(m(0, 4, 13)))
 
-        assertTrue(Meal.Lunch in history.possibleOn(december(21)))
+        assertFalse(Meal.Lunch in history.possibleOn(december(21)))
         assertFalse(Meal.Lunch in history.possibleOn(december(22)))
         assertEquals(asked.possibleOn(december(22)), history.possibleOn(december(22)))
     }

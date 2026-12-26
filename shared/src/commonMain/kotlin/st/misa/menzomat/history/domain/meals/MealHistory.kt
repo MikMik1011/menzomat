@@ -17,7 +17,7 @@ import kotlin.time.Instant
 data class MealHistory(
     /** In the order of their last days. */
     val records: List<MealRecord>,
-    /** Everything that may have been eaten without the app knowing the day. */
+    /** Everything that may have been eaten besides the meals in [records]. */
     val possible: List<PossibleMeal>,
     /** The first scan, or the last transaction it shows if that is older. */
     val firstDay: LocalDate,
@@ -27,8 +27,16 @@ data class MealHistory(
     val starts: List<CountedStart> = emptyList(),
 )
 
-/** [total] is null while the student has not answered, also when they closed the question ([isClosed]). */
-data class CountedStart(val start: MonthStart, val total: MealBalance?, val isClosed: Boolean = false) {
+/**
+ * [total] is the student's answer ([isAnswered]) or one that needs none. It is null while they are asked, and once they
+ * closed the question ([isClosed]).
+ */
+data class CountedStart(
+    val start: MonthStart,
+    val total: MealBalance?,
+    val isClosed: Boolean = false,
+    val isAnswered: Boolean = false,
+) {
     /** Whether the student is still to be asked. */
     val isOpen: Boolean get() = total == null && !isClosed
 
@@ -56,14 +64,16 @@ internal fun mealHistory(
         return maxOf(day, numbers.lastTransactionDate ?: day)
     }
 
-    val counted = mutableMapOf<LocalDateRange, MealBalance>()
+    val counted = mutableMapOf<LocalDateRange, MutableMap<MealSource, MealBalance>>()
     val possible = mutableListOf<PossibleMeal>()
     val starts = mutableListOf<CountedStart>()
 
-    fun countedOn(day: LocalDate): MealBalance = counted[day..day] ?: MealBalance.NONE
+    fun countedOn(day: LocalDate): MealBalance =
+        counted[day..day]?.values?.fold(MealBalance.NONE, MealBalance::plus) ?: MealBalance.NONE
 
     fun count(record: MealRecord) {
-        counted[record.days] = (counted[record.days] ?: MealBalance.NONE) + record.meals
+        val bySource = counted.getOrPut(record.days) { mutableMapOf() }
+        bySource[record.source] = (bySource[record.source] ?: MealBalance.NONE) + record.meals
     }
 
     /** No scan tells what was eaten from the last meal known on [from] until [to]. */
@@ -84,7 +94,8 @@ internal fun mealHistory(
             val meals = newMeals(before.numbers, scan.numbers, carriesOver, hasTenDayPeriods) ?: continue
             val dated = dateMeals(meals, before, scan, zone, ::countedOn)
             dated.records.forEach(::count)
-            possible += dated.possible
+            // Where all could be told, these are only the days of the undated meals, which are in the records.
+            if (!meals.isComplete) possible += dated.possible
         } else {
             val firstSeen = scan.dayOf(scan.firstSeen)
             // An old card seen again since then had not changed, so its first scan with these numbers has all its meals.
@@ -101,10 +112,7 @@ internal fun mealHistory(
 
         val start = countedStart(scan, readable.take(index), before, carriesOver, hasTenDayPeriods, answers) ?: continue
         starts += start
-        val added = start.mealsBeforeShown() ?: continue
-        count(added)
-        // They can be from any of these days, so none of them must call such a meal skipped.
-        possible += added.meals.possibleOn(added.days)
+        start.mealsBeforeShown()?.let(::count)
     }
 
     val lastDay = scans.maxOf { it.dayOf(it.lastSeen) }
@@ -112,7 +120,9 @@ internal fun mealHistory(
     latestOfCard.values.sortedBy { it.numbers.lastTransactionDate }.lastOrNull()?.let { leaveOpen(it.dayOf(it.lastSeen), lastDay) }
 
     return MealHistory(
-        records = counted.map { (days, meals) -> MealRecord(days, meals) }.sortedBy { it.days.endInclusive },
+        records = counted
+            .flatMap { (days, bySource) -> bySource.map { (source, meals) -> MealRecord(days, meals, source) } }
+            .sortedBy { it.days.endInclusive },
         possible = possible,
         firstDay = listOfNotNull(
             scans.first().let { it.dayOf(it.firstSeen) },
@@ -154,14 +164,17 @@ private fun countedStart(
     val answer = answers.firstOrNull { it.month == start.month }
     if (answer != null && answer.eaten == null) return CountedStart(start, total = null, isClosed = true)
     val total = answer?.eaten ?: start.suggested.takeUnless { needsAnswer }
-    return CountedStart(start, total)
+    return CountedStart(start, total, isAnswered = answer != null)
 }
 
 /** The meals of the total that the last transaction does not show, on the days up to it. */
 private fun CountedStart.mealsBeforeShown(): MealRecord? {
     val total = total ?: return null
     val meals = mealBalance { maxOf(total[it] - start.shown[it], 0) }
-    return if (meals.isEmpty) null else MealRecord(start.days, meals)
+    if (meals.isEmpty) return null
+    // An answer says how many, so it says the day only when there is just one they can be from.
+    val isEntered = isAnswered && start.days.start == start.days.endInclusive
+    return MealRecord(start.days, meals, if (isEntered) MealSource.Entered else MealSource.Calculated)
 }
 
 /** Each of these meals as one that may have been eaten on any of [days]. */

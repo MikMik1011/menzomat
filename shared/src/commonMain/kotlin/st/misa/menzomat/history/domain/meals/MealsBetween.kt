@@ -29,8 +29,14 @@ internal data class NewMeals(
     val isComplete: Boolean,
 )
 
-/** Meals eaten on one of [days]; dated when that is a single day. */
-data class MealRecord(val days: LocalDateRange, val meals: MealBalance) {
+/** Where the day of a meal comes from. */
+enum class MealSource { LastTransaction, Calculated, Entered }
+
+/**
+ * Meals eaten on one of [days]; dated when that is a single day. Of an undated record the [source] says nothing, and is
+ * always [MealSource.Calculated].
+ */
+data class MealRecord(val days: LocalDateRange, val meals: MealBalance, val source: MealSource = MealSource.Calculated) {
     val isDated: Boolean get() = days.isSingleDay
 }
 
@@ -38,7 +44,7 @@ data class MealRecord(val days: LocalDateRange, val meals: MealBalance) {
 data class PossibleMeal(val meal: Meal, val days: LocalDateRange)
 
 internal data class DatedMeals(
-    /** Undated meals share one record. */
+    /** Undated meals share one record. A day can have one of shown meals and one of hidden ones. */
     val records: List<MealRecord>,
     /** Each undated meal over the days it could be from, and every meal when some could not be told. */
     val possible: List<PossibleMeal>,
@@ -183,7 +189,8 @@ internal fun dateMeals(
 
     val hiddenByDay = dated.groupBy { it.days.start }
     val records = buildList {
-        add(MealRecord(date..date, meals.shown + hiddenMeals(hiddenByDay[date].orEmpty())))
+        add(MealRecord(date..date, meals.shown, MealSource.LastTransaction))
+        hiddenByDay[date]?.let { add(MealRecord(date..date, hiddenMeals(it))) }
         for ((day, those) in hiddenByDay) if (day != date) add(MealRecord(day..day, hiddenMeals(those)))
         if (undated.isNotEmpty()) {
             val days = undated.minOf { it.days.start }..undated.maxOf { it.days.endInclusive }
@@ -206,7 +213,8 @@ internal fun mealsAtFirstScan(first: SavedScan, previousCardLastSeen: LocalDate?
     val date = first.numbers.lastTransactionDate ?: return null
     val meals = first.numbers.lastTransactionMeals ?: return null
     val isRepeated = previousCardLastSeen != null && date <= previousCardLastSeen
-    return if (first.startsEmpty || meals.isEmpty || isRepeated) null else MealRecord(date..date, meals)
+    if (first.startsEmpty || meals.isEmpty || isRepeated) return null
+    return MealRecord(date..date, meals, MealSource.LastTransaction)
 }
 
 private val LocalDateRange.isSingleDay: Boolean get() = start == endInclusive
