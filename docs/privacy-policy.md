@@ -29,7 +29,7 @@ When you hold your card against the phone, the app reads the data stored on the 
 - If you close the notice that offers to save a card, the app remembers only that card's chip number, so that the notice stays closed.
 - Your settings (theme, card type, colors, and whether meal history is on) are stored in the app's private storage too.
 - All of this stays on your phone. It is excluded from Android backups and device transfers, so it does not go to cloud backups and is not copied to a new phone.
-- If you add a home screen widget, it shows meals and the cash balance from the card on the Card tab, so anyone who sees your home screen can see them. It never shows a name, card number or faculty.
+- If you add a home screen widget, it shows meals and the cash balance from the saved card you read last, or from the last card you read while none is saved, so anyone who sees your home screen can see them. It never shows a name, card number or faculty.
 
 ### How to delete it
 
@@ -103,7 +103,7 @@ Kada karticu prislonite uz telefon, aplikacija čita podatke zapisane na kartici
 - Ako zatvorite obaveštenje koje nudi čuvanje kartice, aplikacija pamti samo broj čipa te kartice, da bi obaveštenje ostalo zatvoreno.
 - Podešavanja (tema, vrsta kartice, boje i to da li je istorija obroka uključena) takođe se čuvaju u privatnoj memoriji aplikacije.
 - Sve ovo ostaje na vašem telefonu. Isključeno je iz Android rezervnih kopija i prenosa na drugi uređaj, pa ne odlazi u rezervne kopije u oblaku i ne kopira se na novi telefon.
-- Ako na početni ekran dodate vidžet, on prikazuje obroke i stanje novca sa kartice koja je na ekranu Kartica, pa ih može videti svako ko vidi vaš početni ekran. Nikada ne prikazuje ime, broj kartice ni fakultet.
+- Ako na početni ekran dodate vidžet, on prikazuje obroke i stanje novca sa poslednje pročitane sačuvane kartice, a dok nijedna nije sačuvana, sa poslednje pročitane kartice, pa ih može videti svako ko vidi vaš početni ekran. Nikada ne prikazuje ime, broj kartice ni fakultet.
 
 ### Kako se briše
 

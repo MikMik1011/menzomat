@@ -57,9 +57,9 @@ enum class WidgetPickerEntry(internal val previewSize: DpSize) {
 }
 
 /**
- * The home-screen widget: the stored card's meals and cash, laid out for its real size, one layout per span of the
- * launcher's grid once it is learned. Every picker entry shows this
- * one widget, so any placed widget can be resized from one cell to four by three.
+ * The home-screen widget: the meals and cash of the card [widgetInputs] picks, laid out for its real size, one layout
+ * per span of the launcher's grid once it is learned. Every picker entry shows this one widget, so any placed widget
+ * can be resized from one cell to four by three.
  *
  * @param entry the picker entry whose preview this draws; updating placed widgets needs none.
  */
@@ -75,7 +75,7 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
     @OptIn(ExperimentalCoroutinesApi::class)
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val koin = KoinPlatform.getKoin()
-        val inputs = widgetInputs(koin.get(), koin.get())
+        val inputs = widgetInputs(koin.get(), koin.get(), koin.get(), koin.get())
         val dates = AndroidDateFormatter()
         val openApp = openAppAction(context)
         val textMeasure = PaintTextMeasure(context)

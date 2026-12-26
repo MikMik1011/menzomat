@@ -65,7 +65,7 @@ class CardViewModel(
     val needsCardScreen: Flow<Unit> = _needsCardScreen.receiveAsFlow()
     private var checkingHistory: Job? = null
 
-    private val decoder = StoredCardDecoder(repository, settings, resolver)
+    private val decoder = StoredCardDecoder(repository.lastDump, settings, resolver)
 
     /** The card being deleted. It is not saved any more, but must not ask to be saved until the next card is on screen. */
     private val deletedDump = MutableStateFlow<CardDump?>(null)

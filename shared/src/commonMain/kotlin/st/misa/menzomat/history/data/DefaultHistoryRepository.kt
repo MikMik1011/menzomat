@@ -60,6 +60,10 @@ internal class DefaultHistoryRepository(
 
     override val cards: Flow<List<SavedStudent>> = dao.studentsWithCard().toSavedStudents()
 
+    override val lastRead: Flow<CardDump?> = dao.savedCardsLastReadFirst()
+        .map { cards -> cards.firstNotNullOfOrNull { card -> orNull { card.toCardDump() } } }
+        .readAgainAfterFailure(untilThen = null)
+
     override val students: Flow<List<SavedStudent>> = dao.studentsWithScans().toSavedStudents()
 
     override fun history(studentId: Long): Flow<SavedHistory> = dao.history(studentId)

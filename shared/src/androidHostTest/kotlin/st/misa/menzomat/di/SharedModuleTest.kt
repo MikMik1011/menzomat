@@ -11,6 +11,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -23,19 +24,21 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import st.misa.menzomat.card.data.profile.studentcenter.StudentCenterLayout
 import st.misa.menzomat.card.data.profile.studentcenter.currentCard
+import st.misa.menzomat.card.data.profile.studentcenter.padded
 import st.misa.menzomat.card.data.profile.studentcenter.with
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.ScanEvent
 import st.misa.menzomat.card.domain.nfc.NfcReader
 import st.misa.menzomat.card.domain.profile.CardProfile
+import st.misa.menzomat.card.domain.profile.DecodedDump
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.profile.ProfileResolver
-import st.misa.menzomat.card.domain.profile.StoredCardDecoder
 import st.misa.menzomat.card.domain.repository.CardReadListener
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.card.CardViewModel
 import st.misa.menzomat.card.presentation.settings.SettingsViewModel
+import st.misa.menzomat.card.presentation.widget.widgetInputs
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.fake.FakeDesfireCard
 import st.misa.menzomat.fake.FakeNfcReader
@@ -66,25 +69,25 @@ class SharedModuleTest {
         }
     }
     private val opened = mutableListOf<HistoryDatabase>()
+    private val koin = koinApplication { modules(sharedModule, fakePlatform) }.koin
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest
     fun tearDown() {
+        // The shared module keeps its singletons for the next Koin too, unless they are dropped.
+        koin.close()
         opened.forEach { it.close() }
         Dispatchers.resetMain()
     }
 
     @Test
     fun `everything the app asks for can be created`() = runTest {
-        val koin = koinApplication { modules(sharedModule, fakePlatform) }.koin
-
         koin.get<CardRepository>()
         koin.get<SettingsRepository>()
         koin.get<ProfileRegistry>()
         koin.get<ProfileResolver>()
-        koin.get<StoredCardDecoder>()
         koin.get<HistoryDao>()
         koin.get<CardReadListener>()
         koin.get<SavedCardRepository>()
@@ -97,7 +100,6 @@ class SharedModuleTest {
 
     @Test
     fun `a card read with history on adds its meals to the saved student`() = runTest {
-        val koin = koinApplication { modules(sharedModule, fakePlatform) }.koin
         val history = koin.get<HistoryRepository>()
         val balance = "1a0a 010500 1e1f1d 000000"
         val toppedUp = currentCard.with(2 to balance, 4 to "010a1a000000")
@@ -115,6 +117,26 @@ class SharedModuleTest {
                 val scans = history.history(student.id).first { it.scans.size == 2 }.scans
                 val meals = mealHistory(scans, carriesOver = true, hasTenDayPeriods = false)?.records?.map { it.meals }
                 assertEquals(listOf(MealBalance(breakfast = 0, lunch = 1, dinner = 0)), meals)
+            }
+        }
+    }
+
+    @Test
+    fun `the widget stays on the saved card when one that is not saved is read`() = runTest {
+        val own = currentCard.with(2 to "1a0a 010500 1e1f1d 000000")
+        val ownAfterALunch = currentCard.with(2 to "1a0a 010400 1e1f1d 000000")
+        val friends = currentCard.with(7 to padded("040306 3130312f3233", 22))
+        val cardOnWidget = widgetInputs(koin.get(), koin.get(), koin.get(), koin.get())
+            .mapNotNull { (it.stored.decoded as? DecodedDump.Recognized)?.card }
+
+        withContext(Dispatchers.Default) {
+            withTimeout(10.seconds) {
+                koin.get<SavedCardRepository>().save(koin.read(own))
+                koin.read(friends)
+                assertEquals("209/22", cardOnWidget.first().institution?.studentId)
+
+                koin.read(ownAfterALunch)
+                cardOnWidget.first { it.meals == MealBalance(breakfast = 1, lunch = 4, dinner = 0) }
             }
         }
     }
@@ -139,7 +161,6 @@ class SharedModuleTest {
 
     @Test
     fun `the supported universities are registered`() {
-        val koin = koinApplication { modules(sharedModule, fakePlatform) }.koin
         val ids = koin.get<List<CardProfile>>().map { it.id }
         assertEquals(listOf("ns", "bg"), ids)
         assertEquals(ids.toSet(), koin.get<ProfileRegistry>().all().map { it.id }.toSet())

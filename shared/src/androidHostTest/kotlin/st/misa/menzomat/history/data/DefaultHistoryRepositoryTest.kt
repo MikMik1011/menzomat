@@ -162,6 +162,26 @@ class DefaultHistoryRepositoryTest {
     }
 
     @Test
+    fun `the saved card read last is followed with its latest copy`() = runTest {
+        assertNull(repository.lastRead.first())
+        val own = card(uid = "04AA", index = "1/22", readAt = 1_000)
+        val friends = card(uid = "04BB", index = "2/22", readAt = 2_000)
+        repository.save(own)
+        repository.onCardRead(friends)
+        assertEquals(withoutNationalId(own), repository.lastRead.first())
+
+        repository.save(friends)
+        assertEquals(withoutNationalId(friends), repository.lastRead.first())
+
+        val ownAgain = card(uid = "04AA", index = "1/22", counter = 994, readAt = 3_000)
+        repository.onCardRead(ownAgain)
+        assertEquals(withoutNationalId(ownAgain), repository.lastRead.first())
+
+        repository.deleteCard(ownAgain)
+        assertEquals(withoutNationalId(friends), repository.lastRead.first())
+    }
+
+    @Test
     fun `a saved card has no national id`() = runTest {
         val written = nationalId.encodeToByteArray().toHexString()
         assertTrue(written in card().toString())
@@ -306,6 +326,16 @@ class DefaultHistoryRepositoryTest {
         dao.putCard(SavedCardEntity(id, readAt = 1_000, dump = "{ this is not json"))
 
         assertNull(repository.cardOf(id))
+    }
+
+    @Test
+    fun `a damaged copy is passed over for the saved card read before it`() = runTest {
+        val before = card(uid = "04AA", index = "1/22", readAt = 1_000)
+        saveNew(before)
+        val damaged = saveNew(card(uid = "04BB", index = "2/22", readAt = 2_000))
+        dao.putCard(SavedCardEntity(damaged, readAt = 2_000, dump = "{ this is not json"))
+
+        assertEquals(withoutNationalId(before), repository.lastRead.first())
     }
 
     // Saved cards and history together.
@@ -654,6 +684,7 @@ class DefaultHistoryRepositoryTest {
 
         assertNull(failing.cardOf(1))
         assertEquals(emptyList(), failing.cards.first())
+        assertNull(failing.lastRead.first())
         assertEquals(emptyList(), failing.students.first())
         assertEquals(SavedHistory(emptyList(), emptyList()), failing.history(1).first())
         assertEquals(CardStatus.NotSaved(anasKey, ana, false), failing.statusOf(card()).first())
@@ -673,6 +704,7 @@ class DefaultHistoryRepositoryTest {
         }
 
         override fun studentsWithCard() = shaky(dao.studentsWithCard())
+        override fun savedCardsLastReadFirst() = shaky(dao.savedCardsLastReadFirst())
         override fun studentsWithScans() = shaky(dao.studentsWithScans())
         override fun history(studentId: Long) = shaky(dao.history(studentId))
         override fun cardStatus(profileId: String, facultyId: Int, studentIndex: String, cardUid: String) =
@@ -690,6 +722,7 @@ class DefaultHistoryRepositoryTest {
         val shaky = repository(shakyDao(failures = 3, first = 0))
 
         assertEquals(listOf(id), shaky.cards.first { it.isNotEmpty() }.map { it.id })
+        assertEquals(withoutNationalId(card()), shaky.lastRead.first { it != null })
         assertEquals(listOf(id), shaky.students.first { it.isNotEmpty() }.map { it.id })
         val history = shaky.history(id).first { it.scans.isNotEmpty() }
         assertEquals(1, history.scans.size)
