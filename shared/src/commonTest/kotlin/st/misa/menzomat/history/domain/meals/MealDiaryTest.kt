@@ -3,9 +3,11 @@ package st.misa.menzomat.history.domain.meals
 import kotlinx.datetime.YearMonth
 import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
+import st.misa.menzomat.card.domain.model.get
 import st.misa.menzomat.history.domain.model.DayMeal
 import st.misa.menzomat.history.domain.model.MealNote
 import st.misa.menzomat.history.domain.model.UndatedAnswer
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -235,6 +237,173 @@ class MealDiaryTest {
         val changed = history.withEntries(listOf(lunches(1, 1)))
         assertEquals(MealBalance.NONE, changed.on(1).entered)
         assertTrue(changed.lines.isEmpty())
+    }
+
+    @Test
+    fun `a dinner put on the first logged day stays with its line when the month is answered`() {
+        val shown = m(0, 1, 0)
+        val suggested = m(0, 1, 7)
+        val added = listOf(dinners(22, 1))
+        val open = history(
+            scanned(22, shown),
+            undated(22..24, m(0, 0, 1)),
+            starts = listOf(start(22, shown, suggested, total = null)),
+        )
+        val answered = history(
+            undated(1..21, m(0, 0, 7)),
+            scanned(22, shown),
+            undated(22..24, m(0, 0, 1)),
+            starts = listOf(start(22, shown, suggested, total = suggested)),
+        )
+
+        assertEquals(listOf(MealBalance.NONE, MealBalance.NONE), open.withEntries(added).lines.map { it.left })
+        val diary = answered.withEntries(added)
+
+        assertEquals(listOf(m(0, 0, 7), MealBalance.NONE), diary.lines.map { it.left })
+        assertEquals(suggested, diary.lines.first().numberToKeep(m(0, 0, 7)))
+        assertEquals(m(0, 1, 1), diary.on(22).total)
+    }
+
+    @Test
+    fun `answering the month does not take the meals added from another line`() {
+        val added = listOf(dinners(7, 1), dinners(9, 2))
+        val open = history(
+            undated(7..12, m(0, 0, 1)),
+            starts = listOf(start(7, MealBalance.NONE, suggested = m(0, 0, 1), total = null)),
+        )
+        val answered = history(
+            undated(1..7, m(0, 0, 1)),
+            undated(7..12, m(0, 0, 1)),
+            starts = listOf(start(7, MealBalance.NONE, suggested = m(0, 0, 1), total = m(0, 0, 1))),
+        )
+
+        assertEquals(m(0, 0, 3), open.withEntries(added).lines.last().onDays)
+        val diary = answered.withEntries(added)
+
+        assertEquals(listOf(m(0, 0, 1), MealBalance.NONE), diary.lines.map { it.left })
+        assertEquals(listOf(MealBalance.NONE, m(0, 0, 3)), diary.lines.map { it.onDays })
+        assertTrue(diary.lines.first().isShown)
+    }
+
+    @Test
+    fun `a calculated meal taken off does not go back to the line`() {
+        val diary = history(calculated(15, m(0, 0, 1)), undated(14..17, m(0, 0, 1))).withEntries(listOf(dinners(15, 0)))
+
+        assertEquals(MealBalance.NONE, diary.on(15).total)
+        assertEquals(m(0, 0, 1), diary.line.left)
+        assertEquals(MealBalance.NONE, diary.line.onDays)
+    }
+
+    @Test
+    fun `a day can have meals from all three sources`() {
+        val diary = history(scanned(15, m(1, 0, 0)), calculated(15, m(0, 1, 0))).withEntries(listOf(dinners(15, 1)))
+
+        val expected = DayMeals(m(1, 0, 0), m(0, 1, 0), m(0, 0, 1), counted = m(1, 1, 0), changed = setOf(Meal.Dinner))
+        assertEquals(expected, diary.on(15))
+        assertEquals(m(1, 1, 1), diary.on(15).total)
+    }
+
+    @Test
+    fun `a line of one day has its meals on that day`() {
+        val open = start(1, shown = m(0, 1, 0), suggested = m(0, 2, 0), total = null)
+
+        val asked = history(scanned(1, m(0, 1, 0)), starts = listOf(open)).withEntries()
+        val closed = history(scanned(1, m(0, 1, 0)), starts = listOf(open.copy(isClosed = true))).withEntries()
+
+        assertFalse(asked.line.isShown)
+        assertTrue(closed.line.isShown)
+        assertEquals(MealBalance.NONE, closed.line.left)
+        assertEquals(MealBalance.NONE, closed.line.onDays)
+        assertEquals(m(2, 1, 2), closed.line.most)
+    }
+
+    @Test
+    fun `the number kept for a line leaves it that much and the others as they were`() {
+        val random = Random(1)
+        repeat(3000) {
+            val case = random.case()
+            val lines = case.diary().lines
+            for (line in lines) {
+                val lefts = listOf(MealBalance.NONE, line.most, random.upTo(line.most), random.upTo(line.most))
+                for (left in lefts) {
+                    val kept = case.keeping(line, left)
+                    val diary = kept.diary()
+                    val after = diary.lines.associateBy { it.days }
+                    // A month's start of one day has nowhere to leave meals, so they all land on that day.
+                    val isOnItsDay = line.start != null && line.days.start == line.days.endInclusive
+
+                    if (isOnItsDay) {
+                        val onDay = line.onDays + left
+                        assertEquals(onDay + line.start.start.shown, line.numberToKeep(left), "$case $line $left")
+                        assertEquals(onDay, diary.days[line.days.start]?.entered ?: MealBalance.NONE, "$case $line $left")
+                        assertEquals(onDay, after[line.days]?.onDays, "$case $line $left")
+                    }
+                    assertEquals(if (isOnItsDay) MealBalance.NONE else left, after[line.days]?.left, "$case $line $left")
+                    for (other in lines.filter { it.days != line.days }) {
+                        val now = after.getValue(other.days)
+                        // The meals that land on a day leave less room on it for the lines that cover it.
+                        assertEquals(if (isOnItsDay) other.copy(most = now.most) else other, now, "$case $line $left")
+                    }
+                }
+            }
+        }
+    }
+
+    /** A history with what the student entered, so that one of its numbers can be changed. */
+    private inner class Case(
+        val records: List<MealRecord>,
+        val start: CountedStart?,
+        val added: List<DayMeal>,
+        val answers: List<UndatedAnswer>,
+    ) {
+        fun diary(): MealDiary {
+            val all = records + listOfNotNull(start?.record())
+            return history(*all.toTypedArray(), starts = listOfNotNull(start)).withEntries(added, answers)
+        }
+
+        /** The meals a month's total adds, as the history counts them. */
+        private fun CountedStart.record(): MealRecord? {
+            val total = total ?: return null
+            val meals = mealBalance { maxOf(total[it] - start.shown[it], 0) }
+            val isOnOneDay = start.days.start == start.days.endInclusive
+            val source = if (isAnswered && isOnOneDay) MealSource.Entered else MealSource.Calculated
+            return if (meals.isEmpty) null else MealRecord(start.days, meals, source)
+        }
+
+        fun keeping(line: UndatedLine, left: MealBalance): Case {
+            val number = line.numberToKeep(left)
+            if (line.start != null) {
+                return Case(records, line.start.copy(total = number, isClosed = false, isAnswered = true), added, answers)
+            }
+            val others = answers.filter { it.days != line.days }
+            return Case(records, start, added, others + listOfNotNull(number?.let { UndatedAnswer(line.days, it) }))
+        }
+
+        override fun toString() = "$records $start $added $answers"
+    }
+
+    private fun Random.upTo(most: MealBalance) = mealBalance { nextInt(most[it] + 1) }
+
+    /** Lines that overlap, most of the time with a month's start among them. */
+    private fun Random.case(): Case {
+        fun meals(most: Int) = upTo(m(most, most, most))
+        val upTo = 1 + nextInt(10)
+        val shown = meals(1)
+        val total = if (nextBoolean()) shown + meals(3) else null
+        val start = start(upTo, shown, shown + meals(3), total, isClosed = total == null && nextBoolean())
+            .takeIf { nextInt(3) > 0 }
+        val ranges = List(nextInt(4)) {
+            val from = 1 + nextInt(9)
+            from..from + 1 + nextInt(10 - from)
+        }.distinct().filter { days(it) != start?.start?.days }
+        val dated = List(nextInt(4)) {
+            val day = 1 + nextInt(10)
+            if (nextBoolean()) scanned(day, meals(1)) else calculated(day, meals(1))
+        }.distinctBy { it.days to it.source }
+        val added = List(nextInt(6)) { DayMeal(december(1 + nextInt(10)), Meal.entries[nextInt(3)], nextInt(4)) }
+            .distinctBy { it.date to it.meal }
+        val answers = ranges.filter { nextBoolean() }.map { answer(it, meals(3)) }
+        return Case(ranges.map { undated(it, meals(2)) } + dated, start, added, answers)
     }
 
     @Test

@@ -14,7 +14,7 @@ data class DayMeals(
     val scanned: MealBalance = MealBalance.NONE,
     val calculated: MealBalance = MealBalance.NONE,
     val entered: MealBalance = MealBalance.NONE,
-    /** What the app counts without the student’s numbers. */
+    /** What the app counts without the student's numbers. */
     val counted: MealBalance = scanned + calculated + entered,
     /** The meals whose number the student set. */
     val changed: Set<Meal> = emptySet(),
@@ -25,7 +25,7 @@ data class DayMeals(
 /** Meals that are from one of [days], without saying which. */
 data class UndatedLine(
     val days: LocalDateRange,
-    /** The last day its meals can be from: the first logged day for the ones before a month’s first scan. */
+    /** The last day its meals can be from: the first logged day for the ones before a month's first scan. */
     val until: LocalDate = days.endInclusive,
     /** What is left without a day. */
     val left: MealBalance,
@@ -53,7 +53,7 @@ data class UndatedLine(
 }
 
 data class MealDiary(
-    /** The days with a meal or a number of the student’s. */
+    /** The days with a meal or a number of the student's. */
     val days: Map<LocalDate, DayMeals>,
     val lines: List<UndatedLine>,
     val possible: List<PossibleMeal>,
@@ -112,18 +112,17 @@ private fun dayOf(records: List<MealRecord>): DayMeals {
 private class OpenLine(
     val days: LocalDateRange,
     val until: LocalDate,
+    /** The student's number, or else the app's. */
     val number: MealBalance,
     val app: MealBalance,
     val start: CountedStart?,
     val isAnswered: Boolean,
     var onDays: MealBalance = MealBalance.NONE,
 ) {
-    var left = number
-
     fun toUndatedLine(counted: Map<LocalDate, DayMeals>) = UndatedLine(
         days = days,
         until = until,
-        left = left,
+        left = mealBalance { maxOf(number[it] - onDays[it], 0) },
         onDays = onDays,
         suggested = mealBalance { maxOf(app[it] - onDays[it], 0) },
         most = mealBalance { meal -> (days.start..until).sumOf { maxOf(2 - (counted[it]?.total?.get(meal) ?: 0), 0) } },
@@ -143,33 +142,34 @@ private fun MealHistory.openLines(answers: List<UndatedAnswer>, changedDays: Set
         if (start == null) {
             val meals = undated.getValue(days)
             val answer = answered[days]
-            return@mapNotNull OpenLine(days, days.endInclusive, answer ?: meals, meals, start = null, answer != null)
+            return@mapNotNull OpenLine(days, days.endInclusive, answer ?: meals, meals, null, answer != null)
         }
-        val (month, total) = start.start to start.total
-        val app = month.suggested - month.shown
+        val until = start.start.upTo
+        val shown = start.start.shown
+        val app = start.start.suggested - shown
         if (days.start != days.endInclusive) {
-            OpenLine(days, month.upTo, undated[days] ?: MealBalance.NONE, app, start, start.isAnswered)
+            OpenLine(days, until, undated[days] ?: MealBalance.NONE, app, start, start.isAnswered)
         } else if (days.start in changedDays) {
             // The student's numbers for that day say it all.
             null
         } else {
             // With one day to be from, the meals of the total are on it already.
-            val onDay = mealBalance { maxOf((total?.get(it) ?: 0) - month.shown[it], 0) }
-            OpenLine(days, month.upTo, MealBalance.NONE, app, start, start.isAnswered, onDays = onDay)
+            val onDay = mealBalance { maxOf((start.total?.get(it) ?: 0) - shown[it], 0) }
+            OpenLine(days, until, MealBalance.NONE, app, start, start.isAnswered, onDay)
         }
     }.sortedBy { it.days.endInclusive }
 }
 
-/** Takes one [meal] for [date] from the line that ends first. Without one that has it, it is one more. */
+/**
+ * Puts one [meal] on [date] in at most one of the lines, which are in the order they end. It goes by the app's numbers
+ * alone, so changing the student's never moves a meal to another line.
+ */
 private fun List<OpenLine>.give(date: LocalDate, meal: Meal) {
     val covering = filter { date in it.days.start..it.until }
-    val from = covering.filter { it.left[meal] > 0 }.minByOrNull { it.days.endInclusive }
-    if (from != null) {
-        from.left = from.left - one(meal)
-        from.onDays += one(meal)
-    } else {
-        covering.forEach { it.onDays += one(meal) }
-    }
+    val line = covering.firstOrNull { it.start == null && it.app[meal] > it.onDays[meal] }
+        ?: covering.firstOrNull { it.start != null }
+        ?: covering.firstOrNull()
+    line?.let { it.onDays += one(meal) }
 }
 
 private fun one(meal: Meal, count: Int = 1) = mealBalance { if (it == meal) count else 0 }
