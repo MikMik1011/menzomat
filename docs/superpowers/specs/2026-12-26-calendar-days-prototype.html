@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Menzomat calendar prototype</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--page:light-dark(#40B8B8,#0B3B3B);--onpage:light-dark(#0E1415,#E3F5F5);--tile:light-dark(#8AD4D4,#145454);
+--surface:light-dark(#fff,#0E1415);--low:light-dark(#F1FAFA,#161D1E);--high:light-dark(#E3F5F5,#252B2C);--sel:light-dark(#C2E9E9,#2F5050);
+--primary:light-dark(#227679,#40B8B8);--onprimary:light-dark(#fff,#0E1415);--ink:light-dark(#161D1E,#DEE4E4);--ink2:light-dark(#3F4949,#BEC8C8);
+--line:light-dark(#BEC8C8,#3F4949);--outline:light-dark(#6F7979,#899392);--b:light-dark(#B08400,#C2951A);--l:light-dark(#009090,#1FA3A3);--d:light-dark(#B8433C,#D9675F);
+--count:light-dark(#B8433C,#FAA39E);--oncount:light-dark(#fff,#0E1415);--flame:light-dark(#D9544B,#FAA39E);--flamebg:light-dark(#FEF0EF,#622925)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--onpage);font:16px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--primary);outline-offset:1px}
+svg{fill:currentColor;display:block;flex:none}
+main{max-width:940px;margin:auto;padding:32px 24px 56px;display:grid;grid-template-columns:412px minmax(0,1fr);gap:32px 56px;align-items:start}
+aside{padding-top:24px}h1{font:500 34px/1.1 Roboto,sans-serif;margin:0 0 12px}h2{font:500 18px/1.3 Roboto,sans-serif;margin:32px 0 10px}aside p{margin:0;max-width:52ch}
+.try{display:grid;gap:8px}.try button{background:var(--tile);border-radius:14px;padding:12px 16px;min-height:48px;line-height:1.35}.try b{display:block;font-weight:700}.try button[aria-pressed=true]{background:var(--onpage);color:var(--page)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}.tools button{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--onpage);font-weight:500}.tools button[aria-pressed=true]{background:var(--onpage);color:var(--page)}
+.phone{position:relative;height:min(892px,calc(100vh - 64px));min-height:640px;background:var(--surface);color:var(--ink);border-radius:36px;overflow:hidden;display:flex;flex-direction:column;font-size:14px;line-height:20px;letter-spacing:.2px;box-shadow:0 0 0 8px #0E1415}
+.top{display:flex;align-items:center;min-height:64px;padding:0 4px 0 24px;font-size:22px;flex:none}.top span{flex:1}
+.ib{width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--ink2);flex:none}.ib:disabled{opacity:.35;cursor:default}button.ib:not(:disabled):hover{background:var(--sel)}
+.page{flex:1;overflow-y:auto;scrollbar-width:none;padding:8px 16px 16px;display:flex;flex-direction:column;gap:16px}.page>*{flex:none}
+.who{padding:0 8px;font:500 16px/24px Roboto,sans-serif}.who b{display:block;font:400 28px/36px Roboto,sans-serif}
+.streak{width:100%;display:flex;flex-wrap:wrap;background:var(--low);border-radius:12px;padding:8px}.half{flex:1;display:flex;gap:12px;align-items:center;font-size:12px;line-height:16px;color:var(--ink2);padding:8px;border-radius:10px;min-height:72px}.half:disabled{cursor:default}button.half:not(:disabled):hover,.half[aria-pressed=true]{background:var(--sel)}.streak b{display:block;font:500 18px/24px Roboto,sans-serif;color:var(--ink)}.streak p{flex:1 0 100%;margin:0;padding:10px 8px 6px;color:var(--ink2)}
+.bdg{width:36px;height:36px;border-radius:50%;background:var(--sel);color:var(--ink);display:flex;align-items:center;justify-content:center;flex:none}.bdg.fl{background:var(--flamebg);color:var(--flame)}.bdg.pr{background:var(--primary);color:var(--onprimary)}
+.seg{display:flex;gap:3px}.seg button{flex:1;height:48px;text-align:center;font-weight:500;background:var(--high);border-radius:8px}.seg button:first-child{border-radius:24px 8px 8px 24px}.seg button:last-child{border-radius:8px 24px 24px 8px}.seg button.on{background:var(--primary);color:var(--onprimary);border-radius:24px}
+.mon{display:flex;align-items:center;justify-content:space-between;font:500 16px/24px Roboto,sans-serif;margin:-12px 0}
+.notice{display:flex;align-items:center;gap:12px;background:var(--high);border-radius:16px;padding:8px 4px 8px 12px;font-size:16px}.notice p{flex:1;margin:0;line-height:22px}.txt{min-height:48px;padding:0 10px;font-weight:500}
+.panel{background:var(--low);border-radius:12px;padding:16px}.big{font-size:36px;line-height:44px}.big small{font:500 16px/24px Roboto,sans-serif;color:var(--ink2)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 16px;font-size:13px}.leg span{display:flex;align-items:center;gap:6px}.leg i{width:10px;height:10px;border-radius:50%}
+.b{background:var(--b)}.l{background:var(--l)}.d{background:var(--d)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:4px;text-align:center}.wd{font:500 11px/16px Roboto,sans-serif;color:var(--ink2)}
+.day{min-height:48px;padding:2px 0 4px;display:flex;flex-direction:column;align-items:center;font-size:13px;border-radius:16px;text-align:center;width:100%}
+.day u{text-decoration:none;min-width:28px;height:28px;line-height:28px;border-radius:14px}button.day:hover u{background:var(--sel)}
+.day.today u,button.day.today:hover u{background:var(--primary);color:var(--onprimary)}.day.sel u{box-shadow:inset 0 0 0 2px var(--primary);font-weight:700}.later{color:var(--outline)}
+.day{position:relative}.day.hl::before{content:"";position:absolute;inset:0 -.4px;background:var(--flamebg);z-index:0}.day.hl>*{position:relative;z-index:1}.day.hl.ss::before{border-radius:16px 0 0 16px}.day.hl.se::before{border-radius:0 16px 16px 0}.day.hl.ss.se::before{border-radius:16px}.day.cnt u,button.day.cnt:hover u{background:var(--count);color:var(--oncount)}.day.cnt u{min-width:24px;height:24px;line-height:24px;margin:1px 0 3px}.day.soft::after{content:"";position:absolute;inset:1px 3px;border-radius:14px;background:var(--sel);z-index:0}.day.soft>*{position:relative;z-index:1}.day.soft .dots i.no{border-color:var(--ink2)}button.day.soft:hover u{background:var(--low)}button.day.soft.today:hover u{background:var(--primary)}.key{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:var(--ink2);margin-top:8px}.key i{width:22px;height:14px;border-radius:5px;background:var(--sel)}
+.dots{display:flex}.dots span{width:9px;display:flex;flex-direction:column;align-items:center;gap:2px}.dots i,.mk i{width:7px;height:7px;border-radius:50%}
+.dots i.no{border:1.5px solid var(--outline)}
+.und{border-top:1px solid var(--line);margin-top:16px;padding-top:8px}.ur{display:flex;align-items:center;gap:10px;min-height:48px;width:100%;padding:4px 0}.ur div{flex:1}.ur b{display:block;font-weight:500}.ur small{font-size:12px;line-height:16px;color:var(--ink2)}
+.nav{display:flex;background:var(--high);padding:12px 0;font-size:12px;line-height:16px;flex:none}.nav div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink2)}.nav i{width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}.nav .on{color:var(--ink);font-weight:500}.nav .on i{background:var(--sel)}
+.scrim{position:absolute;inset:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .25s;z-index:2}.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;inset:auto 0 0;max-height:88%;overflow-y:auto;background:var(--low);border-radius:28px 28px 0 0;z-index:3;padding-bottom:24px;transform:translateY(102%);visibility:hidden;transition:transform .3s cubic-bezier(.2,0,0,1),visibility 0s .3s}.sheet.on{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.2,0,0,1)}.sheet:focus{outline:none}
+.grab{display:flex;width:100%;height:36px;align-items:center;justify-content:center;touch-action:none}.grab:before{content:"";width:32px;height:4px;border-radius:2px;background:var(--outline)}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:0 4px}.dh h3{font:500 18px/24px Roboto,sans-serif;margin:0}
+.meal{display:flex;gap:12px;padding:6px 4px 6px 20px}.mk{display:flex;flex-direction:column;justify-content:center;gap:4px;width:12px;height:48px;flex:none}.mk i{width:12px;height:12px;border-radius:50%}.mk i.no{border:1.5px solid var(--outline)}
+.mr{display:flex;align-items:center;min-height:48px}.ct{width:24px;text-align:center;font:500 16px/24px Roboto,sans-serif}
+.mt{flex:1}.mt .note,.mt textarea{width:calc(100% - 16px)}.mn{flex:1}.mn b{display:block;font:500 16px/24px Roboto,sans-serif}.mn small{display:block;font-size:12px;line-height:16px;color:var(--ink2)}
+.note{display:block;width:100%;min-height:28px;padding:2px 0 6px;overflow-wrap:anywhere;white-space:pre-wrap}.note.add{color:var(--primary);font-weight:500}
+textarea{display:block;width:100%;margin:4px 0 6px;padding:10px 12px;font:16px/22px Roboto,sans-serif;color:var(--ink);background:var(--surface);border:1px solid var(--outline);border-radius:8px;resize:none;field-sizing:content;min-height:66px}
+.dlg{position:absolute;inset:0;background:#0008;z-index:5;display:none;align-items:center;justify-content:center;padding:24px}.dlg.on{display:flex}.box{background:var(--high);border-radius:28px;padding:24px;width:320px;max-width:100%;text-align:center}.box .bdg{width:56px;height:56px;margin:0 auto 16px}.box h3{font:400 22px/28px Roboto,sans-serif;margin:0 0 12px}.box p{margin:0;color:var(--ink2)}.bdg svg{flex:none}
+.st{display:flex;align-items:center;font-size:16px;text-align:left}.st span{flex:1}.st b{width:28px;text-align:center;font-weight:500}.sg{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px auto -8px;color:var(--primary)}.sg:disabled{opacity:.4;cursor:default}.two{display:flex;gap:8px;margin-top:20px}.two button{flex:1;min-height:48px;border-radius:24px;text-align:center;font-weight:500;border:1px solid var(--outline)}.two .fill{background:var(--primary);color:var(--onprimary);border:0}
+.yr{display:grid;grid-template-columns:64px repeat(12,minmax(0,1fr));gap:6px 2px;align-items:center;font-size:11px;text-align:center}.yr span:first-child,.yr .n{text-align:left;font-size:12px}.yr .c{height:32px;line-height:32px;border-radius:5px;background:var(--sel);display:block;width:100%;text-align:center}
+@media(max-width:860px){main{grid-template-columns:minmax(0,412px);justify-content:center;padding-top:20px}aside{padding-top:0}}
+@media(max-width:480px){main{padding:0 0 40px;gap:24px}.phone{border-radius:0;box-shadow:none;height:100dvh;min-height:0}aside{padding:0 20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main>
+<div class="phone" id="phone">
+ <div class="top"><span id="ttl"></span><span class="ib" style="flex:none" id="bin"></span><span class="ib" style="flex:none" id="gear"></span></div>
+ <div class="page" id="page"></div>
+ <div class="nav" id="nav"></div>
+ <div class="scrim" id="scrim" data-a="close"></div>
+ <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="dayname" tabindex="-1"></div>
+ <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="qname"></div>
+</div>
+<aside>
+ <h1>Tap a day in the calendar</h1>
+ <p>The student and meals are made up, today is 26 December, and a reload starts over.</p>
+ <h2>Worth trying</h2>
+ <div class="try" id="try"></div>
+ <div class="tools"><button id="scan" data-a="scan">Scan today’s lunch</button><button id="reset" data-a="reset">Start over</button></div>
+ <div class="tools" style="margin-top:8px"><button id="en" data-a="lang" data-v="en">English</button><button id="sr" data-a="lang" data-v="sr">Srpski</button></div>
+</aside>
+</main>
+<script>
+{
+const P={left:'M15.4 7.4 14 6l-6 6 6 6 1.400-1.400L10.800 12z',right:'M10 6 8.600 7.400 13.200 12l-4.600 4.600L10 18l6-6z',x:'M19 6.400 17.600 5 12 10.600 6.400 5 5 6.400 10.600 12 5 17.600 6.400 19 12 13.400 17.600 19 19 17.600 13.400 12z',plus:'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z',minus:'M19 13H5v-2h14z',undo:'M12.500 8c-2.650 0-5.050 1-6.900 2.600L2 7v9h9l-3.620-3.620A8 8 0 0 1 20.100 16l2.370-.78A10.500 10.500 0 0 0 12.500 8',edit:'M3 17.200V21h3.800L17.800 9.900l-3.700-3.700zM20.700 7c.4-.4.4-1 0-1.400l-2.300-2.300a1 1 0 0 0-1.400 0l-1.800 1.800 3.700 3.700z',
+gear:'M19.100 12.900a7 7 0 0 0 0-1.800l2-1.600-2-3.400-2.400 1a7 7 0 0 0-1.500-.9l-.4-2.500h-4l-.4 2.500a7 7 0 0 0-1.500.9l-2.400-1-2 3.400 2 1.600a7 7 0 0 0 0 1.800l-2 1.600 2 3.400 2.400-1c.5.4 1 .7 1.500.9l.4 2.500h4l.4-2.500c.5-.2 1-.5 1.500-.9l2.400 1 2-3.400zM12.800 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7',bin:'M6 19c0 1.100.9 2 2 2h8c1.100 0 2-.9 2-2V7H6zM19 4h-3.500l-1-1h-5l-1 1H5v2h14z',
+card:'M20 4H4a2 2 0 0 0-2 2v12c0 1.100.9 2 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 14H4v-6h16zm0-10H4V6h16z',hist:'M13 3a9 9 0 0 0-9 9H1l3.900 3.900L9 12H6a7 7 0 1 1 2.100 4.900l-1.400 1.500A9 9 0 1 0 13 3m-1 5v5l4.200 2.500.8-1.300-3.500-2V8z',
+flame:'M12.600 2C13 5.600 18.500 8.400 18.500 14.500A6.500 6.500 0 0 1 5.500 14.500C5.500 11.600 6.900 9.400 8.200 8C8.400 9.500 9 10.400 9.900 10.800C9.600 7.400 10.400 4.200 12.600 2Z',medal:'M17 10.400V2H7v8.400c0 .4.200.7.500.9l4.200 2.500-1 2.300-3.400.3 2.600 2.200L9.100 22l2.900-1.800 2.900 1.800-.8-3.400 2.600-2.200-3.400-.3-1-2.300 4.200-2.500c.3-.2.5-.5.500-.9',
+cal:'M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14c0 1.100.9 2 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 16H5V10h14zM5 8V6h14v2z'};
+const ic=(n,s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const T={en:{hist:'History',card:'Card',fac:'Faculty of Sciences',cur:'Current streak',best:'Best streak',days:n=>n+(n===1?' day':' days'),month:'Month',year:'Year',meals:n=>n===1?'meal':'meals',m:{b:'Breakfast',l:'Lunch',d:'Dinner'},wd:'M T W T F S S',t:'Last transaction',c:'Calculated',h:'Entered by you',add:'Add note',und:'Undated',none:'No meals',unk:'Not known',q:'Meals',enter:'Enter',ask:d=>`How many unlogged meals, ${d}?`,cancel:'Cancel',sugg:'Use suggestion',save:'Save',put:'Add to this day: ',rem:'Remove from this day: ',edit:'Edit note: ',close:'Close',prev:'Earlier',next:'Later',fewer:'Fewer, ',more:'More, ',not:'Not logged: ',total:'Total',soft:'Not scanned',left:n=>n+' undated',keep:'A streak grows only on days you scan. Other days with a meal don’t break it.'},
+sr:{hist:'Istorija',card:'Kartica',fac:'Prirodno-matematički fakultet',cur:'Trenutni niz',best:'Najduži niz',days:n=>n+(n%10===1&&n%100!==11?' dan':' dana'),month:'Mesec',year:'Godina',meals:n=>n%10===1&&n%100!==11?'obrok':'obroka',m:{b:'Doručak',l:'Ručak',d:'Večera'},wd:'P U S Č P S N',t:'Poslednja transakcija',c:'Izračunato',h:'Uneto ručno',add:'Dodaj belešku',und:'Bez datuma',none:'Nema obroka',unk:'Nije poznato',q:'Obroci',enter:'Unesi',ask:d=>`Koliko neupisanih obroka, ${d}?`,cancel:'Otkaži',sugg:'Vrati predlog',save:'Sačuvaj',put:'Dodaj na ovaj dan: ',rem:'Skloni sa ovog dana: ',edit:'Izmeni belešku: ',close:'Zatvori',prev:'Ranije',next:'Kasnije',fewer:'Manje, ',more:'Više, ',not:'Nije upisano: ',total:'Ukupno',soft:'Nije očitano',left:n=>n+' bez datuma',keep:'Niz raste samo danima kada prisloniš karticu. Ostali dani sa obrokom ga ne prekidaju.'}};
+const M=['b','l','d'],TODAY='2026-12-26',START='2026-11-01',FIRST='2026-11-09',LAST='2026-12-25';
+// What the card shows, a letter for each meal: t last transaction, c calculated.
+const CARD={};
+const put=(ym,o)=>{for(const n in o)CARD[`${ym}-${n.padStart(2,'0')}`]=o[n]};
+put('2026-11',{'09':{l:'t'},10:{l:'t',d:'c'},11:{l:'t'},12:{b:'c',l:'t',d:'c'},13:{l:'t'},16:{l:'c',d:'t'},17:{l:'t'},18:{l:'c',d:'tt'},19:{l:'t'},20:{b:'t',l:'t'},21:{l:'t'},22:{d:'t'},23:{l:'t',d:'c'},24:{l:'t'},25:{l:'c',d:'t'},26:{l:'t'},27:{l:'t'}});
+put('2026-12',{'03':{l:'t'},'04':{l:'t',d:'c'},'07':{l:'t',d:'c'},'08':{l:'c',d:'tc'},'09':{b:'c',d:'t'},10:{l:'t'},11:{l:'c',d:'t'},14:{l:'t'},18:{l:'t'},19:{l:'t',d:'c'},20:{d:'t'},21:{l:'c'},22:{b:'t',l:'t',d:'c'},23:{l:'t',d:'c'},24:{l:'t'},25:{l:'t'}});
+// Undated ranges. Each meal has its own first and last day and a count. open: more may have been eaten.
+const RANGES=[{from:'2026-11-27',to:'2026-12-02',open:true,b:['2026-11-28','2026-12-02',0],l:['2026-11-27','2026-12-02',2],d:['2026-11-27','2026-12-02',1]},
+{from:'2026-12-14',to:'2026-12-17',b:['2026-12-15','2026-12-17',1],l:['2026-12-14','2026-12-17',2],d:['2026-12-14','2026-12-17',2]}];
+const Q={from:START,to:'2026-11-08',last:FIRST,suggest:{b:0,l:4,d:5}};
+const fresh=lang=>({lang,month:'2026-12',year:false,open:null,edit:null,ask:null,num:{},closed:false,hl:null,scanned:false,said:{'2026-12-15':{d:1}},notes:{'2026-12-15d':'Pancakes with jam','2026-12-22l':'Bean soup, bread, cabbage salad'}});
+let S=fresh('en');
+const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const cardDays=()=>[...Object.keys(CARD),...(S.scanned?[TODAY]:[])].sort(),lastScan=()=>S.scanned?TODAY:LAST;
+const dt=s=>new Date(s+'T00:00Z'),add=(s,n)=>{const d=dt(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const fmt=(s,o)=>new Intl.DateTimeFormat(S.lang==='sr'?'sr-Latn-RS':'en-GB',{...o,timeZone:'UTC'}).format(dt(s));
+const cap=s=>s[0].toUpperCase()+s.slice(1),mon=s=>S.lang==='sr'?['jan','feb','mar','apr','maj','jun','jul','avg','sep','okt','nov','dec'][+s.slice(5,7)-1]:fmt(s,{month:'short'});
+const span=(a,z)=>{if(a===z)return`${+a.slice(8)}${S.lang==='sr'?'.':''} ${mon(a)}`;const p=S.lang==='sr'?'.':'';return a.slice(0,7)===z.slice(0,7)?`${+a.slice(8)}${p}–${+z.slice(8)}${p} ${mon(z)}`:`${+a.slice(8)}${p} ${mon(a)} – ${+z.slice(8)}${p} ${mon(z)}`};
+const t=()=>T[S.lang],times=(m,n)=>`${t().m[m]} ×${n}`,within=(d,r)=>d>=r[0]&&d<=r[1];
+// The last transaction comes first, then the number the student set, then what is calculated.
+const raw=(d,m)=>CARD[d]?.[m]||(S.scanned&&d===TODAY&&m==='l'?'t':''),sure=(d,m)=>raw(d,m).split('t').length-1;
+const on=(d,m)=>Math.max(sure(d,m),S.said[d]?.[m]??raw(d,m).length),handOn=(d,m)=>Math.max(0,on(d,m)-raw(d,m).length);
+const cardOn=(d,m)=>[...raw(d,m)].sort().reverse().join('').slice(0,on(d,m)),zero=(d,m)=>S.said[d]?.[m]===0&&!on(d,m);
+// Nothing is kept when the number is what the app counts anyway.
+const say=(d,m,n)=>{const o=S.said[d]??={};if(n===raw(d,m).length)delete o[m];else o[m]=n};
+// The ranges with what is left in them once the meals the student put on days are taken out: days in order, from the
+// range that ends first. A meal that finds none is one more than the card knows of. placed: some are on days.
+function ranges(num=S.num){
+  const all=RANGES.map(r=>{const app={b:r.b[2],l:r.l[2],d:r.d[2]};return{...r,id:r.from,app,open:r.open&&!num[r.from],left:{...(num[r.from]||app)}}});
+  if(num.q)all.unshift({id:'q',from:Q.from,to:Q.to,last:Q.last,isQ:true,app:Q.suggest,left:{...num.q}});
+  all.sort((a,b)=>a.to<b.to?-1:1);
+  for(const d of Object.keys(S.said).sort())for(const m of M)for(let i=0;i<handOn(d,m);i++){const r=all.find(r=>r.left[m]>0&&covers(r,d));if(r)r.left[m]--;const p=r||all.find(r=>covers(r,d));if(p)p.placed=true}
+  return all}
+const covers=(r,d)=>d>=r.from&&d<=(r.last||r.to);
+const sum=o=>o.b+o.l+o.d;
+function total(ym,rs){const o={b:0,l:0,d:0};
+  for(const m of M){for(const d of cardDays())if(d.startsWith(ym))o[m]+=cardOn(d,m).length;for(const d in S.said)if(d.startsWith(ym))o[m]+=handOn(d,m);for(const r of rs)if(r.to.startsWith(ym))o[m]+=r.left[m]}
+  return o}
+// A day with any meal keeps a streak going, but only scanned days are counted. The others have a soft background.
+const counts=d=>M.some(m=>sure(d,m)),soft=d=>M.some(m=>on(d,m))&&!counts(d);
+function streaks(){const runs=[];
+  for(const d of [...new Set([...cardDays(),...Object.keys(S.said)])].sort().filter(d=>M.some(m=>on(d,m)))){const r=runs.at(-1),n=+counts(d);if(r&&add(r.z,1)===d){r.z=d;r.n+=n}else if(n)runs.push({a:d,z:d,n})}
+  const best=runs.reduce((a,r)=>r.n>=a.n?r:a,{n:0}),last=runs.at(-1),cur=last?.z>=add(TODAY,-1)?last:null;
+  return{cur,best,lined:[{cur,best}[S.hl]].filter(Boolean)}}
+function calendar(rs,st){
+  const n=new Date(Date.UTC(+S.month.slice(0,4),+S.month.slice(5),0)).getUTCDate(),lead=(dt(S.month+'-01').getUTCDay()+6)%7;
+  let h=t().wd.split(' ').map(w=>`<div class="wd" aria-hidden="true">${w}</div>`).join('')+'<div></div>'.repeat(lead);
+  for(let i=1;i<=n;i++){const d=`${S.month}-${String(i).padStart(2,'0')}`,line=st.lined.find(r=>d>=r.a&&d<=r.z),has=M.some(m=>on(d,m));
+    const no=has?M.filter(m=>!on(d,m)):[];
+    const dots=has?`<div class="dots">${M.map(m=>{const c=Math.min(cardOn(d,m).length,3),k=Math.min(handOn(d,m),3-c);return`<span>${`<i class="${m}"></i>`.repeat(c+k)+(no.includes(m)?'<i class="no"></i>':'')}</span>`}).join('')}</div>`:'';
+    const cls=['day',line&&'hl',line&&counts(d)&&'cnt',soft(d)&&'soft',line?.a===d&&'ss',line?.z===d&&'se',d===TODAY&&'today',d===S.open&&'sel',d>TODAY&&'later'].filter(Boolean).join(' ');
+    const words=[fmt(d,{day:'numeric',month:'long',year:'numeric'}),...M.filter(m=>on(d,m)).map(m=>times(m,on(d,m))+(handOn(d,m)?` (${t().h})`:'')),no.length&&t().not+no.map(m=>t().m[m]).join(', '),!has&&empty(d,rs),soft(d)&&t().soft,line&&line===st.cur&&t().cur,line&&line===st.best&&t().best].filter(Boolean).join(', ');
+    h+=d>TODAY?`<div class="${cls}"><u>${i}</u></div>`:`<button class="${cls}" data-a="day" data-v="${d}" data-k="day${d}" aria-label="${words}"><u>${i}</u>${dots}</button>`}
+  const any=Array.from({length:n},(_,i)=>`${S.month}-${String(i+1).padStart(2,'0')}`).some(soft);
+  return`<div class="cal">${h}</div>${any?`<div class="key"><i></i>${t().soft}</div>`:''}`}
+// Whether the scans rule out a meal on a day that has none.
+const empty=(d,rs)=>d<FIRST&&!S.num.q||d>lastScan()||rs.some(r=>covers(r,d)&&(r.open||sum(r.left)>0))?t().unk:t().none;
+// Whether a meal may have been eaten that day without the scans showing it.
+const unknown=(d,m,rs)=>d<FIRST&&!S.num.q||d>lastScan()||d===lastScan()&&m!=='b'||rs.some(r=>covers(r,d)&&r.open);
+const left=(d,m,rs)=>rs.filter(r=>covers(r,d)).reduce((a,r)=>a+r.left[m],0);
+function page(){
+  const L=t(),rs=ranges(),s=streaks(),o=total(S.month,rs),n=sum(o),qMonth=S.month==='2026-11',qr=rs.find(r=>r.isQ);
+  let body;
+  if(S.year){const c=Array.from({length:12},(_,i)=>total(`2026-${String(i+1).padStart(2,'0')}`,rs)),y=c.reduce((a,x)=>a+sum(x),0),ini=(S.lang==='sr'?'J F M A M J J A S O N D':'J F M A M J J A S O N D').split(' ');
+    const cell=(v,i)=>v?`<button class="c" data-a="month" data-v="2026-${String(i+1).padStart(2,'0')}" aria-label="${fmt(`2026-${String(i+1).padStart(2,'0')}-01`,{month:'long'})}: ${v}">${v}</button>`:'<span></span>';
+    body=`<div class="mon"><button class="ib" disabled>${ic('left')}</button>2026<button class="ib" disabled>${ic('right')}</button></div><div class="panel"><div class="big" style="margin-bottom:12px">${y} <small>${L.meals(y)}</small></div><div class="yr"><span></span>${ini.map(x=>`<span>${x}</span>`).join('')}${M.map(m=>`<span class="n">${L.m[m]}</span>${c.map((x,i)=>cell(x[m],i)).join('')}`).join('')}<span class="n"><b>${L.total}</b></span>${c.map(x=>`<b>${sum(x)||''}</b>`).join('')}</div></div>`;
+  }else{
+    const list=rs.filter(r=>sum(r.left)>0&&(r.from.startsWith(S.month)||r.to.startsWith(S.month)));
+    const rows=list.map(r=>{const w=`<div><b>${L.und}, ${span(r.from,r.to)}</b><small>${M.filter(m=>r.left[m]).map(m=>times(m,r.left[m])).join(' · ')}</small></div>`;return`<button class="ur" data-a="ask" data-v="${r.id}" data-k="ask${r.id}">${w}${ic('right')}</button>`});
+    // A range with every meal on a day has no row, and taking one off brings it back. A number changed to nothing keeps
+    // its row while no day has a meal of it, since nothing else would lead back to it.
+    const none=(id,a,z)=>rows.unshift(`<button class="ur" data-a="ask" data-v="${id}" data-k="ask${id}">${ic('cal',22)}<div><b>${L.q}, ${span(a,z)}</b></div>${ic('right')}</button>`);
+    for(const r of rs)if(!r.isQ&&S.num[r.id]&&!sum(r.left)&&!r.placed&&(r.from.startsWith(S.month)||r.to.startsWith(S.month)))none(r.id,r.from,r.to);
+    if(qMonth&&(S.closed&&!S.num.q||S.num.q&&!sum(qr.left)&&!qr.placed))none('q',Q.from,Q.to);
+    body=`<div class="mon"><button class="ib" data-a="month" data-v="2026-11" data-k="pm" aria-label="${L.prev}" ${qMonth?'disabled':''}>${ic('left')}</button>${cap(fmt(S.month+'-01',{month:'long'}))} 2026<button class="ib" data-a="month" data-v="2026-12" data-k="nm" aria-label="${L.next}" ${qMonth?'':'disabled'}>${ic('right')}</button></div>
+    ${qMonth&&!S.num.q&&!S.closed?`<div class="notice"><span class="bdg pr">${ic('cal',20)}</span><p>${L.q}, ${span(Q.from,Q.to)}</p><button class="txt" data-a="ask" data-k="ask">${L.enter}</button><button class="ib" data-a="dismiss" aria-label="${L.close}">${ic('x')}</button></div>`:''}
+    <div class="panel"><div class="big">${n} <small>${L.meals(n)}</small></div><div class="leg">${M.map(m=>`<span><i class="${m}"></i>${L.m[m]} ${o[m]}</span>`).join('')}</div>${calendar(rs,s)}${rows.length?`<div class="und">${rows.join('')}</div>`:''}</div>`}
+  return`<div class="who"><b>Ana Anić</b>${L.fac}<br>209/22 · Novi Sad</div>
+  ${streakCard(s)}
+  <div class="seg"><button class="${S.year?'':'on'}" data-a="year" data-v="" data-k="mo" aria-pressed="${!S.year}">${L.month}</button><button class="${S.year?'on':''}" data-a="year" data-v="1" data-k="ye" aria-pressed="${S.year}">${L.year}</button></div>${body}`}
+function streakCard(s){const L=t(),half=(k,i,r)=>{const w=`<span class="bdg ${k==='cur'?'fl':''}">${ic(i,k==='cur'?24:22)}</span><span>${k==='cur'?L.cur:L.best}<b>${L.days(r?.n||0)}</b>${r?.n?span(r.a,r.z):''}</span>`;
+    return`<button class="half" data-a="hl" data-v="${k}" data-k="hl${k}" aria-pressed="${S.hl===k}" ${r?.n?'':'disabled'}>${w}</button>`};
+  const both=half('cur','flame',s.cur)+half('best','medal',s.best);
+  return`<div class="streak">${both}${S.hl?`<p role="status">${L.keep}</p>`:''}</div>`}
+function sheet(d){
+  const L=t(),rs=ranges();
+  // A row for each meal, with the count the student says the day had. Minus stops at the meals of the last transaction.
+  // A note shows only while there is a meal. Its text is kept and comes back with the next one.
+  const rows=M.map(m=>{const c=cardOn(d,m),k=handOn(d,m),n=c.length+k,z=zero(d,m),u=z?0:left(d,m,rs),note=S.notes[d+m],open=!n&&!z&&unknown(d,m,rs);
+    const src=n?[c.includes('t')&&L.t,c.includes('c')&&L.c,k&&L.h].filter(Boolean).join(' · '):z?L.h:u?L.left(u):open?L.unk:'';
+    return`<div class="meal"><div class="mk">${n?`<i class="${m}"></i>`:''}${n?'':'<i class="no"></i>'}</div><div class="mt"><div class="mr"><div class="mn"><b>${L.m[m]}</b>${src?`<small>${src}</small>`:''}</div>
+    <button class="ib" data-a="rem" data-v="${m}" data-k="r${m}" aria-label="${L.rem+L.m[m]}" ${n>sure(d,m)?'':'disabled'}>${ic('minus')}</button><b class="ct" aria-live="polite">${n}</b><button class="ib" data-a="put" data-v="${m}" data-k="p${m}" aria-label="${L.put+L.m[m]}" ${n>=2?'disabled':''}>${ic('plus')}</button></div>
+    ${!n?'':S.edit===m?`<textarea id="note" maxlength="200" rows="2" aria-label="${L.edit+L.m[m]}" data-m="${m}">${esc(note||'')}</textarea>`:`<button class="note ${note?'':'add'}" data-a="edit" data-v="${m}" data-k="n${m}">${note?esc(note):L.add}</button>`}</div></div>`}).join('');
+  return`<button class="grab" id="grab" data-a="close" aria-label="${L.close}"></button><div class="dh"><button class="ib" data-a="step" data-v="-1" data-k="back" aria-label="${L.prev}" ${d<=START?'disabled':''}>${ic('left')}</button><h3 id="dayname" aria-live="polite">${cap(fmt(d,{weekday:'long',day:'numeric',month:'long'}))}</h3><button class="ib" data-a="step" data-v="1" data-k="fwd" aria-label="${L.next}" ${d>=TODAY?'disabled':''}>${ic('right')}</button></div>
+  ${rows}`}
+function dialog(){const L=t();const q=S.ask,r=ranges({...S.num,q:S.num.q||Q.suggest}).find(r=>r.id===q.id),g=suggested(r),same=M.every(m=>q[m]===g[m]);
+  return`<div class="box"><span class="bdg">${ic('cal',28)}</span><h3 id="qname">${L.ask(span(r.from,r.to))}</h3>${M.map(m=>`<div class="st"><span>${L.m[m]}</span><button class="ib" data-a="less" data-v="${m}" data-k="l${m}" aria-label="${L.fewer+L.m[m]}" ${q[m]<1?'disabled':''}>${ic('minus')}</button><b aria-live="polite">${q[m]}</b><button class="ib" data-a="more" data-v="${m}" data-k="m${m}" aria-label="${L.more+L.m[m]}" ${q[m]>=most(r,m)?'disabled':''}>${ic('plus')}</button></div>`).join('')}<button class="txt sg" data-a="suggest" data-k="sg" ${same?'disabled':''}>${ic('undo',20)}${L.sugg}</button><div class="two"><button data-a="cancel" data-k="qc">${L.cancel}</button><button class="fill" data-a="save" data-k="qs">${L.save}</button></div></div>`}
+// Meals the student put on days of the range: its dialog leaves them out, its number has them.
+const taken=id=>{const r=ranges({...S.num,[id]:{b:99,l:99,d:99}}).find(r=>r.id===id);return{b:99-r.left.b,l:99-r.left.l,d:99-r.left.d}};
+const suggested=r=>{const k=taken(r.id);return Object.fromEntries(M.map(m=>[m,Math.max(r.app[m]-k[m],0)]))};
+// Two of a meal a day, with the ones that are on a day already.
+const most=(r,m)=>{let n=0;for(let d=r.from;d<=(r.last||r.to);d=add(d,1))n+=Math.max(2-on(d,m),0);return n};
+const TRY=[['jump','2026-12-02','2 December','Put both undated lunches and the dinner here with +, and their line under the calendar goes away. − brings it back'],['jump','2026-12-21','21 December','Lunch is only calculated, so − can take it off. The streak then stops here. Meals from the last transaction stay'],['jump','2026-12-05','5 December','The card shows no meals, but you can add one. The total goes up'],['jump','2026-12-26','26 December','Add today’s lunch by hand, then use “Scan today’s lunch” below. It stays one lunch, and now counts for the streak'],['ask','2026-12-14','Undated, 14–17 December','Tap the line under the calendar to change its number. “Use suggestion” brings the app’s number back'],['jump','2026-11-29','29 November','An undated meal put here moves from December’s total to November’s'],['hl','cur','The current streak','Tap it on the card to see its days, and again to hide them']];
+$('try').innerHTML=TRY.map(([k,d,a,b])=>`<button data-a="${k}" data-v="${d}" data-from="try"><b>${a}</b>${b}</button>`).join('');
+let shown=null;
+function render(){
+  const k=document.activeElement?.dataset?.k,L=t();
+  document.documentElement.lang=S.lang==='sr'?'sr-Latn':'en';
+  $('ttl').textContent=L.hist;$('bin').innerHTML=ic('bin');$('gear').innerHTML=ic('gear');
+  $('nav').innerHTML=`<div><i>${ic('card')}</i>${L.card}</div><div class="on"><i>${ic('hist')}</i>${L.hist}</div>`;
+  $('page').innerHTML=page();
+  if(S.open)$('sheet').innerHTML=sheet(S.open);
+  $('sheet').classList.toggle('on',!!S.open);$('scrim').classList.toggle('on',!!S.open);const top=!!S.ask;$('page').inert=!!S.open||top;$('sheet').inert=!S.open||top;
+  $('dlg').classList.toggle('on',top);$('dlg').innerHTML=top?dialog():'';$('scan').setAttribute('aria-pressed',S.scanned);
+  $('en').setAttribute('aria-pressed',S.lang==='en');$('sr').setAttribute('aria-pressed',S.lang==='sr');
+  const note=$('note');
+  if(note&&S.edit){note.focus();note.setSelectionRange(note.value.length,note.value.length)}
+  else if(S.open&&!shown)$('sheet').focus({preventScroll:true});
+  else if(!S.open&&shown)document.querySelector(`[data-k="day${shown}"]`)?.focus({preventScroll:true});
+  else if(k)document.querySelector(`#phone [data-k="${k}"]:not(:disabled)`)?.focus({preventScroll:true});
+  shown=S.open}
+const tidy=()=>{for(const k in S.notes){S.notes[k]=S.notes[k].trim();if(!S.notes[k])delete S.notes[k]}S.edit=null};
+const go=d=>{S.open=d;S.month=d.slice(0,7);S.year=false};
+const act={
+  day:go,jump(d){go(d);if(innerWidth<=860)$('phone').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},
+  step(n){go(add(S.open,+n))},close(){S.open=null},month(v){S.month=v;S.year=false},year(v){S.year=!!v},
+  put(m){say(S.open,m,on(S.open,m)+1)},rem(m){say(S.open,m,on(S.open,m)-1)},hl(k){S.hl=S.hl===k?null:k;if(S.hl){S.month=streaks()[k].z.slice(0,7);S.year=false}},scan(){S.scanned=!S.scanned;go(TODAY)},
+  edit(m){S.edit=m},ask(id='q'){const r=ranges({...S.num,q:S.num.q||Q.suggest}).find(r=>r.id===id);S.open=null;S.ask={id,...r.left}},suggest(){const id=S.ask.id;S.ask={id,...suggested(ranges({...S.num,q:Q.suggest}).find(r=>r.id===id))}},less(m){S.ask[m]--},more(m){S.ask[m]++},cancel(){S.ask=null},
+  save(){const{id}=S.ask,k=taken(id),n={b:S.ask.b+k.b,l:S.ask.l+k.l,d:S.ask.d+k.d},r=ranges().find(r=>r.id===id);if(id!=='q'&&M.every(m=>n[m]===r.app[m]))delete S.num[id];else S.num[id]=n;S.ask=null},dismiss(){S.closed=true},lang(v){S.lang=v},reset(){S=fresh(S.lang)}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;tidy();act[b.dataset.a](b.dataset.v);render()});
+document.addEventListener('input',e=>{if(e.target.id==='note')S.notes[S.open+e.target.dataset.m]=e.target.value});
+// Late, so that a tap on a button of the sheet still finds it.
+document.addEventListener('focusout',e=>{if(e.target.id==='note'){const m=S.edit,d=S.open;setTimeout(()=>{if(S.edit===m&&S.open===d&&document.activeElement?.id!=='note'){tidy();render()}},220)}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;tidy();if(S.ask)S.ask=null;else S.open=null;render()});
+let y0=null;
+$('sheet').addEventListener('pointerdown',e=>{if(e.target.id==='grab')y0=e.clientY});
+addEventListener('pointermove',e=>{if(y0!=null)$('sheet').style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`});
+addEventListener('pointerup',e=>{if(y0==null)return;const far=e.clientY-y0>60;y0=null;$('sheet').style.transform='';if(far){tidy();S.open=null;render()}});
+render();
+}
+</script></body></html>
