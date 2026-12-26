@@ -65,6 +65,7 @@ internal data class MonthAnswerEntity(
     /** `2026-12`. */
     val month: String,
     @Embedded("eaten_") val eaten: MealColumns?,
+    @Embedded("on_last_day_") val onLastDay: MealColumns? = null,
 )
 
 /** How many of a meal the student says a day had, apart from the scans like [MonthAnswerEntity]. */
@@ -94,6 +95,7 @@ internal data class UndatedAnswerEntity(
     @ColumnInfo("first_day") val firstDay: String,
     @ColumnInfo("last_day") val lastDay: String,
     @Embedded("eaten_") val eaten: MealColumns,
+    @Embedded("on_last_day_") val onLastDay: MealColumns? = null,
 )
 
 @Entity(

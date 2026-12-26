@@ -10,6 +10,7 @@ import st.misa.menzomat.history.domain.model.MonthAnswer
 import st.misa.menzomat.history.domain.model.SavedHistory
 import st.misa.menzomat.history.domain.model.SavedScan
 import st.misa.menzomat.history.domain.model.SavedStudent
+import st.misa.menzomat.history.domain.model.UndatedAnswer
 
 /** The scans of saved cards, added while history is on. */
 interface HistoryRepository {
@@ -24,11 +25,18 @@ interface HistoryRepository {
 
     // Like [answer], each of these replaces what was kept before and does nothing for a student who is gone.
 
-    /** A null [count] goes back to what the app counts. */
-    suspend fun setDayMeal(studentId: Long, date: LocalDate, meal: Meal, count: Int?)
+    /** A null [count] goes back to what the app counts. In the same step, [answers] and [undatedAnswers] replace theirs. */
+    suspend fun setDayMeal(
+        studentId: Long,
+        date: LocalDate,
+        meal: Meal,
+        count: Int?,
+        answers: List<MonthAnswer> = emptyList(),
+        undatedAnswers: List<UndatedAnswer> = emptyList(),
+    )
 
-    /** A null [eaten] goes back to what the app counts. */
-    suspend fun answerUndated(studentId: Long, days: LocalDateRange, eaten: MealBalance?)
+    /** A null [eaten] goes back to what the app counts. [onLastDay] as in [UndatedAnswer]. */
+    suspend fun answerUndated(studentId: Long, days: LocalDateRange, eaten: MealBalance?, onLastDay: MealBalance? = null)
 
     /** A null [text] deletes the note. */
     suspend fun setNote(studentId: Long, date: LocalDate, meal: Meal, text: String?)

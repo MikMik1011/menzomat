@@ -36,6 +36,8 @@ data class CountedStart(
     val total: MealBalance?,
     val isClosed: Boolean = false,
     val isAnswered: Boolean = false,
+    /** As in the answer. */
+    val onLastDay: MealBalance? = null,
 ) {
     /** Whether the student is still to be asked. */
     val isOpen: Boolean get() = total == null && !isClosed
@@ -161,7 +163,7 @@ private fun countedStart(
     val answer = answers.firstOrNull { it.month == start.month }
     if (answer != null && answer.eaten == null) return CountedStart(start, total = null, isClosed = true)
     val total = answer?.eaten ?: start.suggested.takeUnless { needsAnswer }
-    return CountedStart(start, total, isAnswered = answer != null)
+    return CountedStart(start, total, isAnswered = answer != null, onLastDay = answer?.onLastDay)
 }
 
 /** The meals of the total that the last transaction does not show, on the days up to it. */

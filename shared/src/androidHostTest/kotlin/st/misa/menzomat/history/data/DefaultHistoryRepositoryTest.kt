@@ -701,6 +701,26 @@ class DefaultHistoryRepositoryTest {
     }
 
     @Test
+    fun `a number changes the answers in the same step but only those still there`() = runTest {
+        repository.setOn(true)
+        val id = saveNew(card())
+        val eaten = MealBalance(1, 2, 3)
+        val december = MonthAnswer(YearMonth(2026, 12), eaten, onLastDay = MealBalance(0, 0, 2))
+        val undated = UndatedAnswer(days, eaten, onLastDay = MealBalance(0, 1, 0))
+        repository.answer(id, december.copy(onLastDay = null))
+        repository.answerUndated(id, days, eaten)
+        assertNull(repository.history(id).first().undatedAnswers.single().onLastDay)
+
+        val gone = MonthAnswer(YearMonth(2026, 11), eaten)
+        repository.setDayMeal(id, day, Meal.Lunch, 1, listOf(december, gone), listOf(undated))
+
+        val history = repository.history(id).first()
+        assertEquals(listOf(DayMeal(day, Meal.Lunch, 1)), history.dayMeals)
+        assertEquals(listOf(december), history.answers)
+        assertEquals(listOf(undated), history.undatedAnswers)
+    }
+
+    @Test
     fun `entering nothing removes what was entered`() = runTest {
         repository.setOn(true)
         val id = saveNew(card())

@@ -59,14 +59,25 @@ internal fun CardSnapshot.toScanEntity(startsEmpty: Boolean = false) = ScanEntit
     startsEmpty = startsEmpty,
 )
 
-internal fun MonthAnswer.toEntity(studentId: Long) = MonthAnswerEntity(studentId, month.toString(), eaten?.toColumns())
+internal fun MonthAnswer.toEntity(studentId: Long) = MonthAnswerEntity(
+    studentId = studentId,
+    month = month.toString(),
+    eaten = eaten?.toColumns(),
+    onLastDay = onLastDay?.toColumns(),
+)
 
-internal fun MonthAnswerEntity.toMonthAnswer() = MonthAnswer(YearMonth.parse(month), eaten?.toMealBalance())
+internal fun MonthAnswerEntity.toMonthAnswer() =
+    MonthAnswer(YearMonth.parse(month), eaten?.toMealBalance(), onLastDay?.toMealBalance())
 
 internal fun DayMeal.toEntity(studentId: Long) = DayMealEntity(studentId, date.toString(), meal.name, count)
 
-internal fun UndatedAnswer.toEntity(studentId: Long) =
-    UndatedAnswerEntity(studentId, days.start.toString(), days.endInclusive.toString(), eaten.toColumns())
+internal fun UndatedAnswer.toEntity(studentId: Long) = UndatedAnswerEntity(
+    studentId = studentId,
+    firstDay = days.start.toString(),
+    lastDay = days.endInclusive.toString(),
+    eaten = eaten.toColumns(),
+    onLastDay = onLastDay?.toColumns(),
+)
 
 internal fun MealNote.toEntity(studentId: Long) = MealNoteEntity(studentId, date.toString(), meal.name, text)
 
@@ -74,8 +85,11 @@ internal fun MealNote.toEntity(studentId: Long) = MealNoteEntity(studentId, date
 internal fun DayMealEntity.toDayMeal(): DayMeal? =
     mealNamed(meal)?.let { DayMeal(LocalDate.parse(date), it, count) }
 
-internal fun UndatedAnswerEntity.toUndatedAnswer() =
-    UndatedAnswer(LocalDate.parse(firstDay)..LocalDate.parse(lastDay), eaten.toMealBalance())
+internal fun UndatedAnswerEntity.toUndatedAnswer() = UndatedAnswer(
+    days = LocalDate.parse(firstDay)..LocalDate.parse(lastDay),
+    eaten = eaten.toMealBalance(),
+    onLastDay = onLastDay?.toMealBalance(),
+)
 
 /** Null like [toDayMeal]. */
 internal fun MealNoteEntity.toMealNote(): MealNote? =

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -49,6 +50,7 @@ import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.history.domain.model.DayMeal
 import st.misa.menzomat.history.domain.model.MealNote
 import st.misa.menzomat.history.domain.model.MonthAnswer
+import st.misa.menzomat.history.domain.model.SavedHistory
 import st.misa.menzomat.history.domain.model.SavedScan
 import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.model.ScanNumbers
@@ -670,6 +672,92 @@ class HistoryViewModelTest {
         assertEquals(1, lines.count { it.days != line.days }, "the later scan has a line of its own")
     }
 
+    @Test
+    fun `a meal added on the first logged day is counted once when it is scanned after an answer`() = runTest {
+        historiesToAskAbout(ana)
+        val viewModel = viewModel()
+        viewModel.onSetMeals(ana.id, state(viewModel).day(today.day), Meal.Dinner, 1)
+        val asked = assertNotNull(state(viewModel).month().asked)
+        viewModel.onAnswerUndated(ana.id, asked, MealBalance(0, 5, 2))
+        val total = state(viewModel).month().total
+        assertEquals(3, total.dinner)
+
+        val later = scan(today, today, MealBalance(0, 1, 1), id = 2, counter = 103, left = MealBalance(31, 21, 31))
+        history.histories.update { (own) -> listOf(own.copy(scans = own.scans + later)) }
+
+        assertEquals(total.dinner, state(viewModel).month().total.dinner)
+    }
+
+    @Test
+    fun `an answer follows the meals added on the last day of its line`() = runTest {
+        historiesWithUndatedMeals(ana)
+        val viewModel = viewModel()
+        fun line() = state(viewModel).month().undated.single { it.start == null }
+        fun onLastDay() = historyOf(ana).undatedAnswers.single().onLastDay
+        val last = line().days.endInclusive.day
+        viewModel.onAnswerUndated(ana.id, line(), line().left + MealBalance(0, 0, 2))
+        assertEquals(MealBalance.NONE, onLastDay())
+
+        viewModel.onSetMeals(ana.id, state(viewModel).day(last), Meal.Dinner, 1)
+        viewModel.onSetMeals(ana.id, state(viewModel).day(last), Meal.Dinner, 2)
+        assertEquals(MealBalance(0, 0, 2), onLastDay())
+        assertEquals(0, line().left.dinner)
+
+        viewModel.onSetMeals(ana.id, state(viewModel).day(last), Meal.Dinner, 0)
+        assertEquals(MealBalance.NONE, onLastDay())
+        assertEquals(2, line().left.dinner)
+    }
+
+    @Test
+    fun `an answer given while a day is being changed is kept`() = runTest {
+        historiesWithUndatedMeals(ana)
+        val isFree = CompletableDeferred<Unit>()
+        var isSlow = false
+        val slow = object : HistoryRepository by history {
+            override suspend fun setDayMeal(
+                studentId: Long,
+                date: LocalDate,
+                meal: Meal,
+                count: Int?,
+                answers: List<MonthAnswer>,
+                undatedAnswers: List<UndatedAnswer>,
+            ) {
+                if (isSlow) isFree.await()
+                history.setDayMeal(studentId, date, meal, count, answers, undatedAnswers)
+            }
+        }
+        val viewModel = viewModel(history = slow)
+        fun line() = state(viewModel).month().undated.single { it.start == null }
+        viewModel.onAnswerUndated(ana.id, line(), MealBalance(0, 4, 2))
+        val answered = line()
+        isSlow = true
+
+        viewModel.onSetMeals(ana.id, state(viewModel).day(answered.days.endInclusive.day), Meal.Dinner, 1)
+        runCurrent()
+        viewModel.onAnswerUndated(ana.id, answered, MealBalance(0, 1, 1))
+        runCurrent()
+        isFree.complete(Unit)
+
+        assertEquals(MealBalance(0, 1, 1), historyOf(ana).undatedAnswers.single().eaten)
+    }
+
+    @Test
+    fun `a day is not changed while its history cannot be read`() = runTest {
+        historiesWithUndatedMeals(ana)
+        var isFailing = false
+        val failing = object : HistoryRepository by history {
+            override fun history(studentId: Long) =
+                if (isFailing) flowOf(SavedHistory(emptyList(), emptyList())) else history.history(studentId)
+        }
+        val viewModel = viewModel(history = failing)
+        val day = state(viewModel).day(17)
+        isFailing = true
+
+        viewModel.onSetMeals(ana.id, day, Meal.Dinner, 1)
+
+        assertEquals(emptyList(), historyOf(ana).dayMeals)
+    }
+
     // Saving and turning on
 
     @Test
@@ -1001,7 +1089,7 @@ class HistoryViewModelTest {
         viewModel.onAnswerUndated(ana.id, line, MealBalance(0, 2, 0))
 
         assertEquals(MealBalance(0, 2, 0), state(viewModel).month().undated.single().left)
-        assertEquals(listOf(UndatedAnswer(line.days, MealBalance(0, 2, 0))), historyOf(ana).undatedAnswers)
+        assertEquals(listOf(UndatedAnswer(line.days, MealBalance(0, 2, 0), MealBalance.NONE)), historyOf(ana).undatedAnswers)
         assertEquals(emptyList(), historyOf(ana).answers)
 
         viewModel.onAnswerUndated(ana.id, state(viewModel).month().undated.single(), line.suggested)
@@ -1019,7 +1107,7 @@ class HistoryViewModelTest {
         viewModel.onAnswerUndated(ana.id, asked, MealBalance(0, 5, 0))
 
         // With the lunch that the first scan shows.
-        assertEquals(listOf(MonthAnswer(YearMonth(2026, 12), MealBalance(0, 6, 0))), historyOf(ana).answers)
+        assertEquals(listOf(MonthAnswer(YearMonth(2026, 12), MealBalance(0, 6, 0), MealBalance.NONE)), historyOf(ana).answers)
         assertEquals(emptyList(), historyOf(ana).undatedAnswers)
     }
 
@@ -1057,7 +1145,10 @@ class HistoryViewModelTest {
 
     private val monday = LocalDate(2026, 12, 21)
 
-    private fun historyOf(student: SavedStudent) = history.histories.value.single { it.student.id == student.id }
+    private fun TestScope.historyOf(student: SavedStudent): History {
+        runCurrent()
+        return history.histories.value.single { it.student.id == student.id }
+    }
 
     private fun HistoryUiState.month() = assertIs<MonthSummary>(monthPeriod?.summary)
 

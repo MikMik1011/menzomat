@@ -53,15 +53,26 @@ class FakeHistoryRepository(private val settings: SettingsRepository = FakeSetti
         history.copy(answers = (others + answer).sortedBy { it.month })
     }
 
-    override suspend fun setDayMeal(studentId: Long, date: LocalDate, meal: Meal, count: Int?) = change(studentId) { history ->
+    override suspend fun setDayMeal(
+        studentId: Long,
+        date: LocalDate,
+        meal: Meal,
+        count: Int?,
+        answers: List<MonthAnswer>,
+        undatedAnswers: List<UndatedAnswer>,
+    ) = change(studentId) { history ->
         val others = history.dayMeals.filterNot { it.date == date && it.meal == meal }
         val new = listOfNotNull(count?.let { DayMeal(date, meal, it) })
-        history.copy(dayMeals = (others + new).sortedWith(compareBy({ it.date }, { it.meal })))
+        history.copy(
+            dayMeals = (others + new).sortedWith(compareBy({ it.date }, { it.meal })),
+            answers = history.answers.map { old -> answers.firstOrNull { it.month == old.month } ?: old },
+            undatedAnswers = history.undatedAnswers.map { old -> undatedAnswers.firstOrNull { it.days == old.days } ?: old },
+        )
     }
 
-    override suspend fun answerUndated(studentId: Long, days: LocalDateRange, eaten: MealBalance?) = change(studentId) { history ->
+    override suspend fun answerUndated(studentId: Long, days: LocalDateRange, eaten: MealBalance?, onLastDay: MealBalance?) = change(studentId) { history ->
         val others = history.undatedAnswers.filterNot { it.days == days }
-        val new = listOfNotNull(eaten?.let { UndatedAnswer(days, it) })
+        val new = listOfNotNull(eaten?.let { UndatedAnswer(days, it, onLastDay) })
         history.copy(undatedAnswers = (others + new).sortedWith(compareBy({ it.days.start }, { it.days.endInclusive })))
     }
 

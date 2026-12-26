@@ -53,6 +53,21 @@ internal interface HistoryDao {
     @Query("DELETE FROM day_meals WHERE student_id = :studentId AND date = :date AND meal = :meal")
     suspend fun deleteDayMeal(studentId: Long, date: String, meal: String)
 
+    /** Sets a number, or deletes it when [count] is null, and changes the answers, but only those still there. */
+    @Transaction
+    suspend fun setDayMeal(
+        studentId: Long,
+        date: String,
+        meal: String,
+        count: Int?,
+        answers: List<MonthAnswerEntity>,
+        undatedAnswers: List<UndatedAnswerEntity>,
+    ) {
+        if (count == null) deleteDayMeal(studentId, date, meal) else putDayMeal(DayMealEntity(studentId, date, meal, count))
+        updateMonthAnswers(answers)
+        updateUndatedAnswers(undatedAnswers)
+    }
+
     /** Replaces an earlier answer for the same days. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putUndatedAnswer(answer: UndatedAnswerEntity)
@@ -150,6 +165,12 @@ internal interface HistoryDao {
     suspend fun undismiss(cardUid: String)
 
     // The steps of the functions above, not for use on their own.
+
+    @Update
+    suspend fun updateMonthAnswers(answers: List<MonthAnswerEntity>)
+
+    @Update
+    suspend fun updateUndatedAnswers(answers: List<UndatedAnswerEntity>)
 
     @Transaction
     @Query("SELECT id FROM students WHERE id = :studentId")

@@ -92,19 +92,26 @@ internal class DefaultHistoryRepository(
     override suspend fun answer(studentId: Long, answer: MonthAnswer) =
         write { dao.putMonthAnswer(answer.toEntity(studentId)) }
 
-    override suspend fun setDayMeal(studentId: Long, date: LocalDate, meal: Meal, count: Int?) = write {
-        if (count == null) {
-            dao.deleteDayMeal(studentId, date.toString(), meal.name)
-        } else {
-            dao.putDayMeal(DayMeal(date, meal, count).toEntity(studentId))
-        }
+    override suspend fun setDayMeal(
+        studentId: Long,
+        date: LocalDate,
+        meal: Meal,
+        count: Int?,
+        answers: List<MonthAnswer>,
+        undatedAnswers: List<UndatedAnswer>,
+    ) = write {
+        dao.setDayMeal(
+            studentId, date.toString(), meal.name, count,
+            answers.map { it.toEntity(studentId) },
+            undatedAnswers.map { it.toEntity(studentId) },
+        )
     }
 
-    override suspend fun answerUndated(studentId: Long, days: LocalDateRange, eaten: MealBalance?) = write {
+    override suspend fun answerUndated(studentId: Long, days: LocalDateRange, eaten: MealBalance?, onLastDay: MealBalance?) = write {
         if (eaten == null) {
             dao.deleteUndatedAnswer(studentId, days.start.toString(), days.endInclusive.toString())
         } else {
-            dao.putUndatedAnswer(UndatedAnswer(days, eaten).toEntity(studentId))
+            dao.putUndatedAnswer(UndatedAnswer(days, eaten, onLastDay).toEntity(studentId))
         }
     }
 

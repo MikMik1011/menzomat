@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -22,6 +23,8 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.DateTimeUnit
@@ -43,8 +46,10 @@ import st.misa.menzomat.history.domain.meals.UndatedLine
 import st.misa.menzomat.history.domain.meals.mealHistory
 import st.misa.menzomat.history.domain.meals.streakOn
 import st.misa.menzomat.history.domain.meals.summaryOf
+import st.misa.menzomat.history.domain.meals.withDayMeal
 import st.misa.menzomat.history.domain.meals.withEntries
 import st.misa.menzomat.history.domain.model.MonthAnswer
+import st.misa.menzomat.history.domain.model.SavedHistory
 import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.model.noteToKeep
 import st.misa.menzomat.history.domain.repository.CardStatus
@@ -63,12 +68,15 @@ class HistoryViewModel(
     settings: SettingsRepository,
     cards: CardRepository,
     private val profiles: ProfileRegistry,
-    io: CoroutineDispatcher,
+    private val io: CoroutineDispatcher,
 ) : ViewModel(), HistoryActions {
 
     private val today = MutableStateFlow<LocalDate?>(null)
     private val mode = MutableStateFlow(PeriodMode.Month)
     private val picked = MutableStateFlow(Picked())
+
+    /** One change of a day or a line at a time, since a day goes on from the answers that the one before left. */
+    private val entering = Mutex()
 
     /**
      * Followed all the time, not only while the tab is shown: a card that was replaced and then opened again
@@ -188,11 +196,26 @@ class HistoryViewModel(
     }
 
     override fun onCloseQuestion(studentId: Long, month: YearMonth) {
-        viewModelScope.launch { history.answer(studentId, MonthAnswer(month, eaten = null)) }
+        viewModelScope.launch { entering.withLock { history.answer(studentId, MonthAnswer(month, eaten = null)) } }
     }
 
     override fun onSetMeals(studentId: Long, day: CalendarDay, meal: Meal, count: Int) {
-        viewModelScope.launch { history.setDayMeal(studentId, day.date, meal, day.numberToKeep(meal, count)) }
+        viewModelScope.launch {
+            entering.withLock {
+                val saved = history.history(studentId).first()
+                val student = history.students.first().firstOrNull { it.id == studentId }
+                // Deleted meanwhile, or a database that fails, which reads as empty.
+                if (student == null || saved.scans.isEmpty()) return@withLock
+                val number = day.numberToKeep(meal, count)
+                val profile = profiles.byId(student.key.profileId)
+                val changed = withContext(io) { saved.withDayMeal(day.date, meal, number) { diaryOf(it, profile) } }
+                history.setDayMeal(
+                    studentId, day.date, meal, number,
+                    changed.answers - saved.answers.toSet(),
+                    changed.undatedAnswers - saved.undatedAnswers.toSet(),
+                )
+            }
+        }
     }
 
     override fun onNote(studentId: Long, date: LocalDate, meal: Meal, text: String) {
@@ -207,10 +230,12 @@ class HistoryViewModel(
         val eaten = line.numberToKeep(left)
         viewModelScope.launch {
             // The meals before a month's first scan are kept by their month, whose days move with what is known.
-            if (start != null) {
-                history.answer(studentId, MonthAnswer(start.month, eaten))
-            } else {
-                history.answerUndated(studentId, line.days, eaten)
+            entering.withLock {
+                if (start != null) {
+                    history.answer(studentId, MonthAnswer(start.month, eaten, line.onLastDay))
+                } else {
+                    history.answerUndated(studentId, line.days, eaten, line.onLastDay)
+                }
             }
         }
     }
@@ -234,14 +259,15 @@ class HistoryViewModel(
         // When a history is deleted, its scans can be gone a moment before its student.
         .filter { (index, saved) -> index == 0 || saved.scans.isNotEmpty() }
         .map { (_, saved) ->
-            val diary = mealHistory(
-                saved.scans,
-                carriesOver = profile?.carriesMealsOver ?: false,
-                hasTenDayPeriods = profile?.hasTenDayPeriods ?: false,
-                answers = saved.answers,
-            )?.withEntries(saved.dayMeals, saved.undatedAnswers, saved.notes)
-            StudentMeals(studentId, diary)
+            StudentMeals(studentId, diaryOf(saved, profile))
         }
+
+    private fun diaryOf(saved: SavedHistory, profile: CardProfile?): MealDiary? = mealHistory(
+        saved.scans,
+        carriesOver = profile?.carriesMealsOver ?: false,
+        hasTenDayPeriods = profile?.hasTenDayPeriods ?: false,
+        answers = saved.answers,
+    )?.withEntries(saved.dayMeals, saved.undatedAnswers, saved.notes)
 
     private fun shown(
         selection: Selection,

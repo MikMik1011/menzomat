@@ -52,11 +52,24 @@ class HistoryMigrationTest {
         )
     )
 
+    /** As [versionTwoRows], with the tables version three added. */
+    private val versionThreeRows = versionTwoRows + mapOf(
+        "day_meals" to mapOf("student_id" to "7", "date" to "2026-12-20", "meal" to "Dinner", "count" to "2"),
+        "undated_answers" to mapOf(
+            "student_id" to "7", "first_day" to "2026-12-01", "last_day" to "2026-12-04",
+            "eaten_breakfast" to "4", "eaten_lunch" to "5", "eaten_dinner" to "6",
+        ),
+        "meal_notes" to mapOf("student_id" to "7", "date" to "2026-12-20", "meal" to "Dinner", "text" to "Fish"),
+    )
+
     @Test
     fun `version two keeps the students cards and scans`() = runTest { assertKept(version = 1, rows) }
 
     @Test
     fun `version three keeps everything from version two`() = runTest { assertKept(version = 2, versionTwoRows) }
+
+    @Test
+    fun `version four keeps everything from version three`() = runTest { assertKept(version = 3, versionThreeRows) }
 
     /** Migrates a database of [version] that has [rows], which must all come through, and writes to the new tables. */
     private suspend fun assertKept(version: Int, rows: Map<String, Map<String, String?>>) {
@@ -71,9 +84,10 @@ class HistoryMigrationTest {
         // Room migrates the file when it opens it, and throws unless the result is the schema of the new version.
         val migrated = Room.databaseBuilder<HistoryDatabase>(file.absolutePath).setDriver(BundledSQLiteDriver()).build()
         val dao = migrated.historyDao()
-        val answer = MonthAnswerEntity(studentId = 7, month = "2026-11", eaten = MealColumns(1, 2, 3))
+        val meals = MealColumns(1, 2, 3)
+        val answer = MonthAnswerEntity(studentId = 7, month = "2026-11", eaten = meals, onLastDay = meals)
         val dayMeal = DayMealEntity(studentId = 7, date = "2026-12-22", meal = "Lunch", count = 1)
-        val undated = UndatedAnswerEntity(studentId = 7, firstDay = "2026-12-14", lastDay = "2026-12-17", MealColumns(1, 2, 3))
+        val undated = UndatedAnswerEntity(studentId = 7, firstDay = "2026-12-14", lastDay = "2026-12-17", meals, meals)
         val note = MealNoteEntity(studentId = 7, date = "2026-12-22", meal = "Lunch", text = "Soup")
         dao.putMonthAnswer(answer)
         dao.putDayMeal(dayMeal)
@@ -81,15 +95,22 @@ class HistoryMigrationTest {
         dao.putNote(note)
         val history = dao.history(7).first()
         assertEquals(answer, history.answers.first())
-        assertEquals(listOf(dayMeal), history.dayMeals)
-        assertEquals(listOf(undated), history.undatedAnswers)
-        assertEquals(listOf(note), history.notes)
+        assertEquals(dayMeal, history.dayMeals.last())
+        assertEquals(undated, history.undatedAnswers.last())
+        assertEquals(note, history.notes.last())
         migrated.close()
 
         open().use { database ->
             // So that only the rows from before are left.
             database.execSQL("DELETE FROM month_answers WHERE month = '${answer.month}'")
-            for ((table, row) in rows) assertEquals(listOf(row), database.rowsOf(table), table)
+            database.execSQL("DELETE FROM day_meals WHERE date = '${dayMeal.date}'")
+            database.execSQL("DELETE FROM undated_answers WHERE first_day = '${undated.firstDay}'")
+            database.execSQL("DELETE FROM meal_notes WHERE date = '${note.date}'")
+            for ((table, row) in rows) {
+                // The columns that came later are empty in them.
+                val kept = database.rowsOf(table).map { it.filter { (column, value) -> column in row || value != null } }
+                assertEquals(listOf(row), kept, table)
+            }
         }
     }
 
