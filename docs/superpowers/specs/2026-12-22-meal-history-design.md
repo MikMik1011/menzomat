@@ -180,6 +180,8 @@ First, the meals `b`'s last transaction shows that `a` did not: on the same date
    - `b`'s balance month is the one right after `a`'s, and left to buy is readable in `b` and at most the days of the month;
    - no type is lower than what the last transaction already proves.
 
+   Meals carried into `a`'s month expire when it ends, and may leave the balance without being eaten. So for each type `a.balance + a.leftToBuy - days in a's month`, when above 0, is taken off (all of `a.balance` when left to buy is not readable in `a`), but never below what the last transaction proves.
+
    Meals bought and eaten in the old month after `a` leave no trace, because left to buy started over. So more may always have been eaten.
 4. **The balances cannot be used:** only the meals the last transaction proves are counted, and more may have been eaten.
 
@@ -211,7 +213,7 @@ Examples:
 
 **What can go wrong:** a meal eaten out of the usual order, such as a lunch after a dinner, can land on a wrong day when it was not scanned. So can meals eaten after a scan made with the phone's clock ahead by a few days, as said above. The number of meals is still right.
 
-**Over a month's end** meals that were not scanned can be missing. In Belgrade those are all from the old month that the last transaction no longer shows; the ones from the new month are counted as before a first scan. In Novi Sad that happens when meals were bought and eaten after the last scan and before the month ended, and when more than one month passed between the scans. The calendar leaves those places blank. The same goes for a new ten-day period in Belgrade, for someone who had not bought everything it took away.
+**Over a month's end** meals that were not scanned can be missing. In Belgrade those are all from the old month that the last transaction no longer shows; the ones from the new month are counted as before a first scan. In Novi Sad that happens when meals were bought and eaten after the last scan and before the month ended, when meals carried into the old month were still on the card at its last scan and were eaten after it, and when more than one month passed between the scans. The calendar leaves those places blank. The same goes for a new ten-day period in Belgrade, for someone who had not bought everything it took away.
 
 These rules were tried on every order of meals, top-ups and scans: about 870,000 over up to four days with at most one of each meal a day, and about 1.5 million over up to three days with up to two of each. Within a month the number of meals was always right, no meal was on a wrong day, and every range held the real day. The same held for the about 1 million of these that the app's tests repeat with the phone's clock a week ahead at the first scan, and for those they repeat with it 1, 2 and 3 days ahead, except on the days that cannot be told from the card.
 

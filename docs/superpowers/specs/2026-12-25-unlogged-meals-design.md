@@ -55,7 +55,7 @@ Meals carry over one month only, and left to buy starts every month at one of ea
 | 28 November, 10 December | 10 bought in November carried over, 10 bought, 15 eaten | 15 more lunches: 1 on 10 December, 14 undated from 28 November to 10 December |
 | 28 November, 3 December | The 10 on the card were carried into November and expired with it, 5 bought, 1 eaten | 1 lunch in December |
 
-Carried meals only ever make a suggestion too low. Between two scans, meals that may have expired are never counted, so carried ones eaten after the last scan of their month are missed.
+Carried meals only ever make a suggestion too low. Between two scans, meals that may have expired are never counted, so carried ones eaten after the last scan of their month are missed. If a real card shows that expired meals stay on it, as many eaten in the new month are missed too, and the rule has to go.
 
 ## The question
 
