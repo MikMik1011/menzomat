@@ -19,8 +19,8 @@ interface HistoryActions {
     fun onEarlier()
     fun onLater()
     fun onOpenMonth(month: YearMonth)
-    /** [eaten] is null when the notice is closed without an answer. */
-    fun onAnswerMonth(studentId: Long, month: YearMonth, eaten: MealBalance?)
+    /** Closes the question about the meals before the first scan of [month] without an answer. */
+    fun onCloseQuestion(studentId: Long, month: YearMonth)
     /** [day] had [count] of [meal]. */
     fun onSetMeals(studentId: Long, day: CalendarDay, meal: Meal, count: Int)
     fun onNote(studentId: Long, date: LocalDate, meal: Meal, text: String)
@@ -38,7 +38,7 @@ object NoHistoryActions : HistoryActions {
     override fun onEarlier() = Unit
     override fun onLater() = Unit
     override fun onOpenMonth(month: YearMonth) = Unit
-    override fun onAnswerMonth(studentId: Long, month: YearMonth, eaten: MealBalance?) = Unit
+    override fun onCloseQuestion(studentId: Long, month: YearMonth) = Unit
     override fun onSetMeals(studentId: Long, day: CalendarDay, meal: Meal, count: Int) = Unit
     override fun onNote(studentId: Long, date: LocalDate, meal: Meal, text: String) = Unit
     override fun onAnswerUndated(studentId: Long, line: UndatedLine, left: MealBalance) = Unit

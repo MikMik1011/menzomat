@@ -64,6 +64,7 @@ import st.misa.menzomat.card.presentation.card.components.NfcUnavailableCard
 import st.misa.menzomat.card.presentation.card.components.facultyName
 import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.MonthSummary
+import st.misa.menzomat.history.domain.meals.UndatedLine
 import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.history.presentation.components.DaySheet
 import st.misa.menzomat.history.presentation.components.ModeSwitch
@@ -133,7 +134,7 @@ fun HistoryScreen(
     // Its name too, so the question stays while the state loads anew and has no students.
     var nameToDelete by rememberUnlessLeft<String?>(null)
     // With what was picked, so that stays too.
-    var monthQuestion by rememberUnlessLeft(null, MonthQuestion.Saver)
+    var undatedQuestion by rememberUnlessLeft(null, UndatedQuestion.Saver)
     // Above the student and the periods, which both show it.
     var shownStreak by rememberUnlessLeft(null, ShownStreak.Saver)
     var openDay by rememberUnlessLeft(null, OpenDay.Saver)
@@ -217,7 +218,7 @@ fun HistoryScreen(
                                 streakHalf = streakHalf,
                                 onShowStreak = { half -> shownStreak = if (studentId != null && half != null) ShownStreak(studentId, half) else null },
                                 onOpenMonth = openMonth,
-                                onAsk = { monthQuestion = it },
+                                onAsk = { line -> if (studentId != null) undatedQuestion = line.questionFor(studentId) },
                             ) { month ->
                                 val highlight = streakHalf?.let { state.streak?.get(it) }
                                 MonthCalendar(
@@ -259,22 +260,24 @@ fun HistoryScreen(
         )
     }
 
-    monthQuestion?.let { question ->
-        val start = state.monthPeriod?.start?.start?.takeIf { state.selected?.id == question.studentId && it.month == question.month }
-        if (start != null) {
-            MonthStartDialog(
-                start = start,
-                eaten = question.eaten,
-                onChange = { monthQuestion = question.copy(eaten = it) },
+    undatedQuestion?.let { question ->
+        val month = (state.monthPeriod?.summary as? MonthSummary)?.takeIf { studentId == question.studentId }
+        val line = month?.let(question::lineIn)
+        if (line != null) {
+            val left = question.leftOf(line)
+            UndatedDialog(
+                line = line,
+                left = left,
+                onChange = { undatedQuestion = question.copy(left = it) },
                 onSave = {
-                    monthQuestion = null
-                    actions.onAnswerMonth(question.studentId, question.month, question.eaten)
+                    undatedQuestion = null
+                    actions.onAnswerUndated(question.studentId, line, left)
                 },
-                onDismiss = { monthQuestion = null },
+                onDismiss = { undatedQuestion = null },
             )
         } else if (state.isLoaded) {
-            // Another student or month is shown now, and the question must not be back with this one.
-            LaunchedEffect(Unit) { monthQuestion = null }
+            // Another student or month is shown now, or the line is gone, and the question must not be back with this one.
+            LaunchedEffect(Unit) { undatedQuestion = null }
         }
     }
 }
@@ -392,7 +395,7 @@ private fun Body(
     streakHalf: StreakHalf?,
     onShowStreak: (StreakHalf?) -> Unit,
     onOpenMonth: (YearMonth) -> Unit,
-    onAsk: (MonthQuestion) -> Unit,
+    onAsk: (UndatedLine) -> Unit,
     calendar: @Composable (MonthSummary) -> Unit,
 ) {
     val selected = state.selected
@@ -490,7 +493,7 @@ private fun Periods(
     pages: PagerState,
     sides: Dp,
     onOpenMonth: (YearMonth) -> Unit,
-    onAsk: (MonthQuestion) -> Unit,
+    onAsk: (UndatedLine) -> Unit,
     calendar: @Composable (MonthSummary) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -521,7 +524,7 @@ private fun Period(
     period: ShownPeriod,
     studentId: Long,
     actions: HistoryActions,
-    onAsk: (MonthQuestion) -> Unit,
+    onAsk: (UndatedLine) -> Unit,
     onOpenMonth: (YearMonth) -> Unit,
     calendar: @Composable (MonthSummary) -> Unit,
     modifier: Modifier = Modifier,
@@ -538,12 +541,14 @@ private fun Period(
             onEarlier = actions::onEarlier,
             onLater = actions::onLater,
         )
-        val start = period.start
-        val ask = { if (start != null) onAsk(start.questionFor(studentId)) }
-        if (start != null && start.isOpen) {
-            MonthStartNotice(start.start, onEnter = ask, onDismiss = { actions.onAnswerMonth(studentId, start.start.month, null) })
+        if (summary is MonthSummary && summary.asked != null) {
+            MonthStartNotice(
+                summary.asked,
+                onEnter = { onAsk(summary.asked) },
+                onDismiss = { actions.onCloseQuestion(studentId, summary.month) },
+            )
         }
-        PeriodCard(summary, period.hasMealsEver, calendar, onOpenMonth = onOpenMonth, start = start, onAskAgain = ask)
+        PeriodCard(summary, period.hasMealsEver, calendar, onOpenMonth = onOpenMonth, onAsk = onAsk)
     }
 }
 

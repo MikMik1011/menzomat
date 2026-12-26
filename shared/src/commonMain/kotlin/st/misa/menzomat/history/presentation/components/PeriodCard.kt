@@ -26,9 +26,9 @@ import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.get
 import st.misa.menzomat.card.presentation.mealName
-import st.misa.menzomat.history.domain.meals.CountedStart
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.PeriodSummary
+import st.misa.menzomat.history.domain.meals.UndatedLine
 import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.history_meals_one
@@ -41,8 +41,8 @@ import st.misa.menzomat.ui.theme.spacing
 
 /**
  * The meals of a month or a year: how many, and its [calendar] or table. An empty period says so, and one of a student
- * without any meal yet asks for the scans; a month then still has its days. [start] is the month's, whose question
- * [onAskAgain] opens again.
+ * without any meal yet asks for the scans; a month then still has its days. [onAsk] opens the question about a line of
+ * undated meals.
  */
 @Composable
 internal fun PeriodCard(
@@ -50,8 +50,7 @@ internal fun PeriodCard(
     hasMealsEver: Boolean,
     calendar: @Composable (MonthSummary) -> Unit,
     onOpenMonth: (YearMonth) -> Unit,
-    start: CountedStart?,
-    onAskAgain: () -> Unit,
+    onAsk: (UndatedLine) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = MaterialTheme.spacing
@@ -79,9 +78,7 @@ internal fun PeriodCard(
                 is MonthSummary -> calendar(summary)
                 is YearSummary -> if (!summary.isEmpty) YearTable(summary, onOpenMonth)
             }
-            if (summary is MonthSummary) {
-                UndatedMeals(summary.undated.filterNot { it.left.isEmpty }, start, onAskAgain)
-            }
+            if (summary is MonthSummary) UndatedMeals(summary.undated, onAsk)
         }
     }
 }

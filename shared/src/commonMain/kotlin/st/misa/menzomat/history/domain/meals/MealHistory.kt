@@ -39,9 +39,6 @@ data class CountedStart(
 ) {
     /** Whether the student is still to be asked. */
     val isOpen: Boolean get() = total == null && !isClosed
-
-    /** Whether the student can pick another total than the one the last transaction shows. */
-    val hasChoice: Boolean get() = start.choices.values.any { it.size > 1 }
 }
 
 /**

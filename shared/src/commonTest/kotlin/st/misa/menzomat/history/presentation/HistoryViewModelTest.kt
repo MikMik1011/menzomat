@@ -527,12 +527,10 @@ class HistoryViewModelTest {
     fun `a month that needs an answer carries the question`() = runTest {
         historiesToAskAbout(ana)
 
-        val state = state(viewModel())
+        val asked = assertNotNull(state(viewModel()).month().asked)
 
-        val start = assertNotNull(state.monthPeriod?.start)
-        assertEquals(YearMonth(2026, 12), start.start.month)
-        assertNull(start.total)
-        assertNull(state.yearPeriod?.start)
+        assertEquals(LocalDate(2026, 12, 1)..monday, asked.days)
+        assertEquals(MealBalance(0, 4, 0), asked.suggested)
     }
 
     @Test
@@ -542,56 +540,74 @@ class HistoryViewModelTest {
 
         val later = state(viewModel)
         assertEquals(YearMonth(2027, 1), later.month)
-        assertNull(later.monthPeriod?.start)
+        assertNull(later.month().asked)
 
         viewModel.onEarlier()
-        assertNotNull(state(viewModel).monthPeriod?.start)
+        assertNotNull(state(viewModel).month().asked)
     }
 
     @Test
     fun `an answer adds its meals to the month and the year`() = runTest {
         historiesToAskAbout(ana)
         val viewModel = viewModel()
-        assertEquals(lunch, state(viewModel).monthPeriod?.summary?.total)
-        assertEquals(lunch, state(viewModel).yearPeriod?.summary?.total)
+        val before = state(viewModel)
+        assertEquals(lunch, before.monthPeriod?.summary?.total)
+        assertEquals(lunch, before.yearPeriod?.summary?.total)
 
-        viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), MealBalance(0, 7, 0))
+        viewModel.onAnswerUndated(ana.id, assertNotNull(before.month().asked), MealBalance(0, 6, 0))
 
         val state = state(viewModel)
         assertEquals(MealBalance(0, 7, 0), state.monthPeriod?.summary?.total)
         assertEquals(MealBalance(0, 7, 0), state.yearPeriod?.summary?.total)
-        assertEquals(MealBalance(0, 7, 0), state.monthPeriod?.start?.total)
+        assertEquals(MealBalance(0, 6, 0), state.month().undated.single().left)
+        assertNull(state.month().asked)
     }
 
     @Test
     fun `a closed question can still be answered`() = runTest {
         historiesToAskAbout(ana)
         val viewModel = viewModel()
-        assertNotNull(state(viewModel).monthPeriod?.start)
+        assertNotNull(state(viewModel).month().asked)
 
-        viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), eaten = null)
+        viewModel.onCloseQuestion(ana.id, YearMonth(2026, 12))
 
-        val closed = state(viewModel)
-        assertEquals(false, closed.monthPeriod?.start?.isOpen)
-        assertEquals(lunch, closed.monthPeriod?.summary?.total)
+        val closed = state(viewModel).month()
+        assertNull(closed.asked)
+        assertEquals(lunch, closed.total)
 
-        viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), MealBalance(0, 7, 0))
+        viewModel.onAnswerUndated(ana.id, closed.undated.single(), MealBalance(0, 6, 0))
 
-        assertEquals(MealBalance(0, 7, 0), state(viewModel).monthPeriod?.summary?.total)
+        assertEquals(MealBalance(0, 7, 0), state(viewModel).month().total)
     }
 
     @Test
     fun `an answer goes to the student it was about`() = runTest {
         historiesToAskAbout(ana, petar)
         val viewModel = viewModel()
+        val asked = assertNotNull(state(viewModel).month().asked)
         viewModel.onSelectStudent(petar.id)
         val before = state(viewModel)
 
-        viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), MealBalance(0, 7, 0))
+        viewModel.onAnswerUndated(ana.id, asked, MealBalance(0, 6, 0))
 
         assertEquals(before, state(viewModel))
         viewModel.onSelectStudent(ana.id)
-        assertEquals(MealBalance(0, 7, 0), state(viewModel).monthPeriod?.summary?.total)
+        assertEquals(MealBalance(0, 7, 0), state(viewModel).month().total)
+    }
+
+    @Test
+    fun `closing the question goes to the student it was about`() = runTest {
+        historiesToAskAbout(ana, petar)
+        val viewModel = viewModel()
+        viewModel.onSelectStudent(petar.id)
+        val before = state(viewModel)
+        assertNotNull(before.month().asked)
+
+        viewModel.onCloseQuestion(ana.id, YearMonth(2026, 12))
+
+        assertEquals(before, state(viewModel))
+        viewModel.onSelectStudent(ana.id)
+        assertNull(state(viewModel).month().asked)
     }
 
     @Test
@@ -611,7 +627,47 @@ class HistoryViewModelTest {
         isRead.complete(Unit)
 
         assertEquals(ana.id, state(viewModel).selected?.id)
-        assertEquals(false, state(viewModel).monthPeriod?.start?.isOpen)
+        assertNull(state(viewModel).month().asked)
+    }
+
+    /** Before the tenth in Belgrade only one number fits, but that one can be wrong too. */
+    @Test
+    fun `a start that needs no question can be changed and stays changeable at none`() = runTest {
+        val november = LocalDate(2026, 11, 28)
+        val december = LocalDate(2026, 12, 5)
+        val scans = listOf(
+            scan(november, november),
+            scan(december, december, id = 2, counter = 103, balance = MealBalance(0, 6, 0), left = MealBalance(31, 21, 31)),
+        )
+        history.histories.value = listOf(History(petar, scans))
+        val viewModel = viewModel()
+        fun line() = state(viewModel).month().undated.single { it.start != null }
+        assertNull(state(viewModel).month().asked)
+        assertEquals(MealBalance(0, 3, 0), line().left)
+
+        viewModel.onAnswerUndated(petar.id, line(), MealBalance(0, 2, 0))
+        assertEquals(MealBalance(0, 2, 0), line().left)
+        assertEquals(MealBalance(0, 3, 0), state(viewModel).month().total)
+
+        viewModel.onAnswerUndated(petar.id, line(), MealBalance.NONE)
+        assertEquals(MealBalance.NONE, line().left)
+        assertEquals(MealBalance(0, 3, 0), line().suggested)
+        assertEquals(lunch, state(viewModel).month().total)
+    }
+
+    @Test
+    fun `an answer about undated meals stays after a later scan`() = runTest {
+        historiesWithUndatedMeals(ana)
+        val viewModel = viewModel()
+        val line = state(viewModel).month().undated.single()
+        viewModel.onAnswerUndated(ana.id, line, MealBalance(0, 2, 0))
+
+        val later = scan(monday, monday, id = 3, counter = 130, left = MealBalance(31, 17, 31))
+        history.histories.update { (own) -> listOf(own.copy(scans = own.scans + later)) }
+
+        val lines = state(viewModel).month().undated
+        assertEquals(MealBalance(0, 2, 0), lines.single { it.days == line.days }.left)
+        assertEquals(1, lines.count { it.days != line.days }, "the later scan has a line of its own")
     }
 
     // Saving and turning on

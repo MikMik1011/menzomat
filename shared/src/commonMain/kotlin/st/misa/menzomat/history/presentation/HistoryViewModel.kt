@@ -187,8 +187,8 @@ class HistoryViewModel(
         mode.value = PeriodMode.Month
     }
 
-    override fun onAnswerMonth(studentId: Long, month: YearMonth, eaten: MealBalance?) {
-        viewModelScope.launch { history.answer(studentId, MonthAnswer(month, eaten)) }
+    override fun onCloseQuestion(studentId: Long, month: YearMonth) {
+        viewModelScope.launch { history.answer(studentId, MonthAnswer(month, eaten = null)) }
     }
 
     override fun onSetMeals(studentId: Long, day: CalendarDay, meal: Meal, count: Int) {
@@ -276,7 +276,6 @@ class HistoryViewModel(
                 canGoEarlier = month > first,
                 canGoLater = month < last,
                 hasMealsEver = hasMealsEver,
-                start = lines.firstOrNull { it.start?.start?.month == month }?.start,
             )
             PeriodMode.Year ->
                 ShownPeriod(summaryOf(month.year), month.year > first.year, month.year < last.year, hasMealsEver)

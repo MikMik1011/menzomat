@@ -2,7 +2,9 @@ package st.misa.menzomat.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -23,8 +25,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import st.misa.menzomat.ui.theme.spacing
 
 /** On no background of its own, selected or not: the [InfoCard] or the sheet a row sits in has one. */
@@ -37,9 +41,9 @@ private fun rowColors(content: Color = MaterialTheme.colorScheme.onSurface): Lis
     selectedTrailingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
 )
 
-/** The icon at the end of a row, which says where a tap leads. */
+/** An icon without a badge: at the end of a row it says where a tap leads. */
 @Composable
-private fun EndIcon(icon: ImageVector) = Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun RowIcon(icon: ImageVector) = Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
 
 /**
  * A label above a value, with optional [supporting] content under it and an optional [IconBadge]; the whole row is
@@ -98,13 +102,42 @@ fun ChoiceRow(
 /** A row that leaves the app when tapped; the trailing icon says so. */
 @Composable
 fun LinkRow(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ButtonRow(label, onClick, modifier, leading = { IconBadge(icon) }, trailing = { EndIcon(Icons.AutoMirrored.Rounded.OpenInNew) })
+    ButtonRow(label, onClick, modifier, leading = { IconBadge(icon) }, trailing = { RowIcon(Icons.AutoMirrored.Rounded.OpenInNew) })
 }
 
 /** A row that opens a choice in the app, as the chevron says. */
 @Composable
 fun MenuRow(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ButtonRow(label, onClick, modifier, leading = { IconBadge(icon) }, trailing = { EndIcon(Icons.AutoMirrored.Rounded.KeyboardArrowRight) })
+    ButtonRow(label, onClick, modifier, leading = { IconBadge(icon) }, trailing = { RowIcon(Icons.AutoMirrored.Rounded.KeyboardArrowRight) })
+}
+
+/**
+ * A row that opens a question about its [label], with a [detail] under it. Lower and in smaller text than the others,
+ * for a card with more than rows in it. A screen reader is told what a tap does ([onClickLabel]).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun OpenRow(
+    label: String,
+    detail: String?,
+    onClickLabel: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+) {
+    ListItem(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp).semantics {
+            role = Role.Button
+            onClick(onClickLabel, action = null)
+        },
+        leadingContent = icon?.let { { RowIcon(it) } },
+        trailingContent = { RowIcon(Icons.AutoMirrored.Rounded.KeyboardArrowRight) },
+        supportingContent = detail?.let { { Text(it, style = MaterialTheme.typography.bodySmall) } },
+        verticalAlignment = Alignment.CenterVertically,
+        colors = rowColors(),
+        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
+    ) { Text(label, style = MaterialTheme.typography.titleSmall) }
 }
 
 /**
