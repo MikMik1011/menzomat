@@ -232,6 +232,15 @@ class HistoryScreenTest {
         override fun onAnswerMonth(studentId: Long, month: YearMonth, eaten: MealBalance?) {
             calls += "answer $studentId $month ${eaten?.run { "$breakfast/$lunch/$dinner" }}"
         }
+        override fun onSetMeals(studentId: Long, day: CalendarDay, meal: Meal, count: Int) {
+            calls += "meals $studentId ${day.date} $meal $count"
+        }
+        override fun onNote(studentId: Long, date: LocalDate, meal: Meal, text: String) {
+            calls += "note $studentId $date $meal $text"
+        }
+        override fun onAnswerUndated(studentId: Long, line: UndatedLine, left: MealBalance) {
+            calls += "undated $studentId ${line.days} ${left.breakfast}/${left.lunch}/${left.dinner}"
+        }
     }
 
     private val actions = RecordingActions()

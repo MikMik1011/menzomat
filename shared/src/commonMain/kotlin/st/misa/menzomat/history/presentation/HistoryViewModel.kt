@@ -27,6 +27,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
+import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.profile.CardProfile
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
@@ -34,13 +35,16 @@ import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.card.displayName
 import st.misa.menzomat.core.domain.desfire.CardDump
+import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.MealDiary
+import st.misa.menzomat.history.domain.meals.UndatedLine
 import st.misa.menzomat.history.domain.meals.mealHistory
 import st.misa.menzomat.history.domain.meals.streakOn
 import st.misa.menzomat.history.domain.meals.summaryOf
 import st.misa.menzomat.history.domain.meals.withEntries
 import st.misa.menzomat.history.domain.model.MonthAnswer
 import st.misa.menzomat.history.domain.model.SavedStudent
+import st.misa.menzomat.history.domain.model.noteToKeep
 import st.misa.menzomat.history.domain.repository.CardStatus
 import st.misa.menzomat.history.domain.repository.HistoryRepository
 import st.misa.menzomat.history.domain.repository.SavedCardRepository
@@ -183,6 +187,27 @@ class HistoryViewModel(
 
     override fun onAnswerMonth(studentId: Long, month: YearMonth, eaten: MealBalance?) {
         viewModelScope.launch { history.answer(studentId, MonthAnswer(month, eaten)) }
+    }
+
+    override fun onSetMeals(studentId: Long, day: CalendarDay, meal: Meal, count: Int) {
+        viewModelScope.launch { history.setDayMeal(studentId, day.date, meal, day.numberToKeep(meal, count)) }
+    }
+
+    override fun onNote(studentId: Long, date: LocalDate, meal: Meal, text: String) {
+        viewModelScope.launch { history.setNote(studentId, date, meal, noteToKeep(text)) }
+    }
+
+    override fun onAnswerUndated(studentId: Long, line: UndatedLine, left: MealBalance) {
+        val start = line.start?.start
+        val eaten = line.numberToKeep(left)
+        viewModelScope.launch {
+            // The meals before a month's first scan are kept by their month, whose days move with what is known.
+            if (start != null) {
+                history.answer(studentId, MonthAnswer(start.month, eaten))
+            } else {
+                history.answerUndated(studentId, line.days, eaten)
+            }
+        }
     }
 
     private fun move(by: Int) {
