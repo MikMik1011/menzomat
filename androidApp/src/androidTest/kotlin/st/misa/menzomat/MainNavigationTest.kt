@@ -4,6 +4,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -13,8 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -194,6 +197,55 @@ class MainNavigationTest {
         rule.runOnIdle { assertTrue(tabs.isMoving) }
         rule.onNodeWithText("content of Card").performTouchInput { up() }
         rule.runOnIdle { assertFalse(tabs.isMoving) }
+    }
+
+    /**
+     * Swipes to History and, while it is still on its way there, puts a finger down and moves it so far at once that the
+     * content takes the drag over from the tabs.
+     */
+    private fun TouchInjectionScope.catchHistoryOnItsWay(direction: Offset) {
+        swipe(center + Offset(width * 0.2f, 0f), center - Offset(width * 0.2f, 0f), durationMillis = 100)
+        advanceEventTime(100)
+        down(center)
+        moveBy(direction * viewConfiguration.touchSlop * 2f)
+    }
+
+    @Test
+    fun aDragFromInsideThatCatchesATabOnItsWayHoldsIt() {
+        show { Text("content of $it", Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) }
+        rule.mainClock.autoAdvance = false
+        fun left() = rule.onNodeWithText("content of History").getUnclippedBoundsInRoot().left
+
+        rule.onRoot().performTouchInput {
+            catchHistoryOnItsWay(Offset(1f, 0f))
+            moveBy(Offset(10f, 0f))
+        }
+        val before = left()
+        rule.onRoot().performTouchInput { repeat(10) { moveBy(Offset(10f, 0f)) } }
+
+        val moved = with(rule.density) { (left() - before).toPx() }
+        assertTrue(moved in 99f..101f, "the finger moved 100 px and the tab $moved px")
+    }
+
+    @Test
+    fun aTabCaughtOnItsWayByAScrollDownStillGetsThere() {
+        show { tab ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Text("top of $tab")
+                Spacer(Modifier.height(3000.dp))
+            }
+        }
+        rule.mainClock.autoAdvance = false
+
+        // The finger stays down.
+        rule.onRoot().performTouchInput {
+            catchHistoryOnItsWay(Offset(0f, -1f))
+            repeat(20) { moveBy(Offset(0f, -10f), delayMillis = 50) }
+        }
+
+        assertFalse(tabs.isMoving)
+        tab(Res.string.nav_history).assertIsSelected()
+        rule.onNodeWithText("top of History").assertIsNotDisplayed()
     }
 
     @Test
