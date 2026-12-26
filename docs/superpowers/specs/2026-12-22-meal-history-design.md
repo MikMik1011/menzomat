@@ -301,7 +301,7 @@ The page scrolls when the screen is short.
   - A week is only as tall as its tallest stack of dots, so a week without meals takes no more room than its day numbers, and the calendar ends right under its last week.
   - **When a place is gray:** the meals before the last one of a day are over, since after a dinner there is no breakfast or lunch. **(decided with the user)** So on the day of the latest scan, which may not be over, only the places after its last meal are blank.
   - **When a place is blank:** that meal could have been eaten that day without the app knowing. It is undated over that day, or some meals between two scans could not be told. This is decided for each meal, on the days it could be from: inside a range of undated dinners a breakfast can still be gray.
-  - On the first day of a history, a top-up before the first scan can have hidden an earlier meal. It is not counted, and its place is gray, unless the student enters it with the meals before the first scan. **(my call)**
+  - On the first day of a history, a top-up before the first scan can have hidden an earlier meal. It is not counted unless the student enters it with the meals before the first scan, and its place is gray either way. **(my call)**
   - A replacement card can have been in use since the old card's last transaction, so the days from that one to the new card's first scan are not known. The card with the latest transaction is the one that goes on, also when an older one was scanned after it. **(my call)**
   - The legend carries each meal's total. Today is marked. Days after today are dimmed.
   - An undated range is a shaded band over its days. Ranges that overlap share one band. Under the calendar each range is written out with its meals. **(my call)**

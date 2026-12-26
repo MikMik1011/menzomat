@@ -15,7 +15,7 @@ interface HistoryActions {
     fun onEarlier()
     fun onLater()
     fun onOpenMonth(month: YearMonth)
-    /** [eaten] is null when the question is closed for good. */
+    /** [eaten] is null when the notice is closed without an answer. */
     fun onAnswerMonth(studentId: Long, month: YearMonth, eaten: MealBalance?)
 }
 
