@@ -149,7 +149,7 @@ private fun countedStart(
 
     val needsAnswer = if (earlier.isEmpty()) {
         if (scan.startsEmpty) return null
-        // The first month of a history is asked about also when only one total fits, unless there is nothing to pick.
+        // The first month of a history is asked about also when only one total fits, unless the last transaction shows it.
         start.choices.values.any { it.size > 1 }
     } else {
         val monthBefore = before?.numbers?.balanceMonth ?: return null

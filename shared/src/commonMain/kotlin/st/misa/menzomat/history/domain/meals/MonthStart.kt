@@ -17,7 +17,10 @@ data class MonthStart(
     val upTo: LocalDate,
     /** What the last transaction shows, counted on [upTo] already. */
     val shown: MealBalance,
-    /** The totals the student can pick for each meal, lowest first, [shown] always among them. */
+    /**
+     * The totals that could be right for each meal, lowest first, [shown] always among them. They only decide whether to
+     * ask: the student can enter any number.
+     */
     val choices: Map<Meal, List<Int>>,
     /** The lowest total that fits the card. */
     val suggested: MealBalance,
@@ -62,7 +65,7 @@ internal fun monthStart(numbers: ScanNumbers, carriesOver: Boolean, hasTenDayPer
     }
 
     val choices = Meal.entries.associateWith { meal ->
-        // A balance carried over hides how much was eaten, so any total can be picked.
+        // A balance carried over hides how much was eaten, so any total could be right.
         if (carriesOver) {
             (shown[meal]..maxOf(most, shown[meal])).toList()
         } else {

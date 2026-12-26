@@ -2178,6 +2178,24 @@ class HistoryScreenTest {
     @Test
     fun aLineThatIsGoneClosesTheQuestion() = assertCloses(state(summary = month(undated = listOf(laterLine()))))
 
+    /** Such a line is in both months, so it is still the one asked about. */
+    @Test
+    fun aQuestionOverAMonthsEndStaysOpenInTheOtherMonth() {
+        val days = LocalDate(2026, 11, 28)..LocalDate(2026, 12, 3)
+        val line = line(days.start, days.endInclusive, MealBalance(0, 2, 0), most = MealBalance(6, 6, 6))
+        val shown = mutableStateOf(state(summary = month(undated = listOf(line))))
+        show { shown.value }
+        tapTheUndatedLine("${days.start} – ${days.endInclusive}")
+        more(Res.string.meals_lunch).performClick()
+
+        shown.value = state(summary = month(meals = emptyMap(), undated = listOf(line), month = YearMonth(2026, 11)))
+
+        question("${days.start} – ${days.endInclusive}").assertIsDisplayed()
+        count(Res.string.meals_lunch, 3).assertIsDisplayed()
+        save()
+        assertEquals(listOf("undated 1 $days 0/3/0"), actions.calls)
+    }
+
     @Test
     fun theQuestionAndWhatWasPickedStayWhileTheStateLoadsAnew() {
         val shown = mutableStateOf(asking())
