@@ -7,7 +7,7 @@
 At a month’s first scan, History works out how many meals were already eaten that month. It takes off the ones it logged with a day and shows the rest as undated. Where the card can’t give the exact number, the app suggests one and the student can change it.
 
 - **Goal:** a month doesn’t look almost empty because logging started late.
-- **Not included:** months before the first scan, days for these meals, and any change to streaks, which count only meals with a day.
+- **Not included:** months before the first scan, and days for these meals.
 - **Must not happen:** a meal added that neither the card shows nor the student entered.
 
 With three scans in Novi Sad on 22, 23 and 24 December, the month goes from 4 meals to 20:
@@ -41,7 +41,7 @@ Belgrade sells meals in tens until the 20th, one by one from the 21st, and next 
 | Bought 3 single meals on the 22nd, ate 4 more | 4 | 8 | 9 or 19 |
 
 - A number below zero, or below what the last transaction shows, doesn’t fit.
-- More than two of a meal per day can’t be right, since [two a day is the limit](https://www.uns.ac.rs/index.php/studije/stud-servisi/stud-centar). Only the last transaction’s meals are suggested then.
+- A number above two of a meal per day doesn’t fit, since [two a day is the limit](https://www.uns.ac.rs/index.php/studije/stud-servisi/stud-centar). Only when no number fits are the last transaction’s meals suggested.
 
 ## The question
 
@@ -68,12 +68,15 @@ A notice on that month in History opens it, so nothing pops up during a scan.
 
 | First scan of the month | What happens |
 | --- | --- |
-| The first month of a history | Asks once, also for histories already started |
+| The first month of a history | Asks once, unless there is nothing to choose; also for histories already started |
 | Novi Sad, the month before was scanned too | Counts as today, no question |
 | Novi Sad, after a month without scans | Asks |
 | Belgrade, by the 10th | Adds the number as undated, no question |
 | Belgrade, after the 10th, only one number fits | Adds the number as undated, no question, except as below |
-| A replacement card, or a history started again after deleting it | No question, counts as today |
+| A replacement card | No question, counts as today |
+| A history deleted while history is on, which starts again | No question, counts as today |
+
+There is nothing to choose when every meal has a single number, the one the last transaction shows. A history deleted while history is off starts as a new one when history is turned on again, so it asks.
 
 In Belgrade after the 10th, the app asks when more than one number fits. It also asks when a meal has 0 left to buy and 0 on the card, and the number is above what the last transaction shows: that can be a meal the student doesn’t get, so only they can say.
 
@@ -91,7 +94,7 @@ The Belgrade part can be built now, with − and + moving by 10. A real card tha
 
 - [ ] Belgrade: a real card fits the rule of tens until the 20th. Nothing official was found.
 - [ ] Belgrade: left to buy starts the month at one of each meal per day.
-- [ ] Belgrade: whether meals bought ahead for the next month lower that month’s left to buy. If they don’t, the number by the 10th is only a minimum, and the app has to ask there too.
+- [ ] Belgrade: whether meals bought ahead for the next month lower that month’s left to buy. If they don’t, the number by the 10th is only a minimum: the app has to ask there too, and the choices also need higher numbers.
 - [ ] Belgrade: the day left to buy falls around the 11th and the 21st.
 - [ ] A card with lunch only: what it holds for breakfast and dinner. If it holds 0 left, the suggestion can be too high late in the month.
 

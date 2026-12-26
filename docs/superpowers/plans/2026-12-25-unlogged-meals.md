@@ -122,7 +122,7 @@ internal fun mealHistory(
 
 A readable scan starts a month when no earlier readable scan of any card has the same balance month, and one of these holds:
 
-- It is the very first readable scan and not `startsEmpty`. This one always needs an answer.
+- It is the very first readable scan and not `startsEmpty`. This one needs an answer unless every meal has a single choice.
 - It has an earlier scan of the same card from an older balance month, except the month right before where meals carry over. This one needs an answer only when it isn’t certain.
 
 The total is the answer, or `suggested` when no answer is needed. A closed question leaves the month out of `starts`. The total minus `shown`, never below 0, becomes a `MealRecord` from the 1st to `upTo`. Each meal in it also becomes a `PossibleMeal` over those days, so the calendar doesn’t call it skipped.

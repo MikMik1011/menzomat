@@ -125,13 +125,15 @@ The same key is used for saved cards and history: **city (profile id) + faculty 
 
 `scans`, only while history is on: id, student id, card uid, first seen, last seen, balance month, last transaction date, transaction counter, cash balance, breakfast/lunch/dinner for each of: balance, left to buy, bought for next month, last transaction, and whether the history starts empty here (see "The first scan").
 
+`month_answers`, what a student said about the meals before a month's first scan: student id, month, and the breakfasts, lunches and dinners they entered, all empty when they closed the question.
+
 `dismissed_cards`: card uid.
 
 `saved_cards`: student id, when the card was read, and that latest card as JSON.
 
 - A scan whose numbers all equal the student's latest row for the same card adds no row; it only moves that row's "last seen". This keeps later date ranges short.
 - Rows are ordered by id, not by clock time, since the phone's clock can change.
-- Deleting a history deletes that student's scans, not the saved card. **(my call)** While history is on and the card is saved, a new history starts from its copy, but without the meals the copy already shows: they were just deleted.
+- Deleting a history deletes that student's scans and answers, not the saved card. **(my call)** While history is on and the card is saved, a new history starts from its copy, but without the meals the copy already shows: they were just deleted.
 - A student with neither a saved card nor scans is removed.
 - Nothing expires. **(my call)**
 
