@@ -3,7 +3,9 @@ package st.misa.menzomat.card.presentation.widget
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.YearMonth
@@ -18,9 +20,12 @@ import st.misa.menzomat.card.domain.model.ThemeMode
 import st.misa.menzomat.card.domain.model.UpcomingMeal
 import st.misa.menzomat.card.domain.model.nextMeal
 import st.misa.menzomat.card.domain.profile.DecodedDump
+import st.misa.menzomat.card.domain.profile.ProfileResolver
 import st.misa.menzomat.card.domain.profile.StoredCard
 import st.misa.menzomat.card.domain.profile.StoredCardDecoder
+import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
+import st.misa.menzomat.history.domain.repository.SavedCardRepository
 
 /** What the home-screen widget shows. Never anything personal: a home screen is visible to anyone. */
 sealed interface MealsWidgetState {
@@ -83,8 +88,34 @@ fun MealsWidgetState.refreshAt(now: LocalDateTime): LocalDateTime? = when (this)
 /** Everything the widget is drawn from apart from the clock. A new value means the widget must be redrawn. */
 data class WidgetInput(val stored: StoredCard, val themeMode: ThemeMode, val useDynamicColor: Boolean)
 
-fun widgetInputs(decoder: StoredCardDecoder, settings: SettingsRepository): Flow<WidgetInput> = combine(
-    decoder.storedCard,
-    settings.settings.map { it.themeMode to it.useDynamicColor }.distinctUntilChanged(),
-) { stored, (themeMode, useDynamicColor) -> WidgetInput(stored, themeMode, useDynamicColor) }
-    .distinctUntilChanged()
+/**
+ * The widget shows the saved card read last: neither a card that is not saved nor opening another saved one takes its
+ * place. While no card is saved, it shows the last one read, as the app does. Until the saved cards answer there is no
+ * input, since that card may not be saved: a placed widget stays as it is. Never collects [CardRepository.scans], which
+ * would start the NFC reader.
+ */
+fun widgetInputs(
+    cards: CardRepository,
+    savedCards: SavedCardRepository,
+    settings: SettingsRepository,
+    resolver: ProfileResolver,
+): Flow<WidgetInput> {
+    val card = combine(cards.lastDump, savedCards.lastRead) { last, lastSaved -> lastSaved ?: last }
+    return combine(
+        StoredCardDecoder(card, settings, resolver).storedCard,
+        settings.settings.map { it.themeMode to it.useDynamicColor }.distinctUntilChanged(),
+    ) { stored, (themeMode, useDynamicColor) -> WidgetInput(stored, themeMode, useDynamicColor) }
+        .distinctUntilChanged()
+}
+
+/**
+ * The inputs that placed widgets still have to be redrawn for, when the app started at [startedAtEpochMillis]. They
+ * already show the first one, unless its card was read since: a tapped card starts the app, and can be read before the
+ * saved cards answer.
+ */
+fun Flow<WidgetInput>.notShownYet(startedAtEpochMillis: Long): Flow<WidgetInput> = withIndex()
+    .filter { (index, input) ->
+        val card = input.stored.decoded?.dump
+        index > 0 || (card != null && card.readAtEpochMillis >= startedAtEpochMillis)
+    }
+    .map { (_, input) -> input }

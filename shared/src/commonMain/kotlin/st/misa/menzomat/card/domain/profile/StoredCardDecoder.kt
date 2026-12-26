@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.StudentCard
-import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.core.domain.desfire.CardDump
 
@@ -23,17 +22,17 @@ sealed interface DecodedDump {
 data class StoredCard(val selection: ProfileSelection, val decoded: DecodedDump?)
 
 /**
- * Decodes the stored card with the user's profile selection, for the app and the home-screen widget alike, so both
- * show the same thing. It never collects [CardRepository.scans], which would start the NFC reader.
+ * Decodes [card] with the user's profile selection. The app and the home-screen widget both use it, so a card looks the
+ * same in both.
  */
 class StoredCardDecoder(
-    repository: CardRepository,
+    card: Flow<CardDump?>,
     settings: SettingsRepository,
     private val resolver: ProfileResolver,
 ) {
     val storedCard: Flow<StoredCard> = combine(
-        // The dump and the settings share one store, so every settings write sends the same dump again.
-        repository.lastDump.distinctUntilChanged(),
+        // The last card read and the settings share one store, so every settings write sends the same dump again.
+        card.distinctUntilChanged(),
         settings.settings.map { it.selection }.distinctUntilChanged(),
     ) { dump, selection -> StoredCard(selection, dump?.let { decode(it, selection) }) }
 

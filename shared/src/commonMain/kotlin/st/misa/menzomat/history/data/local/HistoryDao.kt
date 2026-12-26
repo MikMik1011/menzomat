@@ -32,6 +32,10 @@ internal interface HistoryDao {
     @Query("SELECT * FROM saved_cards")
     suspend fun savedCards(): List<SavedCardEntity>
 
+    /** The one read last first. */
+    @Query("SELECT * FROM saved_cards ORDER BY read_at DESC")
+    fun savedCardsLastReadFirst(): Flow<List<SavedCardEntity>>
+
     @Query("SELECT * FROM saved_cards WHERE student_id = :studentId")
     suspend fun savedCard(studentId: Long): SavedCardEntity?
 

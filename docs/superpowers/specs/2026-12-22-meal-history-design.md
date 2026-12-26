@@ -31,7 +31,7 @@ Saving a card is the only thing asked per card. History is one switch on top of 
 - A list of past meals, or a line that spells out a tapped day: both tried in the mockups and dropped, since they repeated the calendar. Days are not tappable.
 - Showing top-ups, forecasts, export or import, sync, leaderboards.
 - Anything that needs the internet.
-- Changes to the home-screen widget.
+- Changes to the home-screen widget, other than which card it shows.
 
 ## What would make it a failure
 
@@ -74,8 +74,9 @@ Storage is a Room 3 database (`androidx.room3`). It has its own package, so it c
 ### Going back to a saved card
 
 - **From the name** on the Card tab: with another saved card to go to, the name has an arrow, and the whole header (name, faculty, year and index) opens a dropdown with the saved cards and the card on screen. The rest of the card screen stays as it is. A card the app does not recognize has no name, so with a saved card to go to it gets the same header, as "Unknown cardholder". **(my call)**
-- **Opening one makes it the current card,** exactly as if it had just been read, but without a scan: nothing is added to history, and the widget, History's selection and "Report a bug" follow it. The numbers are those of its last scan. **(my call)**
+- **Opening one makes it the current card,** exactly as if it had just been read, but without a scan: nothing is added to history, and History's selection and "Report a bug" follow it. The numbers are those of its last scan. **(my call)**
 - A card that is not saved is not kept: after switching away, it has to be scanned again.
+- **The widget shows the saved card read last.** A card that is not saved, such as a friend's, does not change it. **(decided with the user)** Opening another saved card is not a scan, so it does not change it either, and while no card is saved, the widget shows the last card read, as today. **(my call)**
 
 ### Deleting a saved card
 

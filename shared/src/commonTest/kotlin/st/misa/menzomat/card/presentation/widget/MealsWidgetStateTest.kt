@@ -1,5 +1,6 @@
 package st.misa.menzomat.card.presentation.widget
 
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.YearMonth
@@ -18,7 +19,6 @@ import st.misa.menzomat.card.domain.profile.StoredCardDecoder
 import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.AppDump
 import st.misa.menzomat.core.domain.desfire.CardDump
-import st.misa.menzomat.fake.FakeCardRepository
 import st.misa.menzomat.fake.FakeSettingsRepository
 import st.misa.menzomat.fake.StubProfile
 import kotlin.test.Test
@@ -36,7 +36,7 @@ class MealsWidgetStateTest {
     private val mondayNoon = LocalDateTime(2026, 12, 14, 12, 0)
 
     private fun decode(profile: CardProfile): DecodedDump =
-        StoredCardDecoder(FakeCardRepository(), FakeSettingsRepository(), ProfileResolver(ProfileRegistry(listOf(profile))))
+        StoredCardDecoder(emptyFlow(), FakeSettingsRepository(), ProfileResolver(ProfileRegistry(listOf(profile))))
             .decode(dump, ProfileSelection.Auto)
 
     private fun state(
