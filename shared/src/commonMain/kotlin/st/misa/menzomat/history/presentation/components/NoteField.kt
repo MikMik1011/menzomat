@@ -1,6 +1,9 @@
 package st.misa.menzomat.history.presentation.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -11,12 +14,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +36,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +59,8 @@ import st.misa.menzomat.shared.resources.history_note_edit
 import st.misa.menzomat.ui.components.ButtonLabel
 import st.misa.menzomat.ui.theme.spacing
 
+private val FIELD_LINE = 2.dp
+
 /** What is being written, or null while the note is not open. */
 internal val DraftSaver: Saver<TextFieldValue?, Any> = Saver(
     save = { draft -> draft?.let { with(TextFieldValue.Saver) { save(it) } } },
@@ -62,7 +69,7 @@ internal val DraftSaver: Saver<TextFieldValue?, Any> = Saver(
 
 /**
  * The [note] of a meal, or the offer to add one. A tap turns it into a text field for the [draft]. [onSave] gets the text
- * with the button under it, when the field loses the focus or goes away and when the app is left, but only if it changed.
+ * with the Save button in its box, when the field loses the focus or goes away and when the app is left, but only if it changed.
  */
 @Composable
 internal fun NoteField(note: String?, mealName: String, draft: MutableState<TextFieldValue?>, onSave: (String) -> Unit) {
@@ -103,12 +110,22 @@ internal fun NoteField(note: String?, mealName: String, draft: MutableState<Text
         var hadFocus by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { focus.requestFocus() }
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) { save() }
-        // The field brings itself above the keyboard, but not what is under it.
+        // One box for the text and the button. The field brings itself above the keyboard, but not what is under it.
         val whole = remember { BringIntoViewRequester() }
         val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
         LaunchedEffect(keyboard) { if (keyboard > 0) whole.bringIntoView() }
-        Column(Modifier.bringIntoViewRequester(whole), horizontalAlignment = Alignment.End) {
-            OutlinedTextField(
+        val shape = MaterialTheme.shapes.large
+        Column(
+            Modifier
+                .padding(top = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.extraSmall)
+                .bringIntoViewRequester(whole)
+                .background(MaterialTheme.colorScheme.surface, shape)
+                .border(FIELD_LINE, MaterialTheme.colorScheme.primary, shape)
+                // The sheet would take a tap beside the button for one beside the note.
+                .pointerInput(focus) { detectTapGestures { focus.requestFocus() } },
+            horizontalAlignment = Alignment.End,
+        ) {
+            TextField(
                 value = written,
                 onValueChange = { new ->
                     val text = cutToNote(new.text)
@@ -117,7 +134,6 @@ internal fun NoteField(note: String?, mealName: String, draft: MutableState<Text
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = MaterialTheme.spacing.extraSmall)
                     .focusRequester(focus)
                     .onFocusChanged {
                         if (hadFocus && !it.isFocused) {
@@ -130,19 +146,20 @@ internal fun NoteField(note: String?, mealName: String, draft: MutableState<Text
                 // the field's own node. A label would show, and a suffix this small does not.
                 suffix = { Box(Modifier.size(1.dp).semantics { text = AnnotatedString(edit) }) },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                minLines = 2,
-                shape = MaterialTheme.shapes.small,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
                 ),
             )
-            FilledTonalButton(
+            Button(
                 onClick = {
                     save()
                     draft.value = null
                 },
                 shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.padding(end = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.small),
             ) { ButtonLabel(stringResource(Res.string.card_save_confirm)) }
         }
     }

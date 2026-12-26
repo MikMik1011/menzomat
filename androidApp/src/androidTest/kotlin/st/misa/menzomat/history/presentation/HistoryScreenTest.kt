@@ -1144,6 +1144,19 @@ class HistoryScreenTest {
     }
 
     @Test
+    fun aTapBesideSaveInItsBoxKeepsTheFieldOpen() {
+        show(withDays())
+        write()
+
+        val save = rule.onNodeWithText(string(Res.string.card_save_confirm)).assertIsDisplayed().assertIsEnabled()
+        save.performTouchInput { click(Offset(-40f, centerY)) }
+        rule.waitForIdle()
+
+        noteField().assertIsFocused()
+        assertEquals(emptyList<String>(), actions.calls)
+    }
+
+    @Test
     fun saveKeepsTheNoteAndClosesTheField() {
         show(withDays())
         open(14)
