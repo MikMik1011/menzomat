@@ -54,10 +54,11 @@ data class UndatedLine(
 
     /**
      * The number to keep so that [left] stays without a day, or null when it is what the app counts. A meal that was not
-     * changed keeps its number: [onDays] can have more of it, and a later scan can take those off the line.
+     * changed keeps its number: [onDays] can have more of it, and a later scan can take those off the line. The
+     * suggestion as a whole brings back the app's numbers.
      */
     fun numberToKeep(left: MealBalance): MealBalance? {
-        val kept = mealBalance {
+        val kept = if (left == suggested) app else mealBalance {
             when (left[it]) {
                 asked[it] -> if (hasNumber) number[it] else app[it]
                 suggested[it] -> app[it]

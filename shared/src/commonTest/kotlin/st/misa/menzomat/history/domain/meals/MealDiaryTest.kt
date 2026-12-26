@@ -335,7 +335,8 @@ class MealDiaryTest {
                     val isOnItsDay = line.start != null && line.days.start == line.days.endInclusive
 
                     if (isOnItsDay) {
-                        val onDay = line.onDays + left
+                        // The suggestion brings back the app's number, also when the student had put more on the day.
+                        val onDay = if (left == line.suggested) line.app else line.onDays + left
                         assertEquals(onDay + line.start.start.shown, line.numberToKeep(left), "$case $line $left")
                         assertEquals(onDay, diary.days[line.days.start]?.entered ?: MealBalance.NONE, "$case $line $left")
                         assertEquals(onDay, after[line.days]?.onDays, "$case $line $left")
@@ -449,13 +450,13 @@ class MealDiaryTest {
         val card = Scans(lunchScans)
         fun line(entries: Entries) = card.diary(entries).lines.single { it.start == null }
         val added = Entries(listOf(dinners(17, 1)), months = listOf(MonthAnswer(december, eaten = null)))
-        // Two dinners with the one on the 17th, where the second is put too.
-        val both = added.with(line(added), m(0, 1, 1)).copy(dayMeals = listOf(dinners(17, 2)))
-        assertEquals(m(0, 1, 0), line(both).left)
+        // Two dinners with the one on the 17th, where the second is put too. Breakfast is not the suggestion.
+        val both = added.with(line(added), m(1, 1, 1)).copy(dayMeals = listOf(dinners(17, 2)))
+        assertEquals(m(1, 1, 0), line(both).left)
 
-        val changed = both.with(line(both), m(0, 2, 0))
+        val changed = both.with(line(both), m(1, 2, 0))
 
-        assertEquals(m(0, 2, 1), line(changed.copy(dayMeals = listOf(dinners(17, 1)))).left)
+        assertEquals(m(1, 2, 1), line(changed.copy(dayMeals = listOf(dinners(17, 1)))).left)
     }
 
     @Test
@@ -483,6 +484,40 @@ class MealDiaryTest {
             assertEquals(m(0, 3, 0), card.totalOf(changed.copy(dayMeals = emptyList())), case)
             assertEquals(m(0, 3, 1), later.totalOf(changed), case)
         }
+    }
+
+    @Test
+    fun `saving the suggestion of a line drops the number of a meal that was put on a day`() {
+        val card = Scans(lunchScans)
+        fun line(entries: Entries) = card.diary(entries).lines.single { it.start == null }
+        val closed = Entries(emptyList(), months = listOf(MonthAnswer(december, eaten = null)))
+        val raised = closed.with(line(closed), m(0, 3, 1)).copy(dayMeals = listOf(dinners(17, 1)))
+        assertEquals(m(0, 3, 0), line(raised).left)
+        assertEquals(m(0, 2, 0), line(raised).suggested)
+
+        val saved = raised.with(line(raised), line(raised).suggested)
+
+        assertEquals(emptyList(), saved.undated)
+        val withDinner = numbers(17, m(0, 1, 1), counter = 114, balance = m(10, 12, 9), left = m(5, 5, 5))
+        assertEquals(1, Scans(lunchScans + scanOn(december(18), withDinner)).totalOf(saved).dinner)
+    }
+
+    @Test
+    fun `saving the suggestion for the days before the first scan brings back the whole of it`() {
+        val first = scanOn(december(22), numbers(22, m(0, 1, 0), balance = m(26, 20, 26)))
+        val card = Scans(listOf(first))
+        val open = Entries(emptyList())
+        val start = assertNotNull(card.diary(open).lines.single().start).start
+        val answered = open.copy(months = listOf(MonthAnswer(december, start.suggested + m(0, 1, 1))))
+            .copy(dayMeals = listOf(dinners(22, 1)))
+        val line = card.diary(answered).lines.single()
+        assertEquals(line.suggested + m(0, 1, 0), line.left)
+
+        val saved = answered.with(line, line.suggested)
+
+        assertEquals(listOf(MonthAnswer(december, start.suggested)), saved.months)
+        val withDinner = numbers(22, m(0, 1, 1), counter = 103, balance = m(26, 20, 25))
+        assertEquals(1, Scans(listOf(first, scanOn(december(23), withDinner))).totalOf(saved).dinner)
     }
 
     @Test
