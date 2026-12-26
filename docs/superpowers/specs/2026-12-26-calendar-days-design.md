@@ -64,7 +64,7 @@ Each meal in the sheet has one of three labels. The app already tells the first 
 
 The student can add a breakfast, lunch or dinner to any day up to today, also when the scans show none, and take off every meal the last transaction doesn’t show (decided with the user). So for each meal of a day **the last transaction comes first, then the student’s number, then what the app calculates**. How it counts is my call:
 
-- **Undated first:** when the day is in an undated range that still has that meal, one is taken from there and the total stays the same. If several ranges cover the day, a range between two scans that still has the meal by the app’s own number goes before the one from before a month’s first scan, and the student’s answers never change which one it is.
+- **Undated first:** when the day is in an undated range that still has that meal, one is taken from there and the total stays the same. If several ranges cover the day, a range between two scans that still has the meal by the app’s own number (of two, the first to end) goes before the one from before a month’s first scan, and the student’s answers never change which one it is.
 - **Otherwise one more:** the totals of that month and year go up by one.
 - **No meal twice:** the app keeps how many of a meal the student says the day had. A lunch added by hand and then read from the card stays one lunch. It changes to “Last transaction” and counts for the streak. When a later scan finds undated meals over that day, the added one is taken from those.
 - **− on an added meal:** it becomes undated again, or the total goes down.
