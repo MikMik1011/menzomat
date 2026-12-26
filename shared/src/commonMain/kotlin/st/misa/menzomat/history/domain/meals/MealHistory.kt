@@ -118,8 +118,8 @@ internal fun mealHistory(
 }
 
 /**
- * The start of the month that [scan] is the first to show, with the total the student answered or the card leaves no
- * doubt about, or none while that is asked. Null when there is nothing to add or ask: the month was scanned before, the
+ * The start of the month that [scan] is the first to show, with the total the student answered or one that needs no
+ * answer, or none while that is asked. Null when there is nothing to add or ask: the month was scanned before, the
  * app has nothing to start from, the scan before it counts those meals, or the question was closed. [earlier] are the
  * scans before it, [before] the latest of them of the same card.
  */
@@ -135,8 +135,9 @@ private fun countedStart(
     if (earlier.any { it.numbers.balanceMonth == start.month }) return null
 
     val needsAnswer = if (earlier.isEmpty()) {
-        // The first month of a history is always asked about, even when only one total fits.
-        if (scan.startsEmpty) return null else true
+        if (scan.startsEmpty) return null
+        // The first month of a history is asked about also when only one total fits, unless there is nothing to pick.
+        start.choices.values.any { it.size > 1 }
     } else {
         val monthBefore = before?.numbers?.balanceMonth ?: return null
         // A balance carried into the next month is compared with the scan before it, which counts those meals.
@@ -145,7 +146,8 @@ private fun countedStart(
     }
 
     val answer = answers.firstOrNull { it.month == start.month }
-    val total = if (answer != null) answer.eaten ?: return null else start.suggested.takeUnless { needsAnswer }
+    if (answer != null && answer.eaten == null) return null
+    val total = answer?.eaten ?: start.suggested.takeUnless { needsAnswer }
     return CountedStart(start, total)
 }
 

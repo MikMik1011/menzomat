@@ -492,6 +492,14 @@ class MealHistoryTest {
     }
 
     @Test
+    fun `a first month that leaves no choice asks nothing`() {
+        val history = belgrade(scan(december(5), m(0, 1, 0), balance = m(0, 9, 0), left = m(31, 21, 31)))
+
+        assertEquals(m(0, 1, 0), history.starts.single().total)
+        assertEquals(1, history.mealCount())
+    }
+
+    @Test
     fun `an answer adds the rest without a day`() {
         val history = noviSad(decemberScans, answered(m(0, 4, 13)))
 
