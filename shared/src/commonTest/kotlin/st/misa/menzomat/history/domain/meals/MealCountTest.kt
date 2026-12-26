@@ -483,10 +483,24 @@ class MealCountTest {
     }
 
     @Test
-    fun `meals carried over twice that stay on the card take nothing from the count`() {
+    fun `a lunch the last transaction shows counts also when expired meals stay on the card`() {
         val meals = mealsAfterCarryOver(balance = m(0, 14, 0), leftBefore = m(30, 30, 30))
 
         assertEquals(oneLunchAfterCarryOver, meals)
+    }
+
+    /** Of the ten lunches four are from October, and none of the three dinners. */
+    @Test
+    fun `only as many as may have expired are taken off and only from that meal`() {
+        val before = numbers(28, m(0, 1, 0), balance = m(0, 10, 3), left = m(30, 24, 27), month = YearMonth(2026, 11))
+        val meals = newMeals(
+            before = before.copy(lastTransactionDate = LocalDate(2026, 11, 28)),
+            after = numbers(3, m(0, 1, 0), counter = 113, balance = m(0, 2, 1), left = m(31, 31, 31)),
+            carriesOver = true,
+            hasTenDayPeriods = false,
+        )
+
+        assertEquals(result(shown = m(0, 1, 0), hidden = m(0, 3, 2), isComplete = false), meals)
     }
 
     @Test

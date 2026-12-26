@@ -48,7 +48,7 @@ internal data class DatedMeals(
  * Null when a last transaction or its date is missing: such a scan is left out. [carriesOver] is the city's
  * `CardProfile.carriesMealsOver`: there the balance goes on in a new month, so it still tells what was eaten.
  * [hasTenDayPeriods] is its `CardProfile.hasTenDayPeriods`: there left to buy also falls without a purchase.
- * Meals carried over into the month of [before] expire when it ends, so they fall off the card without being eaten.
+ * Meals carried over into the month of [before] expire when it ends, so they may fall off the card without being eaten.
  *
  * The transaction counter only says whether the card was used, never how much: two dinners paid at once raise it as
  * much as one.
