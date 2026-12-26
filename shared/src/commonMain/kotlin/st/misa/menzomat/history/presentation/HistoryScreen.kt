@@ -3,6 +3,7 @@ package st.misa.menzomat.history.presentation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,9 +18,11 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -41,6 +44,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -56,6 +60,7 @@ import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.history.presentation.components.ModeSwitch
 import st.misa.menzomat.history.presentation.components.PeriodBar
 import st.misa.menzomat.history.presentation.components.PeriodCard
+import st.misa.menzomat.history.presentation.components.StreakCard
 import st.misa.menzomat.history.presentation.components.overlapping
 import st.misa.menzomat.history.presentation.components.rememberUnlessLeft
 import st.misa.menzomat.shared.resources.Res
@@ -94,7 +99,7 @@ import st.misa.menzomat.ui.theme.withoutBottom
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * The month and the year are two pages under the student. [isArriving] says that a swipe is still bringing the screen in:
+ * The month and the year are two pages under the student, or beside them on a wide page. [isArriving] says that a swipe is still bringing the screen in:
  * it then opens on the month whichever was left, and takes that for the user's choice only once it has arrived.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -132,7 +137,12 @@ fun HistoryScreen(
             contentWindowInsets = ScreenInsets.scaffold,
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(Res.string.nav_history), Modifier.titleStartingAt(titleInset + margin + MaterialTheme.spacing.small)) },
+                    title = {
+                        Text(
+                            stringResource(Res.string.nav_history),
+                            Modifier.titleStartingAt(titleInset + margin + MaterialTheme.spacing.small).semantics { heading() },
+                        )
+                    },
                     windowInsets = ScreenInsets.topBar,
                     scrollBehavior = scrollBehavior,
                     actions = {
@@ -142,11 +152,12 @@ fun HistoryScreen(
                                     studentToDelete = student.id
                                     nameToDelete = student.name
                                 },
+                                shapes = IconButtonDefaults.shapes(),
                             ) {
                                 Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.history_delete))
                             }
                         }
-                        IconButton(onClick = onOpenSettings) {
+                        IconButton(onClick = onOpenSettings, shapes = IconButtonDefaults.shapes()) {
                             Icon(Icons.Rounded.Settings, contentDescription = stringResource(Res.string.action_settings))
                         }
                     },
@@ -163,7 +174,6 @@ fun HistoryScreen(
                         modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        if (isReading) LinearProgressIndicator(Modifier.fillMaxWidth())
                         Column(
                             modifier = Modifier.contentMaxWidth().fillMaxWidth().heightIn(min = pageHeight).padding(
                                 start = margin,
@@ -177,9 +187,11 @@ fun HistoryScreen(
                                 if (hasPeriods) Alignment.Top else Alignment.CenterVertically,
                             ),
                         ) {
-                            Body(state, actions, today, pages, nfcStatus, onOpenNfcSettings, onAsk = { monthQuestion = it })
+                            Body(state, actions, today, pages, hasRoomBesideAPeriod(pageWidth), nfcStatus, onOpenNfcSettings, onAsk = { monthQuestion = it })
                         }
                     }
+                    // Over the page, so it neither scrolls away nor moves what is under it.
+                    if (isReading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
         }
@@ -255,12 +267,21 @@ private fun rememberPeriodPages(
 
 private val MONTH_TIMEOUT = 300.milliseconds
 
+/** What a period has on a narrow phone. With less, its days and months would be too small. */
+private val NARROWEST_PERIOD = 328.dp
+
+/** Room for the student and the period next to each other. It takes a wider page than the cards of the Card tab. */
+@Composable
+private fun hasRoomBesideAPeriod(pageWidth: Dp): Boolean =
+    pageWidth - screenMargin() * 2 - MaterialTheme.spacing.medium >= NARROWEST_PERIOD * 2
+
 @Composable
 private fun Body(
     state: HistoryUiState,
     actions: HistoryActions,
     today: LocalDate,
     pages: PagerState,
+    isWide: Boolean,
     nfcStatus: NfcStatus,
     onOpenNfcSettings: () -> Unit,
     onAsk: (MonthQuestion) -> Unit,
@@ -286,6 +307,24 @@ private fun Body(
             action = { NoticeTextAction(stringResource(Res.string.card_save_confirm), onClick = { actions.onSaveCard(unsaved.uid) }) },
         )
     }
+    if (isWide) {
+        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+                Student(state, selected, actions, today, pages)
+            }
+            // Slides out in the gap, not over the student.
+            Periods(state, selected.id, actions, today, pages, sides = MaterialTheme.spacing.medium, onAsk, Modifier.weight(1f))
+        }
+    } else {
+        Student(state, selected, actions, today, pages)
+        // As wide as the page, so a period slides out at its edge and not at the margin.
+        Periods(state, selected.id, actions, today, pages, sides = screenMargin(), onAsk)
+    }
+}
+
+/** What stays while the periods are turned: who it is, their streak, and the switch between month and year. */
+@Composable
+private fun Student(state: HistoryUiState, selected: StudentOption, actions: HistoryActions, today: LocalDate, pages: PagerState) {
     StudentHeader(
         name = selected.name,
         lines = listOfNotNull(selected.faculty?.let { facultyName(it) }, selected.details),
@@ -293,10 +332,26 @@ private fun Body(
         selectedId = selected.id,
         onSelect = actions::onSelectStudent,
     )
+    // The student's, not the period's: never under the periods, whose heights differ, so it stays where it is.
+    state.streak?.let { StreakCard(it, today) }
     ModeSwitch(
         isYear = pages.currentPage == PeriodMode.Year.ordinal,
         onSelectYear = { pages.requestScrollToPage((if (it) PeriodMode.Year else PeriodMode.Month).ordinal) },
     )
+}
+
+/** The month and the year, one of them at a time. They slide out over [sides], the free space next to them. */
+@Composable
+private fun Periods(
+    state: HistoryUiState,
+    studentId: Long,
+    actions: HistoryActions,
+    today: LocalDate,
+    pages: PagerState,
+    sides: Dp,
+    onAsk: (MonthQuestion) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var monthToOpen by remember { mutableStateOf<YearMonth?>(null) }
     val monthAtHand by rememberUpdatedState((state.monthPeriod?.summary as? MonthSummary)?.month)
     LaunchedEffect(monthToOpen) {
@@ -307,11 +362,9 @@ private fun Body(
         pages.requestScrollToPage(PeriodMode.Month.ordinal)
         monthToOpen = null
     }
-    val margin = screenMargin()
-    // As wide as the page, so a period slides out at its edge and not at the margin.
     HorizontalPager(
         state = pages,
-        modifier = Modifier.overlapping(sides = margin),
+        modifier = modifier.overlapping(sides = sides),
         verticalAlignment = Alignment.Top,
         // The whole screen turns them, not only this part.
         userScrollEnabled = false,
@@ -319,7 +372,7 @@ private fun Body(
         state.periodIn(PeriodMode.entries[page])?.let { period ->
             Period(
                 period,
-                selected.id,
+                studentId,
                 actions,
                 today,
                 onAsk = onAsk,
@@ -328,7 +381,7 @@ private fun Body(
                     monthToOpen = it
                 },
                 // Not the pager's own padding, with which it keeps the page before the last one at hand, out of sight.
-                modifier = Modifier.padding(horizontal = margin),
+                modifier = Modifier.padding(horizontal = sides),
             )
         }
     }
@@ -381,12 +434,12 @@ private fun NoHistory(state: HistoryUiState, actions: HistoryActions, nfcStatus:
                 Title(stringResource(Res.string.history_title))
                 Line(stringResource(Res.string.history_about))
                 Line(stringResource(Res.string.history_privacy))
-                Button(onClick = actions::onTurnOn) { Text(stringResource(Res.string.history_turn_on)) }
+                Button(onClick = actions::onTurnOn, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.history_turn_on)) }
             }
             card != null -> {
                 Badge(Icons.Rounded.History)
                 Title(card.name ?: stringResource(Res.string.holder_unknown))
-                Button(onClick = { actions.onSaveCard(card.uid) }) { Text(stringResource(Res.string.card_save)) }
+                Button(onClick = { actions.onSaveCard(card.uid) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.card_save)) }
             }
             // As on the card screen, where a card cannot be tapped either.
             nfcStatus == NfcStatus.Disabled -> NfcDisabledCard(hasCard = false, onTurnOn = onOpenNfcSettings)

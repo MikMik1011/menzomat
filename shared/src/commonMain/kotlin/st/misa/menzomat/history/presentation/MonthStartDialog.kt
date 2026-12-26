@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -82,7 +83,7 @@ internal fun MonthStartNotice(start: MonthStart, onEnter: () -> Unit, onDismiss:
         action = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 NoticeTextAction(stringResource(Res.string.history_start_enter), onEnter)
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.error_dismiss))
                 }
             }
@@ -146,7 +147,7 @@ private fun MealStepper(name: String, count: Int, choices: List<Int>, onPick: (I
 /** Off when there is nothing to go [to]. */
 @Composable
 private fun StepButton(icon: ImageVector, description: String, to: Int?, onPick: (Int) -> Unit) {
-    IconButton(onClick = { to?.let(onPick) }, modifier = Modifier.size(48.dp), enabled = to != null) {
+    IconButton(onClick = { to?.let(onPick) }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(48.dp), enabled = to != null) {
         Icon(icon, contentDescription = description)
     }
 }

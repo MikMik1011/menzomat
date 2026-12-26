@@ -65,11 +65,12 @@ fun ConfirmDialog(
     val isLow = !currentWindowAdaptiveInfo().windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
     DialogFrame(icon.takeUnless { content != null && isLow }, title, badgeColors, onDismiss, modifier, content) {
         Row(Modifier.fillMaxWidth().padding(top = spacing.large), horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
-            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            OutlinedButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                 ButtonLabel(dismissText)
             }
             Button(
                 onClick = onConfirm,
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 colors = if (destructive) {
                     ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
@@ -99,7 +100,7 @@ fun MessageDialog(icon: ImageVector, title: String, text: String, buttonText: St
             )
         },
     ) {
-        Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = spacing.large).heightIn(min = 48.dp)) {
+        Button(onClick = onDismiss, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().padding(top = spacing.large).heightIn(min = 48.dp)) {
             ButtonLabel(buttonText)
         }
     }

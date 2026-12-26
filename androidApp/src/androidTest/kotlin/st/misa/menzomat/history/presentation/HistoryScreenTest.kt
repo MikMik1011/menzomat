@@ -25,11 +25,13 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
@@ -42,7 +44,10 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -57,15 +62,18 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.junit.Rule
@@ -80,6 +88,7 @@ import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.CountedStart
 import st.misa.menzomat.history.domain.meals.MealRecord
+import st.misa.menzomat.history.domain.meals.MealStreak
 import st.misa.menzomat.history.domain.meals.MonthStart
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.PeriodSummary
@@ -94,6 +103,8 @@ import st.misa.menzomat.shared.resources.error_dismiss
 import st.misa.menzomat.shared.resources.faculty_ns_pmf
 import st.misa.menzomat.shared.resources.faculty_number
 import st.misa.menzomat.shared.resources.history_about
+import st.misa.menzomat.shared.resources.history_days_one
+import st.misa.menzomat.shared.resources.history_days_other
 import st.misa.menzomat.shared.resources.history_delete
 import st.misa.menzomat.shared.resources.history_delete_title
 import st.misa.menzomat.shared.resources.history_description
@@ -103,6 +114,7 @@ import st.misa.menzomat.shared.resources.history_later
 import st.misa.menzomat.shared.resources.history_month
 import st.misa.menzomat.shared.resources.history_more
 import st.misa.menzomat.shared.resources.history_no_meals
+import st.misa.menzomat.shared.resources.history_not_eaten
 import st.misa.menzomat.shared.resources.history_not_known
 import st.misa.menzomat.shared.resources.history_off
 import st.misa.menzomat.shared.resources.history_privacy
@@ -112,6 +124,8 @@ import st.misa.menzomat.shared.resources.history_start_change
 import st.misa.menzomat.shared.resources.history_start_enter
 import st.misa.menzomat.shared.resources.history_start_notice
 import st.misa.menzomat.shared.resources.history_start_question
+import st.misa.menzomat.shared.resources.history_streak
+import st.misa.menzomat.shared.resources.history_streak_best
 import st.misa.menzomat.shared.resources.history_title
 import st.misa.menzomat.shared.resources.history_turn_on
 import st.misa.menzomat.shared.resources.history_undated
@@ -129,6 +143,7 @@ import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.ui.theme.MenzomatTheme
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class HistoryScreenTest {
     @get:Rule
@@ -144,11 +159,11 @@ class HistoryScreenTest {
     private fun month(
         meals: Map<Int, MealBalance> = mapOf(17 to MealBalance(0, 1, 2)),
         undated: List<MealRecord> = emptyList(),
+        month: YearMonth = december,
     ) = MonthSummary(
-        month = december,
-        days = (1..31).map { day ->
-            val date = LocalDate(2026, 12, day)
-            CalendarDay(date, meals[day] ?: MealBalance(0, 0, 0), emptySet(), undated.any { date in it.days })
+        month = month,
+        days = month.days.map { date ->
+            CalendarDay(date, meals[date.day] ?: MealBalance(0, 0, 0), emptySet(), undated.any { date in it.days })
         },
         undated = undated,
         total = (meals.values + undated.map { it.meals }).fold(MealBalance(0, 0, 0), MealBalance::plus),
@@ -169,6 +184,7 @@ class HistoryScreenTest {
         canGoLater: Boolean = true,
         hasMealsEver: Boolean = true,
         start: CountedStart? = null,
+        streak: MealStreak? = null,
     ) = HistoryUiState(
         isLoaded = true,
         isOn = isOn,
@@ -178,6 +194,7 @@ class HistoryScreenTest {
         mode = if (summary is YearSummary) PeriodMode.Year else PeriodMode.Month,
         monthPeriod = ShownPeriod(summary as? MonthSummary ?: month(), canGoEarlier, canGoLater, hasMealsEver, start),
         yearPeriod = ShownPeriod(summary as? YearSummary ?: year, canGoEarlier, canGoLater, hasMealsEver),
+        streak = streak,
     )
 
     /** The start of December, up to its 22nd unless [upTo] says otherwise. [total] is null while it is asked for. */
@@ -347,11 +364,154 @@ class HistoryScreenTest {
         rule.onNodeWithText(string(Res.string.history_no_meals)).assertIsDisplayed()
     }
 
+    /** So many days, the current ones up to today and the best ones up to the end of March. */
+    private fun streak(current: Int, best: Int, bestEnd: LocalDate = LocalDate(2026, 3, 31)) = MealStreak(
+        current = if (current > 0) today.minus(current - 1, DateTimeUnit.DAY)..today else null,
+        best = bestEnd.minus(best - 1, DateTimeUnit.DAY)..bestEnd,
+    )
+
+    @Test
+    fun theMonthShowsTheStreak() {
+        show(state(streak = streak(1, 23)))
+        rule.onNodeWithText(string(Res.string.history_days_one, 1)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.history_days_other, 23)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theYearShowsTheStreak() {
+        show(state(summary = year, streak = streak(0, 23)))
+        rule.onNodeWithText(string(Res.string.history_days_other, 0)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theStreakStaysInAMonthWithoutMeals() {
+        show(state(summary = month(meals = emptyMap()), streak = streak(0, 23)))
+        rule.onNodeWithText(string(Res.string.history_streak_best)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aStreakSaysItsDates() {
+        show(state(streak = streak(3, 23)))
+        rule.onNodeWithText("20–22 DEC").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("9–31 MAR").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aStreakOfAnotherYearSaysWhichYear() {
+        show(state(streak = streak(0, 23, bestEnd = LocalDate(2025, 3, 31))))
+        rule.onNodeWithText("9–31 MAR 2025").performScrollTo().assertIsDisplayed()
+    }
+
+    /** At 0 days there are no dates, and the numbers are still on one line. */
+    @Test
+    fun theStreaksAreLevelWithoutACurrentOne() {
+        show(state(streak = streak(0, 23)))
+        val current = rule.onNodeWithText(string(Res.string.history_days_other, 0), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val best = rule.onNodeWithText(string(Res.string.history_days_other, 23), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(best.top, current.top)
+    }
+
+    /** Dates over a year's end are wide: they wrap, and do not push the halves under each other. */
+    @Test
+    fun longDatesOfAStreakWrap() {
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme {
+                    Box(Modifier.requiredWidth(360.dp)) {
+                        HistoryScreen(state(streak = streak(12, 23, bestEnd = LocalDate(2026, 1, 5))), actions, today, isReading = false, onOpenSettings = {})
+                    }
+                }
+            }
+        }
+        val current = rule.onNodeWithText(string(Res.string.history_streak), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val best = rule.onNodeWithText(string(Res.string.history_streak_best), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(current.top, best.top)
+        rule.assertNoWordIsBroken()
+    }
+
+    @Test
+    fun thereIsNoStreakCardWithoutAStreak() {
+        show(state(streak = null))
+        rule.onNodeWithText(string(Res.string.history_streak)).assertDoesNotExist()
+    }
+
+    /** What is shown can be changed. */
+    private fun showStreak(): MutableState<HistoryUiState> {
+        val shown = mutableStateOf(state(streak = streak(12, 23)))
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme { HistoryScreen(shown.value, actions, today, isReading = false, onOpenSettings = {}) }
+            }
+        }
+        return shown
+    }
+
+    private fun placeOfTheStreak() = rule.onNodeWithText(string(Res.string.history_streak)).getUnclippedBoundsInRoot()
+
+    @Test
+    fun theStreakIsAboveTheMonthAndTheYear() {
+        showStreak()
+
+        val streak = rule.onNodeWithText(string(Res.string.history_days_other, 12)).getUnclippedBoundsInRoot()
+        val switch = monthButton().getUnclippedBoundsInRoot()
+        assertTrue(streak.bottom <= switch.top, "$streak is not above $switch")
+    }
+
+    @Test
+    fun theStreakStaysInPlaceWhateverIsShown() {
+        val shown = showStreak()
+        val atFirst = placeOfTheStreak()
+        val undated = MealRecord(LocalDateRange(LocalDate(2026, 12, 3), LocalDate(2026, 12, 5)), MealBalance(0, 2, 0))
+
+        val months = mapOf(
+            "of four weeks" to month(month = YearMonth(2027, 2)),
+            "of six weeks" to month(month = YearMonth(2026, 11)),
+            "with undated meals" to month(undated = listOf(undated)),
+            "without meals" to month(meals = emptyMap()),
+        )
+        months.forEach { (name, month) ->
+            shown.value = state(summary = month, streak = streak(12, 23))
+            rule.waitForIdle()
+            assertEquals(atFirst, placeOfTheStreak(), "a month $name")
+        }
+        yearButton().performClick()
+        rule.waitForIdle()
+        assertEquals(atFirst, placeOfTheStreak(), "the year")
+    }
+
+    @Test
+    fun theStreakStaysInPlaceWhileThePeriodsAreSwiped() {
+        showStreak()
+        val atRest = placeOfTheStreak()
+
+        rule.onRoot().performTouchInput {
+            down(center)
+            repeat(4) { moveBy(Offset(-width / 10f, 0f), delayMillis = 50) }
+        }
+
+        rule.onNodeWithText("2026-12").assertExists()
+        rule.onNodeWithText("2026").assertExists()
+        assertEquals(atRest, placeOfTheStreak())
+        rule.onRoot().performTouchInput { up() }
+    }
+
     @Test
     fun aDayIsReadOutWithAllItsMeals() {
         show(state())
 
         val description = string(Res.string.history_description, "2026-12-17", meals(lunch = 1, dinner = 2))
+        rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aDayIsReadOutWithTheMealsThatWereNotEaten() {
+        val december17 = month().let { month ->
+            month.copy(days = month.days.map { if (it.date.day == 17) it.copy(notEaten = setOf(Meal.Breakfast)) else it })
+        }
+        show(state(summary = december17))
+
+        val notEaten = string(Res.string.history_not_eaten, string(Res.string.meals_breakfast))
+        val description = string(Res.string.history_description, "2026-12-17", "${meals(lunch = 1, dinner = 2)} · $notEaten")
         rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
     }
 
@@ -421,14 +581,122 @@ class HistoryScreenTest {
     }
 
     /** The screen alone at a fixed size, whatever bars the device has. */
-    private fun showAtFixedSize(state: () -> HistoryUiState) = rule.setContent {
+    private fun showAtFixedSize(width: Dp = 360.dp, state: () -> HistoryUiState) = rule.setContent {
         CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
             MenzomatTheme {
-                Box(Modifier.requiredSize(360.dp, 600.dp).consumeWindowInsets(WindowInsets.safeDrawing)) {
+                Box(Modifier.requiredSize(width, 600.dp).consumeWindowInsets(WindowInsets.safeDrawing)) {
                     HistoryScreen(state(), actions, today, isReading = false, onOpenSettings = {}, Modifier.testTag("screen"))
                 }
             }
         }
+    }
+
+    @Test
+    fun aWidePageHasThePeriodBesideTheStudent() {
+        showAtFixedSize(width = 800.dp) { state(streak = streak(12, 23)) }
+
+        val student = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+        val streak = placeOfTheStreak()
+        val switch = yearButton().getUnclippedBoundsInRoot()
+        val period = rule.onNodeWithText("2026-12").getUnclippedBoundsInRoot()
+        assertTrue(period.left >= switch.right, "$period is not beside $switch")
+        assertTrue(period.top < student.bottom, "$period is under $student")
+        assertTrue(student.bottom <= streak.top && streak.bottom <= switch.top, "$student, $streak and $switch are not under each other")
+    }
+
+    /** A period beside the student would be narrower there than on any phone. */
+    @Test
+    fun aPageThatIsNotWideEnoughHasThePeriodUnderTheStudent() {
+        showAtFixedSize(width = 640.dp) { state() }
+
+        val switch = yearButton().getUnclippedBoundsInRoot()
+        val period = rule.onNodeWithText("2026-12").getUnclippedBoundsInRoot()
+        assertTrue(period.top >= switch.bottom, "$period is not under $switch")
+    }
+
+    @Test
+    fun onAWidePageTheStreakStaysInPlaceWhileThePeriodsAreSwiped() {
+        showAtFixedSize(width = 800.dp) { state(streak = streak(12, 23)) }
+        val atRest = placeOfTheStreak()
+
+        // On the student, which is not on the pages that turn.
+        rule.onNodeWithText("Ana Anić").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+
+        yearButton().assertIsSelected()
+        rule.onNodeWithText("2026-12").assertDoesNotExist()
+        assertEquals(atRest, placeOfTheStreak())
+    }
+
+    private val fullYear = YearSummary(2026, List(12) { MealBalance(it, 10, 20) }, MealBalance(66, 120, 240))
+
+    private fun monthOfTheYear(number: Int): SemanticsNodeInteraction {
+        val lunchAndDinner = meals(lunch = 10, dinner = 20)
+        val breakfast = string(Res.string.meal_times, string(Res.string.meals_breakfast), number - 1)
+        val name = YearMonth(2026, number).toString()
+        return rule.onNodeWithContentDescription(
+            string(Res.string.history_description, name, if (number == 1) lunchAndDinner else "$breakfast · $lunchAndDinner"),
+        )
+    }
+
+    @Test
+    fun theMonthsOfAYearAreWideEnoughToTap() {
+        val width = mutableStateOf(360.dp)
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme {
+                    Box(Modifier.requiredSize(width.value, 600.dp).consumeWindowInsets(WindowInsets.safeDrawing)) {
+                        HistoryScreen(state(summary = fullYear), actions, today, isReading = false, onOpenSettings = {})
+                    }
+                }
+            }
+        }
+
+        // What Material asks for does not fit a narrow phone six times next to the labels.
+        mapOf(360.dp to 36.dp, 412.dp to 44.dp, 800.dp to 44.dp).forEach { (page, atLeast) ->
+            width.value = page
+            rule.waitForIdle()
+            (1..12).forEach { number ->
+                val month = monthOfTheYear(number).getUnclippedBoundsInRoot()
+                assertTrue(month.right - month.left >= atLeast, "month $number is ${month.right - month.left} wide on $page")
+                assertTrue(month.bottom - month.top >= 48.dp, "month $number is ${month.bottom - month.top} tall on $page")
+            }
+        }
+    }
+
+    @Test
+    fun theSecondHalfOfAYearIsUnderTheFirst() {
+        showAtFixedSize { state(summary = fullYear) }
+
+        val january = monthOfTheYear(1).getUnclippedBoundsInRoot()
+        val june = monthOfTheYear(6).getUnclippedBoundsInRoot()
+        val july = monthOfTheYear(7).getUnclippedBoundsInRoot()
+        assertEquals(january.top, june.top)
+        assertEquals(january.left, july.left)
+        assertTrue(july.top >= january.bottom, "$july is not under $january")
+    }
+
+    @Test
+    fun aHalfOfAYearWithoutMealsIsLeftOut() {
+        val shown = mutableStateOf(state(summary = fullYear))
+        showAtFixedSize { shown.value }
+        val june = monthOfTheYear(6).getUnclippedBoundsInRoot()
+
+        // Only its December has meals.
+        shown.value = state(summary = year)
+        rule.waitForIdle()
+
+        val description = string(Res.string.history_description, "2026-12", meals(lunch = 1, dinner = 2))
+        assertEquals(june, rule.onNodeWithContentDescription(description).getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun theYearSaysHowManyOfEachMeal() {
+        showAtFixedSize { state(summary = fullYear) }
+
+        rule.onNodeWithText("${string(Res.string.meals_breakfast)} 66").assertExists()
+        rule.onNodeWithText("${string(Res.string.meals_lunch)} 120").assertExists()
+        rule.onNodeWithText("${string(Res.string.meals_dinner)} 240").assertExists()
     }
 
     @Test
@@ -508,6 +776,27 @@ class HistoryScreenTest {
             }
         }
 
+        rule.assertNoWordIsBroken()
+    }
+
+    @Test
+    fun theStreakHalvesGoUnderEachOtherWhenLargeTextDoesNotFit() {
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                    MenzomatTheme {
+                        Box(Modifier.requiredWidth(360.dp)) {
+                            HistoryScreen(state(streak = streak(12, 23)), actions, today, isReading = false, onOpenSettings = {})
+                        }
+                    }
+                }
+            }
+        }
+
+        val current = rule.onNodeWithText(string(Res.string.history_streak)).getUnclippedBoundsInRoot()
+        val best = rule.onNodeWithText(string(Res.string.history_streak_best)).getUnclippedBoundsInRoot()
+        assertTrue(best.top >= current.bottom, "$best is not under $current")
+        assertEquals(current.left, best.left)
         rule.assertNoWordIsBroken()
     }
 
@@ -1120,5 +1409,35 @@ class HistoryScreenTest {
             fewer(it).performScrollTo().assertIsDisplayed()
             more(it).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun theTitleIsAHeading() {
+        show(HistoryUiState(isLoaded = true))
+
+        rule.onNode(isHeading() and hasText(string(Res.string.nav_history))).assertIsDisplayed()
+    }
+
+    /** The bar of a new read lies over the page: it moves nothing, and is seen wherever the page is scrolled to. */
+    @Test
+    fun aNewReadShowsItsProgressOverThePage() {
+        val isReading = mutableStateOf(false)
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme {
+                    // Too low for the page, so that it scrolls on any device.
+                    Box(Modifier.height(320.dp)) {
+                        HistoryScreen(state(), actions, today, isReading.value, onOpenSettings = {})
+                    }
+                }
+            }
+        }
+        val before = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+
+        isReading.value = true
+
+        assertEquals(before, rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot())
+        rule.onNode(scrollsDown).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100f) }
+        rule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.SyncProblem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -52,7 +53,7 @@ internal fun ErrorCard(error: CardReadError, onDismiss: () -> Unit) {
         // It appears after a tap, with the focus elsewhere, so a screen reader says it on its own.
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         action = {
-            IconButton(onClick = onDismiss) {
+            IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.error_dismiss))
             }
         },

@@ -2,6 +2,7 @@ package st.misa.menzomat
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
 import st.misa.menzomat.ui.platform.AppInfo
 import st.misa.menzomat.ui.platform.BugReporter
 import st.misa.menzomat.ui.platform.CardTapOpening
@@ -38,7 +39,9 @@ fun testPlatform(
         override fun mediumDate(date: LocalDate) = date.toString()
         override fun monthAndYear(month: YearMonth) = month.toString()
         override fun shortMonth(month: YearMonth, yearForm: YearForm) = month.toString()
-        override fun dayRange(first: LocalDate, last: LocalDate) = "${first.day}–${last.day} ${last.month.name.take(3)}"
+        override fun dayRange(first: LocalDate, last: LocalDate, withYear: Boolean) =
+            (if (first.yearMonth == last.yearMonth) "${first.day}–${last.day} ${last.month.name.take(3)}" else "$first – $last") +
+                if (withYear) " ${last.year}" else ""
     },
     theme = NoPlatformTheme,
     appInfo = AppInfo(versionName = "1.2.3"),
