@@ -38,7 +38,7 @@ A sheet slides up over the calendar, with a row for each meal and how many the s
 - **Rows:** breakfast, lunch and dinner are always there, each with its count between − and +, as in the question about unlogged meals. Two of a meal share one row and one note, and show both sources. **(my call)**
 - **− takes off:** one meal, added by hand or calculated. Only meals of the last transaction are locked, since everything else could be mistaken (decided with the user). It replaces an × at the end of the row, which the user didn’t find.
 - **A meal at 0:** under its name stands how many undated ones could be from that day, as “2 undated”, or “Not known” when the scans don’t rule one out. When they do, there is no text. A 0 set by the student says “Entered by you”. All of them have the empty circle of the calendar. **(my call)**
-- **Notes:** “Add note”, or the note itself, turns into a text field right there, up to 200 characters. There is no pencil, and at 0 neither shows (decided with the user). It is saved when the student leaves the field, changes the day or closes the sheet. Clearing the text deletes the note. **(my call)**
+- **Notes:** “Add note”, or the note itself, turns into a text field right there, up to 200 characters. There is no pencil, and at 0 neither shows (decided with the user). A Save button under it saves and closes it (decided with the user). It is also saved when the student taps beside the field, changes the day or closes the sheet. Clearing the text deletes the note. **(my call)**
 - **Size of a day:** each week becomes at least 48dp tall, so days are easy to hit. The calendar gets slightly taller. **(my call)**
 
 ## Where a day comes from

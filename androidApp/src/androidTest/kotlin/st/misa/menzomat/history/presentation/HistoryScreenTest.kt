@@ -49,10 +49,12 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -1121,6 +1123,49 @@ class HistoryScreenTest {
         noteField().assertDoesNotExist()
         rule.onNodeWithText("Bean soup").assertIsDisplayed()
         assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup"), actions.calls)
+    }
+
+    @Test
+    fun aTapOnTheTitleOrUnderTheMealsLeavesTheFieldToo() {
+        show(withDays())
+        write()
+
+        sheetOf(day(14)).performTouchInput { click() }
+        rule.waitForIdle()
+        noteField().assertDoesNotExist()
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup"), actions.calls)
+
+        rule.onNodeWithText("Bean soup").performClick()
+        noteField().assertExists()
+        rule.onNode(hasScrollAction() and inSheet).performTouchInput { click(Offset(centerX, bottom - 2)) }
+        rule.waitForIdle()
+        noteField().assertDoesNotExist()
+        assertEquals(1, actions.calls.size)
+    }
+
+    @Test
+    fun saveKeepsTheNoteAndClosesTheField() {
+        show(withDays())
+        open(14)
+        rule.onNodeWithText(string(Res.string.card_save_confirm)).assertDoesNotExist()
+        addNote()
+        noteField().performTextInput("Bean soup")
+
+        save()
+        rule.waitForIdle()
+
+        noteField().assertDoesNotExist()
+        rule.onNodeWithText(string(Res.string.card_save_confirm)).assertDoesNotExist()
+        sheetOf(day(14)).assertIsDisplayed()
+        rule.onNodeWithText("Bean soup").assertIsDisplayed()
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup"), actions.calls)
+
+        // Without a change it only closes the field.
+        rule.onNodeWithText("Bean soup").performClick()
+        save()
+        rule.waitForIdle()
+        noteField().assertDoesNotExist()
+        assertEquals(1, actions.calls.size)
     }
 
     @Test

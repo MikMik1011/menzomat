@@ -2,7 +2,6 @@ package st.misa.menzomat.history.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,8 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -86,13 +83,9 @@ internal fun DaySheet(
     // Above the sheet, which turning the phone can make a dialog.
     val drafts = key(day.date) { Meal.entries.map { key(it) { rememberUnlessLeft(null, DraftSaver) } } }
     SheetOrDialog(title = { DayBar(day, canGoEarlier, canGoLater, onStep) }, onDismiss) {
-        val focusManager = LocalFocusManager.current
-        // Nothing else in the sheet takes the focus from a field, so a tap beside it does.
-        Column(Modifier.pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }) {
-            Meal.entries.forEach { meal ->
-                key(day.date, meal) {
-                    MealRow(day, meal, drafts[meal.ordinal], onSetCount = { onSetMeals(meal, it) }, onNote = { onNote(meal, it) })
-                }
+        Meal.entries.forEach { meal ->
+            key(day.date, meal) {
+                MealRow(day, meal, drafts[meal.ordinal], onSetCount = { onSetMeals(meal, it) }, onNote = { onNote(meal, it) })
             }
         }
     }

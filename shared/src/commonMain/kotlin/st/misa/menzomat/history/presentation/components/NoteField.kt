@@ -2,10 +2,17 @@ package st.misa.menzomat.history.presentation.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -20,11 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -39,8 +48,10 @@ import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.history.domain.model.cutToNote
 import st.misa.menzomat.history.domain.model.noteToKeep
 import st.misa.menzomat.shared.resources.Res
+import st.misa.menzomat.shared.resources.card_save_confirm
 import st.misa.menzomat.shared.resources.history_note_add
 import st.misa.menzomat.shared.resources.history_note_edit
+import st.misa.menzomat.ui.components.ButtonLabel
 import st.misa.menzomat.ui.theme.spacing
 
 /** What is being written, or null while the note is not open. */
@@ -51,7 +62,7 @@ internal val DraftSaver: Saver<TextFieldValue?, Any> = Saver(
 
 /**
  * The [note] of a meal, or the offer to add one. A tap turns it into a text field for the [draft]. [onSave] gets the text
- * when the field loses the focus or goes away and when the app is left, but only if it changed.
+ * with the button under it, when the field loses the focus or goes away and when the app is left, but only if it changed.
  */
 @Composable
 internal fun NoteField(note: String?, mealName: String, draft: MutableState<TextFieldValue?>, onSave: (String) -> Unit) {
@@ -92,34 +103,47 @@ internal fun NoteField(note: String?, mealName: String, draft: MutableState<Text
         var hadFocus by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { focus.requestFocus() }
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) { save() }
-        OutlinedTextField(
-            value = written,
-            onValueChange = { new ->
-                val text = cutToNote(new.text)
-                // In the middle of a full note nothing is added, since the cut would take the end of the note.
-                if (text.length == new.text.length || new.selection.end == new.text.length) draft.value = new.copy(text)
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = MaterialTheme.spacing.extraSmall)
-                .focusRequester(focus)
-                .onFocusChanged {
-                    if (hadFocus && !it.isFocused) {
-                        save()
-                        draft.value = null
-                    }
-                    hadFocus = it.isFocused
+        // The field brings itself above the keyboard, but not what is under it.
+        val whole = remember { BringIntoViewRequester() }
+        val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
+        LaunchedEffect(keyboard) { if (keyboard > 0) whole.bringIntoView() }
+        Column(Modifier.bringIntoViewRequester(whole), horizontalAlignment = Alignment.End) {
+            OutlinedTextField(
+                value = written,
+                onValueChange = { new ->
+                    val text = cutToNote(new.text)
+                    // In the middle of a full note nothing is added, since the cut would take the end of the note.
+                    if (text.length == new.text.length || new.selection.end == new.text.length) draft.value = new.copy(text)
                 },
-            // The name for a screen reader, in a node of its own as a label is: Android is told only what is written in
-            // the field's own node. A label would show, and a suffix this small does not.
-            suffix = { Box(Modifier.size(1.dp).semantics { text = AnnotatedString(edit) }) },
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            minLines = 2,
-            shape = MaterialTheme.shapes.small,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-            ),
-        )
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = MaterialTheme.spacing.extraSmall)
+                    .focusRequester(focus)
+                    .onFocusChanged {
+                        if (hadFocus && !it.isFocused) {
+                            save()
+                            draft.value = null
+                        }
+                        hadFocus = it.isFocused
+                    },
+                // The name for a screen reader, in a node of its own as a label is: Android is told only what is written in
+                // the field's own node. A label would show, and a suffix this small does not.
+                suffix = { Box(Modifier.size(1.dp).semantics { text = AnnotatedString(edit) }) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                minLines = 2,
+                shape = MaterialTheme.shapes.small,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                ),
+            )
+            FilledTonalButton(
+                onClick = {
+                    save()
+                    draft.value = null
+                },
+                shapes = ButtonDefaults.shapes(),
+            ) { ButtonLabel(stringResource(Res.string.card_save_confirm)) }
+        }
     }
 }
