@@ -27,6 +27,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
+import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.profile.CardProfile
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.repository.CardRepository
@@ -36,6 +37,7 @@ import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.history.domain.meals.MealHistory
 import st.misa.menzomat.history.domain.meals.mealHistory
 import st.misa.menzomat.history.domain.meals.summaryOf
+import st.misa.menzomat.history.domain.model.MonthAnswer
 import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.repository.CardStatus
 import st.misa.menzomat.history.domain.repository.HistoryRepository
@@ -87,7 +89,7 @@ class HistoryViewModel(
         )
     }.shareIn(viewModelScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), replay = 1)
 
-    /** Worked out again only when the student or their scans change, not for every month shown. */
+    /** Worked out again only when the student, their scans or their answers change, not for every month shown. */
     private val meals: Flow<StudentMeals> = selection
         .map { it.student?.run { id to profiles.byId(key.profileId) } }
         .distinctUntilChanged()
@@ -177,6 +179,10 @@ class HistoryViewModel(
         mode.value = PeriodMode.Month
     }
 
+    override fun onAnswerMonth(studentId: Long, month: YearMonth, eaten: MealBalance?) {
+        viewModelScope.launch { history.answer(studentId, MonthAnswer(month, eaten)) }
+    }
+
     private fun move(by: Int) {
         val month = shown.value?.month ?: return
         val unit = if (mode.value == PeriodMode.Month) DateTimeUnit.MONTH else DateTimeUnit.YEAR
@@ -190,18 +196,19 @@ class HistoryViewModel(
 
     private fun statusOf(card: LastCard): Flow<CardStatus?> = card.dump?.let(savedCards::statusOf) ?: flowOf(null)
 
-    private fun mealsOf(studentId: Long, profile: CardProfile?): Flow<StudentMeals> = history.scans(studentId)
+    private fun mealsOf(studentId: Long, profile: CardProfile?): Flow<StudentMeals> = history.history(studentId)
         .distinctUntilChanged()
         .withIndex()
         // When a history is deleted, its scans can be gone a moment before its student.
-        .filter { (index, scans) -> index == 0 || scans.isNotEmpty() }
-        .map { (_, scans) ->
-            val history = mealHistory(
-                scans,
+        .filter { (index, saved) -> index == 0 || saved.scans.isNotEmpty() }
+        .map { (_, saved) ->
+            val meals = mealHistory(
+                saved.scans,
                 carriesOver = profile?.carriesMealsOver ?: false,
                 hasTenDayPeriods = profile?.hasTenDayPeriods ?: false,
+                answers = saved.answers,
             )
-            StudentMeals(studentId, history)
+            StudentMeals(studentId, meals)
         }
 
     private fun shown(
@@ -231,7 +238,13 @@ class HistoryViewModel(
     private fun MealHistory.periodOf(month: YearMonth, mode: PeriodMode, first: YearMonth, last: YearMonth): ShownPeriod {
         val hasMealsEver = records.isNotEmpty()
         return when (mode) {
-            PeriodMode.Month -> ShownPeriod(summaryOf(month), month > first, month < last, hasMealsEver)
+            PeriodMode.Month -> ShownPeriod(
+                summaryOf(month),
+                canGoEarlier = month > first,
+                canGoLater = month < last,
+                hasMealsEver = hasMealsEver,
+                start = starts.firstOrNull { it.start.month == month },
+            )
             PeriodMode.Year ->
                 ShownPeriod(summaryOf(month.year), month.year > first.year, month.year < last.year, hasMealsEver)
         }

@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,6 +40,7 @@ import st.misa.menzomat.fake.StubProfile
 import st.misa.menzomat.history.domain.meals.CARD_TIME_ZONE
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.YearSummary
+import st.misa.menzomat.history.domain.model.MonthAnswer
 import st.misa.menzomat.history.domain.model.SavedScan
 import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.model.ScanNumbers
@@ -510,6 +512,99 @@ class HistoryViewModelTest {
         assertEquals(MealBalance(0, 2, 0), state(viewModel).period?.summary?.total)
     }
 
+    // The meals before a month's first scan
+
+    @Test
+    fun `a month that needs an answer carries the question`() = runTest {
+        historiesToAskAbout(ana)
+
+        val state = state(viewModel())
+
+        val start = assertNotNull(state.monthPeriod?.start)
+        assertEquals(YearMonth(2026, 12), start.start.month)
+        assertNull(start.total)
+        assertNull(state.yearPeriod?.start)
+    }
+
+    @Test
+    fun `another month does not carry the question`() = runTest {
+        historiesToAskAbout(ana)
+        val viewModel = viewModel(today = LocalDate(2027, 1, 5))
+
+        val later = state(viewModel)
+        assertEquals(YearMonth(2027, 1), later.month)
+        assertNull(later.monthPeriod?.start)
+
+        viewModel.onEarlier()
+        assertNotNull(state(viewModel).monthPeriod?.start)
+    }
+
+    @Test
+    fun `an answer adds its meals to the month and the year`() = runTest {
+        historiesToAskAbout(ana)
+        val viewModel = viewModel()
+        assertEquals(lunch, state(viewModel).monthPeriod?.summary?.total)
+        assertEquals(lunch, state(viewModel).yearPeriod?.summary?.total)
+
+        viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), MealBalance(0, 7, 0))
+
+        val state = state(viewModel)
+        assertEquals(MealBalance(0, 7, 0), state.monthPeriod?.summary?.total)
+        assertEquals(MealBalance(0, 7, 0), state.yearPeriod?.summary?.total)
+        assertEquals(MealBalance(0, 7, 0), state.monthPeriod?.start?.total)
+    }
+
+    @Test
+    fun `a closed question can still be answered`() = runTest {
+        historiesToAskAbout(ana)
+        val viewModel = viewModel()
+        assertNotNull(state(viewModel).monthPeriod?.start)
+
+        viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), eaten = null)
+
+        val closed = state(viewModel)
+        assertEquals(false, closed.monthPeriod?.start?.isOpen)
+        assertEquals(lunch, closed.monthPeriod?.summary?.total)
+
+        viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), MealBalance(0, 7, 0))
+
+        assertEquals(MealBalance(0, 7, 0), state(viewModel).monthPeriod?.summary?.total)
+    }
+
+    @Test
+    fun `an answer goes to the student it was about`() = runTest {
+        historiesToAskAbout(ana, petar)
+        val viewModel = viewModel()
+        viewModel.onSelectStudent(petar.id)
+        val before = state(viewModel)
+
+        viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), MealBalance(0, 7, 0))
+
+        assertEquals(before, state(viewModel))
+        viewModel.onSelectStudent(ana.id)
+        assertEquals(MealBalance(0, 7, 0), state(viewModel).monthPeriod?.summary?.total)
+    }
+
+    @Test
+    fun `a student is not shown before the answers are read`() = runTest {
+        historiesToAskAbout(ana)
+        history.answer(ana.id, MonthAnswer(YearMonth(2026, 12), eaten = null))
+        val isRead = CompletableDeferred<Unit>()
+        val slow = object : HistoryRepository by history {
+            override fun history(studentId: Long) = flow {
+                isRead.await()
+                emitAll(history.history(studentId))
+            }
+        }
+        val viewModel = viewModel(history = slow)
+        assertFalse(state(viewModel).isLoaded)
+
+        isRead.complete(Unit)
+
+        assertEquals(ana.id, state(viewModel).selected?.id)
+        assertEquals(false, state(viewModel).monthPeriod?.start?.isOpen)
+    }
+
     // Saving and turning on
 
     @Test
@@ -704,6 +799,12 @@ class HistoryViewModelTest {
     /** Each with one scan that shows a lunch on [firstDay]. The one scanned last comes first. */
     private fun histories(vararg students: SavedStudent, firstDay: LocalDate = today) {
         history.histories.value = students.map { History(it, listOf(scan(firstDay, firstDay))) }
+    }
+
+    /** Each with the first scan of a month, which shows one lunch of the five that are gone. */
+    private fun historiesToAskAbout(vararg students: SavedStudent) {
+        val first = scan(today, today, balance = MealBalance(0, 5, 0), left = MealBalance(31, 21, 31))
+        history.histories.value = students.map { History(it, listOf(first)) }
     }
 
     private var reads = 0

@@ -114,6 +114,8 @@ fun HistoryScreen(
     var studentToDelete by rememberUnlessLeft<Long?>(null)
     // Its name too, so the question stays while the state loads anew and has no students.
     var nameToDelete by rememberUnlessLeft<String?>(null)
+    // With what was picked, so that stays too.
+    var monthQuestion by rememberUnlessLeft(null, MonthQuestion.Saver)
     // Above the content, which is gone for that moment, so the page does not jump to the top.
     val scrollState = rememberScrollState()
     val margin = screenMargin()
@@ -175,7 +177,7 @@ fun HistoryScreen(
                                 if (hasPeriods) Alignment.Top else Alignment.CenterVertically,
                             ),
                         ) {
-                            Body(state, actions, today, pages, nfcStatus, onOpenNfcSettings)
+                            Body(state, actions, today, pages, nfcStatus, onOpenNfcSettings, onAsk = { monthQuestion = it })
                         }
                     }
                 }
@@ -196,6 +198,25 @@ fun HistoryScreen(
             onDismiss = { studentToDelete = null },
             destructive = true,
         )
+    }
+
+    monthQuestion?.let { question ->
+        val start = state.monthPeriod?.start?.start?.takeIf { state.selected?.id == question.studentId && it.month == question.month }
+        if (start != null) {
+            MonthStartDialog(
+                start = start,
+                eaten = question.eaten,
+                onChange = { monthQuestion = question.copy(eaten = it) },
+                onSave = {
+                    monthQuestion = null
+                    actions.onAnswerMonth(question.studentId, question.month, question.eaten)
+                },
+                onDismiss = { monthQuestion = null },
+            )
+        } else if (state.isLoaded) {
+            // Another student or month is shown now, and the question must not be back with this one.
+            LaunchedEffect(Unit) { monthQuestion = null }
+        }
     }
 }
 
@@ -242,6 +263,7 @@ private fun Body(
     pages: PagerState,
     nfcStatus: NfcStatus,
     onOpenNfcSettings: () -> Unit,
+    onAsk: (MonthQuestion) -> Unit,
 ) {
     val selected = state.selected
     if (selected == null || state.period == null) {
@@ -297,8 +319,10 @@ private fun Body(
         state.periodIn(PeriodMode.entries[page])?.let { period ->
             Period(
                 period,
+                selected.id,
                 actions,
                 today,
+                onAsk = onAsk,
                 onOpenMonth = {
                     actions.onOpenMonth(it)
                     monthToOpen = it
@@ -313,8 +337,10 @@ private fun Body(
 @Composable
 private fun Period(
     period: ShownPeriod,
+    studentId: Long,
     actions: HistoryActions,
     today: LocalDate,
+    onAsk: (MonthQuestion) -> Unit,
     onOpenMonth: (YearMonth) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -330,7 +356,12 @@ private fun Period(
             onEarlier = actions::onEarlier,
             onLater = actions::onLater,
         )
-        PeriodCard(summary, period.hasMealsEver, today, onOpenMonth = onOpenMonth)
+        val start = period.start
+        val ask = { if (start != null) onAsk(start.questionFor(studentId)) }
+        if (start != null && start.isOpen) {
+            MonthStartNotice(start.start, onEnter = ask, onDismiss = { actions.onAnswerMonth(studentId, start.start.month, null) })
+        }
+        PeriodCard(summary, period.hasMealsEver, today, onOpenMonth = onOpenMonth, start = start, onAskAgain = ask)
     }
 }
 
