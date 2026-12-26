@@ -75,6 +75,9 @@ interface WidgetPinner {
 /** Dates the way the phone's language and region write them. */
 interface DateFormatter {
     fun mediumDate(date: LocalDate): String
+
+    /** "Monday, 14 December", without the year. */
+    fun weekdayDate(date: LocalDate): String
     fun monthAndYear(month: YearMonth): String
 
     /** The month abbreviated, with as much of its year as [yearForm] asks for: "Dec 2026", "Dec '26" or "Dec". */

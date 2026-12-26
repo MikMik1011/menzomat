@@ -1,0 +1,121 @@
+package st.misa.menzomat.history.presentation.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import org.jetbrains.compose.resources.stringResource
+import st.misa.menzomat.history.domain.model.cutToNote
+import st.misa.menzomat.history.domain.model.noteToKeep
+import st.misa.menzomat.shared.resources.Res
+import st.misa.menzomat.shared.resources.history_note_add
+import st.misa.menzomat.shared.resources.history_note_edit
+import st.misa.menzomat.ui.theme.spacing
+
+/** What is being written, or null while the note is not open. */
+internal val DraftSaver: Saver<TextFieldValue?, Any> = Saver(
+    save = { draft -> draft?.let { with(TextFieldValue.Saver) { save(it) } } },
+    restore = { TextFieldValue.Saver.restore(it) },
+)
+
+/**
+ * The [note] of a meal, or the offer to add one. A tap turns it into a text field for the [draft]. [onSave] gets the text
+ * when the field loses the focus or goes away and when the app is left, but only if it changed.
+ */
+@Composable
+internal fun NoteField(note: String?, mealName: String, draft: MutableState<TextFieldValue?>, onSave: (String) -> Unit) {
+    // The last one saved, which shows until it comes back as the note.
+    var saved by remember(note) { mutableStateOf(note.orEmpty()) }
+    val save by rememberUpdatedState {
+        val text = draft.value?.let { noteToKeep(it.text).orEmpty() }
+        if (text != null && text != saved) {
+            saved = text
+            onSave(text)
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            save()
+            // The next meal of the day has its note closed.
+            draft.value = null
+        }
+    }
+
+    val edit = stringResource(Res.string.history_note_edit, mealName)
+    val written = draft.value
+    if (written == null) {
+        val spacing = MaterialTheme.spacing
+        Text(
+            saved.ifEmpty { stringResource(Res.string.history_note_add) },
+            style = if (saved.isEmpty()) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium,
+            color = if (saved.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                // The text stays in line with the name of the meal.
+                .overlapping(sides = spacing.small)
+                .clip(MaterialTheme.shapes.small)
+                .clickable(role = Role.Button, onClickLabel = edit) { draft.value = TextFieldValue(saved, TextRange(saved.length)) }
+                .padding(horizontal = spacing.small, vertical = spacing.extraSmall),
+        )
+    } else {
+        val focus = remember { FocusRequester() }
+        var hadFocus by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { focus.requestFocus() }
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { save() }
+        OutlinedTextField(
+            value = written,
+            onValueChange = { new ->
+                val text = cutToNote(new.text)
+                // In the middle of a full note nothing is added, since the cut would take the end of the note.
+                if (text.length == new.text.length || new.selection.end == new.text.length) draft.value = new.copy(text)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = MaterialTheme.spacing.extraSmall)
+                .focusRequester(focus)
+                .onFocusChanged {
+                    if (hadFocus && !it.isFocused) {
+                        save()
+                        draft.value = null
+                    }
+                    hadFocus = it.isFocused
+                }
+                // Read as a label is: a description would be read instead of what is written.
+                .semantics { text = AnnotatedString(edit) },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            minLines = 2,
+            shape = MaterialTheme.shapes.small,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            ),
+        )
+    }
+}

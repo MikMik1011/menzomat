@@ -9,6 +9,7 @@ import androidx.sqlite.SQLiteException
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -747,6 +748,20 @@ class DefaultHistoryRepositoryTest {
         val id = saveNew(card())
         enter(id)
         repository.deleteHistory(id)
+
+        assertEquals(1, scansOf(id).size)
+        assertHasNoEntries(id)
+    }
+
+    /** As when the field with the note closes just before the history is deleted. */
+    @Test
+    fun `a note still being saved goes with its history`() = runTest {
+        repository.setOn(true)
+        val id = saveNew(card())
+
+        val note = launch(start = CoroutineStart.UNDISPATCHED) { repository.setNote(id, day, Meal.Lunch, "Soup") }
+        val delete = launch(start = CoroutineStart.UNDISPATCHED) { repository.deleteHistory(id) }
+        joinAll(note, delete)
 
         assertEquals(1, scansOf(id).size)
         assertHasNoEntries(id)

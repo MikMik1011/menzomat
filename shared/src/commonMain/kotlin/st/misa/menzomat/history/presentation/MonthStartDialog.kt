@@ -4,17 +4,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EditCalendar
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,14 +17,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import kotlinx.datetime.YearMonth
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.Meal
@@ -39,6 +27,7 @@ import st.misa.menzomat.card.presentation.mealName
 import st.misa.menzomat.history.domain.meals.CountedStart
 import st.misa.menzomat.history.domain.meals.MonthStart
 import st.misa.menzomat.history.domain.meals.mealBalance
+import st.misa.menzomat.history.presentation.components.CountStepper
 import st.misa.menzomat.history.presentation.components.daysText
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.card_save_confirm
@@ -125,29 +114,19 @@ internal fun MonthStartDialog(
     }
 }
 
-/** A meal and its [count], with a button on each side of it for the nearest of the [choices]: [count] itself may not be one. */
+/** A meal and its [count], which goes to the nearest of the [choices] on either side: [count] itself may not be one. */
 @Composable
 private fun MealStepper(name: String, count: Int, choices: List<Int>, onPick: (Int) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
-            contentDescription = "$name: $count"
-            liveRegion = LiveRegionMode.Polite
-        },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    // One item to a screen reader, apart from the buttons.
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         ButtonLabel(name, Modifier.weight(1f))
-        StepButton(Icons.Rounded.Remove, stringResource(Res.string.history_fewer, name), choices.lastOrNull { it < count }, onPick)
-        // Two digits wide, so the buttons are under each other whatever the numbers are.
-        val width = with(LocalDensity.current) { (LocalTextStyle.current.fontSize * 1.5f).toDp() }
-        Text(count.toString(), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.width(width))
-        StepButton(Icons.Rounded.Add, stringResource(Res.string.history_more, name), choices.firstOrNull { it > count }, onPick)
-    }
-}
-
-/** Off when there is nothing to go [to]. */
-@Composable
-private fun StepButton(icon: ImageVector, description: String, to: Int?, onPick: (Int) -> Unit) {
-    IconButton(onClick = { to?.let(onPick) }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(48.dp), enabled = to != null) {
-        Icon(icon, contentDescription = description)
+        CountStepper(
+            name,
+            count,
+            range = choices.first()..choices.last(),
+            fewer = stringResource(Res.string.history_fewer, name),
+            more = stringResource(Res.string.history_more, name),
+            onChange = { next -> onPick(if (next > count) choices.first { it > count } else choices.last { it < count }) },
+        )
     }
 }

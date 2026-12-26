@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -194,7 +196,10 @@ class HistoryViewModel(
     }
 
     override fun onNote(studentId: Long, date: LocalDate, meal: Meal, text: String) {
-        viewModelScope.launch { history.setNote(studentId, date, meal, noteToKeep(text)) }
+        viewModelScope.launch {
+            // It can come from a screen that is being closed for good, and a written note must not be lost with it.
+            withContext(NonCancellable) { history.setNote(studentId, date, meal, noteToKeep(text)) }
+        }
     }
 
     override fun onAnswerUndated(studentId: Long, line: UndatedLine, left: MealBalance) {

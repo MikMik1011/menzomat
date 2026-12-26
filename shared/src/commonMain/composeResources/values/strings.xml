@@ -202,6 +202,13 @@
     <string name="history_not_logged">Nije upisano: %1$s</string>
     <string name="history_entered">Uneto ručno</string>
     <string name="history_not_scanned">Nije očitano</string>
+    <string name="history_calculated">Izračunato</string>
+    <string name="history_undated_count">%1$d bez datuma</string>
+    <string name="history_day_not_known">Nije poznato</string>
+    <string name="history_note_add">Dodaj belešku</string>
+    <string name="history_note_edit">Izmeni belešku: %1$s</string>
+    <string name="history_day_add">Dodaj na ovaj dan: %1$s</string>
+    <string name="history_day_remove">Skloni sa ovog dana: %1$s</string>
     <string name="history_description">%1$s: %2$s</string>
     <string name="history_weekdays">P U S Č P S N</string>
     <string name="history_months">Jan Feb Mar Apr Maj Jun Jul Avg Sep Okt Nov Dec</string>

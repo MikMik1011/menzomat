@@ -109,14 +109,22 @@ class ContrastTest {
     @Test
     fun `meal colors stand out on the cards of both schemes`() {
         listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
-            val colors = mealColors(scheme)
-            listOf(
-                "breakfast" to colors.breakfast, "lunch" to colors.lunch, "dinner" to colors.dinner, "not logged" to colors.notLogged,
-            ).forEach { (meal, color) ->
-                val ratio = contrast(scheme.surfaceContainerLow, color)
-                assertTrue(ratio >= COMPONENT, "$name $meal contrast $ratio")
+            eachMeal(scheme) { meal, color ->
+                val onCard = contrast(scheme.surfaceContainerLow, color)
+                assertTrue(onCard >= COMPONENT, "$name $meal contrast $onCard")
+                // An open day is a dialog in a wide window.
+                val inDialog = contrast(scheme.surfaceContainerHigh, color)
+                assertTrue(inDialog >= COMPONENT, "$name $meal contrast in a dialog $inDialog")
             }
         }
+    }
+
+    private fun eachMeal(scheme: ColorScheme, check: (String, Color) -> Unit) {
+        val colors = mealColors(scheme)
+        check("breakfast", colors.breakfast)
+        check("lunch", colors.lunch)
+        check("dinner", colors.dinner)
+        check("not logged", colors.notLogged)
     }
 
     @Test
@@ -226,6 +234,7 @@ class ContrastTest {
             assertTrue(contrast(colors.band, colors.day) >= COMPONENT, "$name scanned day on the band")
             assertTrue(contrast(colors.day, colors.onDay) >= TEXT, "$name number of a scanned day")
             assertTrue(contrast(colors.band, scheme.onSurface) >= TEXT, "$name number of another day")
+            eachMeal(scheme) { meal, color -> assertTrue(contrast(colors.band, color) >= COMPONENT, "$name $meal on the band") }
         }
     }
 

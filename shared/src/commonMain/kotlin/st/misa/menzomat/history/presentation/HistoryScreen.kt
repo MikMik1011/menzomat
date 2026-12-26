@@ -31,7 +31,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,16 +52,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.presentation.card.components.NfcDisabledCard
 import st.misa.menzomat.card.presentation.card.components.NfcUnavailableCard
 import st.misa.menzomat.card.presentation.card.components.facultyName
+import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.YearSummary
+import st.misa.menzomat.history.presentation.components.DaySheet
 import st.misa.menzomat.history.presentation.components.ModeSwitch
 import st.misa.menzomat.history.presentation.components.MonthCalendar
 import st.misa.menzomat.history.presentation.components.PeriodBar
@@ -132,14 +138,11 @@ fun HistoryScreen(
     var shownStreak by rememberUnlessLeft(null, ShownStreak.Saver)
     var openDay by rememberUnlessLeft(null, OpenDay.Saver)
     val studentId = state.selected?.id
-    if (state.isLoaded) {
-        LaunchedEffect(studentId) {
-            // Another student is shown now, and what was open must not be back with this one.
-            if (shownStreak?.studentId != studentId) shownStreak = null
-            if (openDay?.studentId != studentId) openDay = null
-        }
-    }
     val streakHalf = shownStreak?.takeIf { it.studentId == studentId }?.half?.takeIf { state.streak?.get(it) != null }
+    if (state.isLoaded && shownStreak != null && streakHalf == null) {
+        // Another student is shown now or the streak has ended, and the next one must not be shown unasked.
+        LaunchedEffect(Unit) { shownStreak = null }
+    }
     // Above the content, which is gone for that moment, so the page does not jump to the top.
     val scrollState = rememberScrollState()
     val margin = screenMargin()
@@ -147,6 +150,7 @@ fun HistoryScreen(
     scrollBehavior.state.FollowScroll(scrollState)
     val hasPeriods = state.period != null
     val pages = rememberPeriodPages(hasPeriods, state.mode, isArriving, actions::onSelectMode)
+    val openMonth = rememberMonthOpener(state, actions, pages)
 
     // Measured, so the title lines up with the centered body at the width the page really has.
     MeasuredPage(modifier) { pageWidth ->
@@ -168,6 +172,8 @@ fun HistoryScreen(
                         state.selected?.let { student ->
                             IconButton(
                                 onClick = {
+                                    // A note still being written is saved now, and not after the history is deleted.
+                                    openDay = null
                                     studentToDelete = student.id
                                     nameToDelete = student.name
                                 },
@@ -210,6 +216,7 @@ fun HistoryScreen(
                                 state, actions, today, pages, hasRoomBesideAPeriod(pageWidth), nfcStatus, onOpenNfcSettings,
                                 streakHalf = streakHalf,
                                 onShowStreak = { half -> shownStreak = if (studentId != null && half != null) ShownStreak(studentId, half) else null },
+                                onOpenMonth = openMonth,
                                 onAsk = { monthQuestion = it },
                             ) { month ->
                                 val highlight = streakHalf?.let { state.streak?.get(it) }
@@ -228,6 +235,12 @@ fun HistoryScreen(
                     if (isReading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
+        }
+    }
+
+    openDay?.let { open ->
+        key(open.studentId) {
+            OpenDaySheet(open, state, today, actions, openMonth, onStep = { openDay = open.copy(date = it) }, onDismiss = { openDay = null })
         }
     }
 
@@ -286,6 +299,44 @@ private data class OpenDay(val studentId: Long, val date: LocalDate) {
     }
 }
 
+/** The sheet of the [open] day. The month shown follows it, and until that month is there, the day from before stays. */
+@Composable
+private fun OpenDaySheet(
+    open: OpenDay,
+    state: HistoryUiState,
+    today: LocalDate,
+    actions: HistoryActions,
+    onOpenMonth: (YearMonth) -> Unit,
+    onStep: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (state.isLoaded && state.selected?.id != open.studentId) {
+        // Another student is shown now, and the day must not be back with this one.
+        LaunchedEffect(Unit) { onDismiss() }
+        return
+    }
+    val month = state.monthPeriod?.summary as? MonthSummary
+    var last by remember { mutableStateOf<CalendarDay?>(null) }
+    val day = month?.days?.firstOrNull { it.date == open.date } ?: last
+    SideEffect { last = day }
+    val openMonth = open.date.yearMonth
+    if (month != null && month.month != openMonth) {
+        // After a step over its end, and after a scan, which goes back to the current month.
+        LaunchedEffect(month.month, openMonth) { onOpenMonth(openMonth) }
+    }
+    if (day != null) {
+        DaySheet(
+            day = day,
+            canGoEarlier = open.date.day > 1 || state.monthPeriod?.canGoEarlier == true,
+            canGoLater = open.date < today,
+            onStep = { onStep(open.date.plus(it, DateTimeUnit.DAY)) },
+            onSetMeals = { meal, count -> actions.onSetMeals(open.studentId, day, meal, count) },
+            onNote = { meal, text -> actions.onNote(open.studentId, day.date, meal, text) },
+            onDismiss = onDismiss,
+        )
+    }
+}
+
 /**
  * One page for each [PeriodMode], which are what the screen goes by: what they came to rest on is reported to
  * [onSelectMode], and [mode] only says where they start.
@@ -340,6 +391,7 @@ private fun Body(
     onOpenNfcSettings: () -> Unit,
     streakHalf: StreakHalf?,
     onShowStreak: (StreakHalf?) -> Unit,
+    onOpenMonth: (YearMonth) -> Unit,
     onAsk: (MonthQuestion) -> Unit,
     calendar: @Composable (MonthSummary) -> Unit,
 ) {
@@ -364,10 +416,9 @@ private fun Body(
             action = { NoticeTextAction(stringResource(Res.string.card_save_confirm), onClick = { actions.onSaveCard(unsaved.uid) }) },
         )
     }
-    val openMonth = rememberMonthOpener(state, actions, pages)
     val showStreak = { half: StreakHalf? ->
         onShowStreak(half)
-        half?.let { state.streak?.get(it) }?.let { openMonth(it.days.endInclusive.yearMonth) }
+        half?.let { state.streak?.get(it) }?.let { onOpenMonth(it.days.endInclusive.yearMonth) }
         Unit
     }
     if (isWide) {
@@ -376,12 +427,12 @@ private fun Body(
                 Student(state, selected, actions, today, pages, streakHalf, showStreak)
             }
             // Slides out in the gap, not over the student.
-            Periods(state, selected.id, actions, pages, sides = MaterialTheme.spacing.medium, openMonth, onAsk, calendar, Modifier.weight(1f))
+            Periods(state, selected.id, actions, pages, sides = MaterialTheme.spacing.medium, onOpenMonth, onAsk, calendar, Modifier.weight(1f))
         }
     } else {
         Student(state, selected, actions, today, pages, streakHalf, showStreak)
         // As wide as the page, so a period slides out at its edge and not at the margin.
-        Periods(state, selected.id, actions, pages, sides = screenMargin(), openMonth, onAsk, calendar)
+        Periods(state, selected.id, actions, pages, sides = screenMargin(), onOpenMonth, onAsk, calendar)
     }
 }
 

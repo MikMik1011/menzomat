@@ -41,7 +41,8 @@ import st.misa.menzomat.ui.theme.spacing
 
 /**
  * The meals of a month or a year: how many, and its [calendar] or table. An empty period says so, and one of a student
- * without any meal yet asks for the scans; a month then still has its days. [start] is the month's, whose question [onAskAgain] opens again.
+ * without any meal yet asks for the scans; a month then still has its days. [start] is the month's, whose question
+ * [onAskAgain] opens again.
  */
 @Composable
 internal fun PeriodCard(

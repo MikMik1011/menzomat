@@ -1,8 +1,10 @@
 package st.misa.menzomat.history.presentation
 
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.emitAll
@@ -911,6 +913,26 @@ class HistoryViewModelTest {
         viewModel.onNote(ana.id, monday, Meal.Dinner, " \n ")
         assertEquals(emptyMap(), state(viewModel).day(21).notes)
         assertEquals(emptyList(), historyOf(ana).notes)
+    }
+
+    @Test
+    fun `a note is stored although the screen is closed meanwhile`() = runTest {
+        histories(ana)
+        val isFree = CompletableDeferred<Unit>()
+        val busy = object : HistoryRepository by history {
+            override suspend fun setNote(studentId: Long, date: LocalDate, meal: Meal, text: String?) {
+                isFree.await()
+                history.setNote(studentId, date, meal, text)
+            }
+        }
+        val viewModel = viewModel(history = busy)
+
+        viewModel.onNote(ana.id, today, Meal.Lunch, "Bean soup")
+        viewModel.viewModelScope.cancel()
+        isFree.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf(MealNote(today, Meal.Lunch, "Bean soup")), historyOf(ana).notes)
     }
 
     @Test

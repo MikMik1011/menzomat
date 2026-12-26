@@ -1,5 +1,6 @@
 package st.misa.menzomat.ui.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -11,9 +12,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.window.core.layout.WindowSizeClass
@@ -22,30 +26,39 @@ import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.profile_close
 import st.misa.menzomat.ui.theme.spacing
 
-/** A few rows to pick one of under a [title]: a bottom sheet on narrow windows, a dialog on wide ones. */
+/** A few rows to pick one of under a [title]. */
+@Composable
+fun PickerSheet(title: String, onDismiss: () -> Unit, rows: @Composable ColumnScope.() -> Unit) =
+    SheetOrDialog(title = { Text(title) }, onDismiss, rows)
+
+/**
+ * A bottom sheet, fully open and above the keyboard, or a dialog with a Close button in a wide window. Turning the phone
+ * can make one the other, so what [content] has to keep over that belongs above it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PickerSheet(title: String, onDismiss: () -> Unit, rows: @Composable ColumnScope.() -> Unit) {
+internal fun SheetOrDialog(title: @Composable () -> Unit, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val isWide = currentWindowAdaptiveInfo().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     if (isWide) {
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(title) },
-            text = { Column(Modifier.verticalScroll(rememberScrollState()), content = rows) },
+            title = title,
+            text = { Column(Modifier.verticalScroll(rememberScrollState()), content = content) },
             confirmButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.profile_close)) } },
         )
     } else {
-        ModalBottomSheet(onDismissRequest = onDismiss) {
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
+        ) {
             Column(
                 Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = MaterialTheme.spacing.medium),
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
-                )
-                rows()
+                Box(Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small)) {
+                    ProvideTextStyle(MaterialTheme.typography.titleLarge, title)
+                }
+                content()
             }
         }
     }
