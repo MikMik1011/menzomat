@@ -190,6 +190,7 @@
     <string name="history_no_meals">No meals</string>
     <string name="history_undated">Undated, %1$s</string>
     <string name="history_not_known">not known</string>
+    <string name="history_not_eaten">Not eaten: %1$s</string>
     <string name="history_description">%1$s: %2$s</string>
     <string name="history_weekdays">M T W T F S S</string>
     <string name="history_months">J F M A M J J A S O N D</string>

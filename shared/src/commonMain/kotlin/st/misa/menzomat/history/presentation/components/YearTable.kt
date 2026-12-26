@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
@@ -28,7 +29,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -100,6 +100,7 @@ internal fun YearTable(summary: YearSummary, onOpenMonth: (YearMonth) -> Unit, m
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Labels(total: MealBalance, mealRow: Dp, totalRow: Dp, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
@@ -116,13 +117,14 @@ private fun Labels(total: MealBalance, mealRow: Dp, totalRow: Dp, modifier: Modi
         }
         Spacer(Modifier.height(LINE))
         Box(Modifier.height(totalRow), contentAlignment = Alignment.CenterStart) {
-            ProvideTextStyle(MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)) {
+            ProvideTextStyle(MaterialTheme.typography.labelMediumEmphasized) {
                 ButtonLabel(stringResource(Res.string.history_total), smallestShare = SMALLEST_LABEL_SHARE)
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MonthColumn(
     month: YearMonth,
@@ -178,7 +180,7 @@ private fun MonthColumn(
                 MonthNumber(
                     meals.total,
                     // The space between the digits is the same at every size, which leaves less for the digits.
-                    MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.sp),
+                    MaterialTheme.typography.labelMediumEmphasized.copy(letterSpacing = 0.sp),
                     Modifier.padding(horizontal = TOTAL_INSET),
                 )
             }

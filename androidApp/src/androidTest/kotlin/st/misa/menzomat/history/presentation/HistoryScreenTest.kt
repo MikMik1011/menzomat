@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -34,7 +35,10 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -68,6 +72,7 @@ import st.misa.menzomat.MainNavigation
 import st.misa.menzomat.MainTab
 import st.misa.menzomat.assertNoWordIsBroken
 import st.misa.menzomat.card.domain.model.Faculty
+import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.history.domain.meals.CalendarDay
@@ -93,6 +98,7 @@ import st.misa.menzomat.shared.resources.history_earlier
 import st.misa.menzomat.shared.resources.history_later
 import st.misa.menzomat.shared.resources.history_month
 import st.misa.menzomat.shared.resources.history_no_meals
+import st.misa.menzomat.shared.resources.history_not_eaten
 import st.misa.menzomat.shared.resources.history_not_known
 import st.misa.menzomat.shared.resources.history_off
 import st.misa.menzomat.shared.resources.history_privacy
@@ -105,6 +111,7 @@ import st.misa.menzomat.shared.resources.history_turn_on
 import st.misa.menzomat.shared.resources.history_undated
 import st.misa.menzomat.shared.resources.history_year
 import st.misa.menzomat.shared.resources.meal_times
+import st.misa.menzomat.shared.resources.meals_breakfast
 import st.misa.menzomat.shared.resources.meals_dinner
 import st.misa.menzomat.shared.resources.meals_lunch
 import st.misa.menzomat.shared.resources.nav_history
@@ -442,6 +449,18 @@ class HistoryScreenTest {
         show(state())
 
         val description = string(Res.string.history_description, "2026-12-17", meals(lunch = 1, dinner = 2))
+        rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aDayIsReadOutWithTheMealsThatWereNotEaten() {
+        val december17 = month().let { month ->
+            month.copy(days = month.days.map { if (it.date.day == 17) it.copy(notEaten = setOf(Meal.Breakfast)) else it })
+        }
+        show(state(summary = december17))
+
+        val notEaten = string(Res.string.history_not_eaten, string(Res.string.meals_breakfast))
+        val description = string(Res.string.history_description, "2026-12-17", "${meals(lunch = 1, dinner = 2)} · $notEaten")
         rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
     }
 
@@ -871,5 +890,35 @@ class HistoryScreenTest {
 
         rule.onNodeWithContentDescription(string(Res.string.history_earlier)).assertIsNotEnabled()
         rule.onNodeWithContentDescription(string(Res.string.history_later)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun theTitleIsAHeading() {
+        show(HistoryUiState(isLoaded = true))
+
+        rule.onNode(isHeading() and hasText(string(Res.string.nav_history))).assertIsDisplayed()
+    }
+
+    /** The bar of a new read lies over the page: it moves nothing, and is seen wherever the page is scrolled to. */
+    @Test
+    fun aNewReadShowsItsProgressOverThePage() {
+        val isReading = mutableStateOf(false)
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme {
+                    // Too low for the page, so that it scrolls on any device.
+                    Box(Modifier.height(320.dp)) {
+                        HistoryScreen(state(), actions, today, isReading.value, onOpenSettings = {})
+                    }
+                }
+            }
+        }
+        val before = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+
+        isReading.value = true
+
+        assertEquals(before, rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot())
+        rule.onNode(scrollsDown).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100f) }
+        rule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
     }
 }

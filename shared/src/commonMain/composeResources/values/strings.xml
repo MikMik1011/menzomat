@@ -190,6 +190,7 @@
     <string name="history_no_meals">Nema obroka</string>
     <string name="history_undated">Bez datuma, %1$s</string>
     <string name="history_not_known">nije poznato</string>
+    <string name="history_not_eaten">Nije pojedeno: %1$s</string>
     <string name="history_description">%1$s: %2$s</string>
     <string name="history_weekdays">P U S Č P S N</string>
     <string name="history_months">J F M A M J J A S O N D</string>

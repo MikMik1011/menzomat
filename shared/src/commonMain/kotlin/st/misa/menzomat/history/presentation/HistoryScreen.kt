@@ -131,7 +131,12 @@ fun HistoryScreen(
             contentWindowInsets = ScreenInsets.scaffold,
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(Res.string.nav_history), Modifier.titleStartingAt(titleInset + margin + MaterialTheme.spacing.small)) },
+                    title = {
+                        Text(
+                            stringResource(Res.string.nav_history),
+                            Modifier.titleStartingAt(titleInset + margin + MaterialTheme.spacing.small).semantics { heading() },
+                        )
+                    },
                     windowInsets = ScreenInsets.topBar,
                     scrollBehavior = scrollBehavior,
                     actions = {
@@ -162,7 +167,6 @@ fun HistoryScreen(
                         modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        if (isReading) LinearProgressIndicator(Modifier.fillMaxWidth())
                         Column(
                             modifier = Modifier.contentMaxWidth().fillMaxWidth().heightIn(min = pageHeight).padding(
                                 start = margin,
@@ -179,6 +183,8 @@ fun HistoryScreen(
                             Body(state, actions, today, pages, nfcStatus, onOpenNfcSettings)
                         }
                     }
+                    // Over the page, so it neither scrolls away nor moves what is under it.
+                    if (isReading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
         }
