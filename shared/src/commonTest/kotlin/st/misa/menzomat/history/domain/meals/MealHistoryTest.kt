@@ -14,6 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class MealHistoryTest {
@@ -505,7 +506,7 @@ class MealHistoryTest {
 
         assertEquals(m(0, 4, 13), history.starts.single().total)
         assertEquals(
-            listOf(MealRecord(december(1)..december(22), m(0, 4, 12))),
+            listOf(MealRecord(december(1)..december(21), m(0, 4, 12))),
             history.records.filterNot { it.isDated },
         )
         assertEquals(m(0, 5, 15), history.summaryOf(decemberMonth).total)
@@ -536,7 +537,7 @@ class MealHistoryTest {
 
         assertEquals(m(0, 4, 0), history.starts.last().total)
         assertEquals(
-            listOf(MealRecord(december(1)..december(5), m(0, 3, 0))),
+            listOf(MealRecord(december(1)..december(4), m(0, 3, 0))),
             history.records.filterNot { it.isDated },
         )
         assertEquals(m(0, 4, 0), history.summaryOf(decemberMonth).total)
@@ -620,6 +621,30 @@ class MealHistoryTest {
         assertEquals(listOf(on(december(1), m(0, 2, 0))), history.records)
     }
 
+    /** On the 2nd too they can be hidden by a top-up, so they must not get the 1st as their day. */
+    @Test
+    fun `meals before a first scan on the second have no day`() {
+        val history = noviSad(listOf(scan(december(2), m(0, 0, 1), balance = m(0, 0, 8), left = m(31, 31, 20))), answered(m(0, 0, 3)))
+
+        assertEquals(listOf(MealRecord(december(1)..december(2), m(0, 0, 2))), history.records.filterNot { it.isDated })
+    }
+
+    @Test
+    fun `meals before a first scan after a purchase can be from its day too`() {
+        val history = noviSad(listOf(scan(december(22), m(0, 0, 0), balance = m(0, 0, 9), left = m(31, 27, 9))), answered(m(0, 4, 13)))
+
+        assertEquals(listOf(MealRecord(december(1)..december(22), m(0, 4, 13))), history.records)
+    }
+
+    /** A lunch, a top-up and a dinner on the day of the first scan show as the dinner alone. */
+    @Test
+    fun `a meal not logged before the first scan is not called skipped on its day`() {
+        val history = noviSad(decemberScans, answered(m(0, 4, 13)))
+
+        assertTrue(Meal.Lunch in history.possibleOn(december(22)))
+        assertTrue(Meal.Breakfast !in history.possibleOn(december(22)))
+    }
+
     /** Ten lunches carried into December and one of them eaten. */
     private val carriedOverScan = scan(december(3), m(0, 1, 0), balance = m(0, 9, 0), left = m(31, 31, 31))
 
@@ -634,7 +659,7 @@ class MealHistoryTest {
         assertNull(asked.starts.single().total)
         assertEquals(1, asked.mealCount())
         assertEquals(
-            listOf(MealRecord(december(1)..december(3), m(0, 2, 0))),
+            listOf(MealRecord(december(1)..december(2), m(0, 2, 0))),
             answered.records.filterNot { it.isDated },
         )
     }

@@ -188,9 +188,9 @@ class HistoryScreenTest {
         upTo: LocalDate = LocalDate(2026, 12, 22),
     ) = CountedStart(MonthStart(december, upTo, MealBalance(0, 1, 2), choices, suggested, isCertain = false), total)
 
-    /** December once its start is known, with the meals before the 22nd undated. */
+    /** December once its start is known, with the unlogged meals before the 22nd undated. */
     private fun answered(total: MealBalance = MealBalance(0, 5, 2)) = state(
-        summary = month(undated = listOf(MealRecord(LocalDate(2026, 12, 1)..LocalDate(2026, 12, 22), MealBalance(0, 4, 0)))),
+        summary = month(undated = listOf(MealRecord(LocalDate(2026, 12, 1)..LocalDate(2026, 12, 21), MealBalance(0, 4, 0)))),
         start = start(total),
     )
 
@@ -252,7 +252,7 @@ class HistoryScreenTest {
     private fun tap(text: String) = rule.onNodeWithText(text).performScrollTo().performClick()
 
     /** On one line. */
-    private val startDays = "1–22\u00A0DEC"
+    private val startDays = "1–21\u00A0DEC"
 
     private fun question(days: String = startDays) = rule.onNodeWithText(string(Res.string.history_start_question, days))
     private fun notice(days: String = startDays) = rule.onNodeWithText(string(Res.string.history_start_notice, days))
@@ -818,14 +818,26 @@ class HistoryScreenTest {
         question().assertDoesNotExist()
     }
 
+    /** The logged meals are in the month already, so asking for them too would look like some too many. */
+    @Test
+    fun onlyUnloggedMealsAreAskedFor() {
+        show(state(start = start()))
+        enter()
+
+        // Of 5 lunches and 2 dinners, 1 and 2 are on the 22nd.
+        count(Res.string.meals_breakfast, 0).assertIsDisplayed()
+        count(Res.string.meals_lunch, 4).assertIsDisplayed()
+        count(Res.string.meals_dinner, 0).assertIsDisplayed()
+    }
+
     @Test
     fun plusGoesToTheNextTotalThatFits() {
         show(state(start = start()))
         enter()
 
-        count(Res.string.meals_lunch, 5).assertIsDisplayed()
+        count(Res.string.meals_lunch, 4).assertIsDisplayed()
         more(Res.string.meals_lunch).performClick()
-        count(Res.string.meals_lunch, 15).assertIsDisplayed()
+        count(Res.string.meals_lunch, 14).assertIsDisplayed()
         more(Res.string.meals_lunch).assertIsNotEnabled()
         // The only choice for it.
         more(Res.string.meals_breakfast).assertIsNotEnabled()
@@ -840,10 +852,10 @@ class HistoryScreenTest {
         enter()
 
         fewer(Res.string.meals_lunch).performClick()
-        count(Res.string.meals_lunch, 1).assertIsDisplayed()
+        count(Res.string.meals_lunch, 0).assertIsDisplayed()
         fewer(Res.string.meals_lunch).assertIsNotEnabled()
         more(Res.string.meals_lunch).performClick()
-        count(Res.string.meals_lunch, 5).assertIsDisplayed()
+        count(Res.string.meals_lunch, 4).assertIsDisplayed()
     }
 
     /** As when the rule was corrected after the student had answered. */
@@ -852,9 +864,9 @@ class HistoryScreenTest {
         show(answered(total = MealBalance(3, 7, 20)))
         tapTheUndatedLine()
 
-        count(Res.string.meals_lunch, 7).assertIsDisplayed()
+        count(Res.string.meals_lunch, 6).assertIsDisplayed()
         fewer(Res.string.meals_lunch).performClick()
-        count(Res.string.meals_lunch, 5).assertIsDisplayed()
+        count(Res.string.meals_lunch, 4).assertIsDisplayed()
         more(Res.string.meals_breakfast).assertIsNotEnabled()
         fewer(Res.string.meals_breakfast).performClick()
         more(Res.string.meals_dinner).assertIsNotEnabled()
@@ -868,7 +880,7 @@ class HistoryScreenTest {
         show(state(start = start()))
         enter()
 
-        count(Res.string.meals_lunch, 5)
+        count(Res.string.meals_lunch, 4)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
             .assertHasNoClickAction()
         listOf(fewer(Res.string.meals_lunch), more(Res.string.meals_lunch)).forEach {
@@ -889,7 +901,7 @@ class HistoryScreenTest {
         assertEquals(emptyList<String>(), actions.calls)
         // What was picked is not kept.
         enter()
-        count(Res.string.meals_lunch, 5).assertIsDisplayed()
+        count(Res.string.meals_lunch, 4).assertIsDisplayed()
     }
 
     private fun undatedLine() = rule.onNodeWithText(string(Res.string.history_undated, startDays))
@@ -907,7 +919,7 @@ class HistoryScreenTest {
         tapTheUndatedLine()
 
         question().assertIsDisplayed()
-        count(Res.string.meals_lunch, 15).assertIsDisplayed()
+        count(Res.string.meals_lunch, 14).assertIsDisplayed()
         // Unchanged numbers are an answer too.
         save()
         assertEquals(listOf("answer 1 2026-12 0/15/2"), actions.calls)
@@ -975,7 +987,7 @@ class HistoryScreenTest {
         shown.value = state(start = start())
 
         question().assertIsDisplayed()
-        count(Res.string.meals_lunch, 15).assertIsDisplayed()
+        count(Res.string.meals_lunch, 14).assertIsDisplayed()
     }
 
     @Test
@@ -987,7 +999,7 @@ class HistoryScreenTest {
         rotate()
 
         question().assertIsDisplayed()
-        count(Res.string.meals_lunch, 15).assertIsDisplayed()
+        count(Res.string.meals_lunch, 14).assertIsDisplayed()
         save()
         assertEquals(listOf("answer 1 2026-12 0/15/2"), actions.calls)
     }
@@ -1003,7 +1015,7 @@ class HistoryScreenTest {
 
         question().assertDoesNotExist()
         enter()
-        count(Res.string.meals_lunch, 5).assertIsDisplayed()
+        count(Res.string.meals_lunch, 4).assertIsDisplayed()
     }
 
     @Test

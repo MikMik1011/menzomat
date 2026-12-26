@@ -129,10 +129,10 @@ The total is the answer, or `suggested` when no answer is needed. A closed quest
 
 - [x] **Step 1: Write the failing tests.** The first three share three Novi Sad scans in December: on the 22nd (last `m(0,0,1)`, balance `m(0,0,1)`, left `m(31,27,17)`), the 23rd (last `m(0,0,2)`, balance `m(0,0,1)`, left `m(31,27,15)`) and the 24th (last `m(0,1,0)`, balance `m(0,0,1)`, left `m(31,26,15)`), with a rising counter.
   - `a first scan asks about its month`: one start with a null total and suggested `m(0,4,13)`; the records are only the dated ones, 4 meals.
-  - `an answer adds the rest without a day`: answer `m(0,4,13)`; a record for 1 to 22 December with `m(0,4,12)`, and `summaryOf` December gives `m(0,5,15)`.
+  - `an answer adds the rest without a day`: answer `m(0,4,13)`; a record for 1 to 21 December with `m(0,4,12)`, and `summaryOf` December gives `m(0,5,15)`.
   - `a closed question adds nothing and is not asked again`: `eaten = null`; no starts, 4 meals.
   - `an answer below the meals shown adds nothing`: answer `m(0,0,0)`; 4 meals.
-  - `a new month in Belgrade is counted without a question until the tenth`: a scan on 28 November, then one on 5 December (last `m(0,1,0)`, balance `m(0,6,0)`, left `m(31,21,31)`); a record for 1 to 5 December with `m(0,3,0)` and total `m(0,4,0)`.
+  - `a new month in Belgrade is counted without a question until the tenth`: a scan on 28 November, then one on 5 December (last `m(0,1,0)`, balance `m(0,6,0)`, left `m(31,21,31)`); a record for 1 to 4 December with `m(0,3,0)` and total `m(0,4,0)`.
   - `a new month in Belgrade asks after the tenth`: the second scan is on 16 December (last `m(0,1,0)`, balance `m(0,5,0)`, left `m(21,11,21)`); null total.
   - `a month after one that was scanned asks nothing where meals carry over`: Novi Sad, 28 November and 3 December; no start in December.
   - `a month after a gap asks where meals carry over`: Novi Sad, 28 October and 3 December; a start in December.
@@ -219,12 +219,12 @@ fun onAnswerMonth(studentId: Long, month: YearMonth, eaten: MealBalance?)
 | --- | --- | --- |
 | `history_start_notice` | Obroci, %1$s | Meals, %1$s |
 | `history_start_enter` | Unesi | Enter |
-| `history_start_question` | Koliko obroka, %1$s? | How many meals, %1$s? |
+| `history_start_question` | Koliko neupisanih obroka, %1$s? | How many unlogged meals, %1$s? |
 | `history_start_change` | Izmeni | Change |
 | `history_fewer` | Manje, %1$s | Fewer, %1$s |
 | `history_more` | Više, %1$s | More, %1$s |
 
-The range comes from `daysText`, so all three places read alike: “1–22 Dec”, or the date when it is one day. The last two are the descriptions of − and +, with the meal’s name. Save, Cancel and the notice’s close button reuse `card_save_confirm`, `delete_data_cancel` and `error_dismiss`.
+The range comes from `daysText`, so all three places read alike: “1–21 Dec”, or the date when it is one day. The last two are the descriptions of − and +, with the meal’s name. Save, Cancel and the notice’s close button reuse `card_save_confirm`, `delete_data_cancel` and `error_dismiss`.
 
 - **Notice:** neutral `Notice` between the month’s arrows and its card, only while `total` is null. “Enter” opens the dialog. The x calls `onAnswerMonth(..., null)`.
 - **Dialog:** `ConfirmDialog` with one row per meal: name, −, number, +. It starts at `total`, or `suggested` without one. − and + step through `choices` and are off at the ends. Buttons are at least 48 dp.

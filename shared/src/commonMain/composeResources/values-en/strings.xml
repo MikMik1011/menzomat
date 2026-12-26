@@ -194,7 +194,7 @@
     <string name="history_undated">Undated, %1$s</string>
     <string name="history_start_notice">Meals, %1$s</string>
     <string name="history_start_enter">Enter</string>
-    <string name="history_start_question">How many meals, %1$s?</string>
+    <string name="history_start_question">How many unlogged meals, %1$s?</string>
     <string name="history_start_change">Change</string>
     <string name="history_fewer">Fewer, %1$s</string>
     <string name="history_more">More, %1$s</string>

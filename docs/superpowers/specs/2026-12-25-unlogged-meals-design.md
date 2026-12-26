@@ -16,7 +16,7 @@ With three scans in Novi Sad on 22, 23 and 24 December, the month goes from 4 me
 20 meals
 Breakfast 0 · Lunch 5 · Dinner 15
 
-Undated, 1–22 Dec
+Undated, 1–21 Dec
 4 lunches, 12 dinners
 ```
 
@@ -45,7 +45,7 @@ Belgrade sells meals in tens until the 20th, one by one from the 21st, and next 
 
 ## Meals carried over in Novi Sad
 
-Meals carry over one month only, and left to buy starts every month at one of each meal per day, whatever was carried over (from the user). The cases are for lunch, with made-up numbers, in November and December.
+Meals carry over one month only, and left to buy starts every month at one of each meal per day, whatever was carried over (from the user). The cases are for lunch, with made-up numbers, in November and December. The numbers include the lunch that has a day, which the question leaves out.
 
 | Scans | What happened | What the student sees |
 | --- | --- | --- |
@@ -62,19 +62,21 @@ Carried meals only ever make a suggestion too low. Between two scans, meals that
 A notice on that month in History opens it, so nothing pops up during a scan.
 
 ```
-[ Meals, 1–22 Dec                  Enter   x ]
+[ Meals, 1–21 Dec                  Enter   x ]
 
-        How many meals, 1–22 Dec?
+    How many unlogged meals, 1–21 Dec?
 
       Breakfast      -    0   +
       Lunch          -    4   +
-      Dinner         -   13   +
+      Dinner         -   12   +
 
              Cancel       Save
 ```
 
-- **Limits:** each number goes from the meals that already have a day up to two per day. In Belgrade − and + move between that lowest number and the numbers that fit, which are 10 apart.
-- **Save:** the entered total minus the meals with a day becomes the undated line. Tapping that line opens the question again. An answer that leaves no such line can’t be changed.
+- **Only unlogged meals:** 13 dinners fit the card, and the one on 22 December is logged, so the question starts at 12. That is also what the undated line shows after saving.
+- **Days:** the range ends the day before the first logged day. It includes that day when the last transaction shows no meal, since a top-up can have hidden some, and when it is the 2nd, so the meals aren’t all put on the 1st. If a lunch, a top-up and a dinner were all on the 22nd, the lunch is listed under 1–21 December. The total is right either way.
+- **Limits:** each number starts at 0, and with the logged meals it goes up to two per day. In Belgrade − and + move between that lowest number and the numbers that fit, which are 10 apart.
+- **Save:** the entered numbers become the undated line. Tapping that line opens the question again. An answer that leaves no such line can’t be changed.
 - **Cancel:** the notice stays.
 - **Closing the notice:** nothing is added, and the app doesn’t ask about that month again.
 
@@ -110,7 +112,7 @@ The Belgrade part can be built now, with − and + moving by 10. A real card tha
 - [ ] Belgrade: left to buy starts the month at one of each meal per day.
 - [ ] Belgrade: whether meals bought ahead for the next month lower that month’s left to buy. If they don’t, the number by the 10th is only a minimum: the app has to ask there too, and the choices also need higher numbers.
 - [ ] Belgrade: the day left to buy falls around the 11th and the 21st.
-- [ ] A card with lunch only: what it holds for breakfast and dinner. If it holds 0 left, the suggestion can be too high late in the month.
+- [ ] A card with lunch only: what it holds for breakfast and dinner. If it holds 0 left, the suggestion can be too high late in the month. One real card kept both at one a day, as the rule expects; none from Belgrade yet.
 
 ## For the builder
 
@@ -118,6 +120,6 @@ The Belgrade part can be built now, with − and + moving by 10. A real card tha
 - Keep the student’s answers apart from the scans, in a table of their own. That needs database version 2 and a migration.
 - Deleting a student’s history deletes their answers.
 - Work the suggestion out each time from the saved scans, so a corrected rule also corrects it. A saved answer stays as entered.
-- The undated range runs from the 1st to the date of the first scan’s last transaction. When that is the 1st, the meals get that day.
+- The undated range runs from the 1st to the day before the first scan’s last transaction, with the exceptions above. When that is the 1st, the meals get that day.
 - Write the counting tests first. Include the cards above, a suggestion over two a day, and first scans on the 10th, 11th, 20th and 21st.
 - Add the texts in both languages, and mention the entered numbers in the privacy policy.

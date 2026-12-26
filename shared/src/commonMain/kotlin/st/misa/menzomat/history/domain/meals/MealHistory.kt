@@ -97,8 +97,8 @@ internal fun mealHistory(
         starts += start
         val added = start.mealsBeforeShown() ?: continue
         count(added)
-        // They can be from any of these days, so none of them must call such a meal skipped.
-        possible += added.meals.possibleOn(added.days)
+        // They can be from any day up to the last transaction, so none of them must call such a meal skipped.
+        possible += added.meals.possibleOn(added.days.start..start.start.upTo)
     }
 
     val lastDay = scans.maxOf { it.dayOf(it.lastSeen) }

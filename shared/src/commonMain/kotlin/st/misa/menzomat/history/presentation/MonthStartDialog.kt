@@ -55,7 +55,7 @@ import st.misa.menzomat.ui.components.NoticeTextAction
 import st.misa.menzomat.ui.components.NoticeTone
 import st.misa.menzomat.ui.theme.spacing
 
-/** The open question about the start of a [month]: whose it is, and the numbers picked so far. */
+/** The open question about the start of a [month]: whose it is, and the totals picked so far, with the meals that have a day. */
 internal data class MonthQuestion(val studentId: Long, val month: YearMonth, val eaten: MealBalance) {
     companion object {
         val Saver: Saver<MonthQuestion?, Any> = listSaver(
@@ -90,7 +90,10 @@ internal fun MonthStartNotice(start: MonthStart, onEnter: () -> Unit, onDismiss:
     )
 }
 
-/** Asks how many of each meal were eaten up to the first scan of the month. [eaten] goes through the totals that fit the card. */
+/**
+ * Asks how many of each meal were eaten up to the first scan of the month, besides those that scan gives a day: they are
+ * in the month already. [eaten] has them too, and goes through the totals that fit the card.
+ */
 @Composable
 internal fun MonthStartDialog(
     start: MonthStart,
@@ -109,11 +112,12 @@ internal fun MonthStartDialog(
     ) {
         Column(Modifier.padding(top = MaterialTheme.spacing.medium)) {
             Meal.entries.forEach { meal ->
+                val dated = start.shown[meal]
                 MealStepper(
                     name = mealName(meal),
-                    count = eaten[meal],
-                    choices = start.choices[meal].orEmpty(),
-                    onPick = { picked -> onChange(mealBalance { if (it == meal) picked else eaten[it] }) },
+                    count = maxOf(eaten[meal] - dated, 0),
+                    choices = start.choices[meal].orEmpty().map { it - dated },
+                    onPick = { picked -> onChange(mealBalance { if (it == meal) picked + dated else eaten[it] }) },
                 )
             }
         }

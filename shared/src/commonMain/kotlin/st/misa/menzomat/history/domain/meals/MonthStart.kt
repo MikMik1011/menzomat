@@ -1,8 +1,10 @@
 package st.misa.menzomat.history.domain.meals
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
 import kotlinx.datetime.yearMonth
 import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
@@ -22,8 +24,13 @@ data class MonthStart(
     /** False when another total could be right too. */
     val isCertain: Boolean,
 ) {
-    /** The days the meals that are not [shown] are from. */
-    val days: LocalDateRange get() = month.firstDay..upTo
+    /**
+     * The days the meals that are not [shown] are from. A top-up on [upTo] can have hidden meals of that day, but only
+     * without a [shown] one is the day itself among these: then nothing is counted on it yet. The 2nd is among them too,
+     * or the meals would all be put on the 1st.
+     */
+    val days: LocalDateRange
+        get() = month.firstDay..(if (shown.isEmpty || upTo.day <= 2) upTo else upTo.minus(1, DateTimeUnit.DAY))
 }
 
 /**

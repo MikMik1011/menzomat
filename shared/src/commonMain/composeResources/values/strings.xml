@@ -194,7 +194,7 @@
     <string name="history_undated">Bez datuma, %1$s</string>
     <string name="history_start_notice">Obroci, %1$s</string>
     <string name="history_start_enter">Unesi</string>
-    <string name="history_start_question">Koliko obroka, %1$s?</string>
+    <string name="history_start_question">Koliko neupisanih obroka, %1$s?</string>
     <string name="history_start_change">Izmeni</string>
     <string name="history_fewer">Manje, %1$s</string>
     <string name="history_more">Više, %1$s</string>
