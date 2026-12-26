@@ -7,6 +7,7 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import androidx.room3.Relation
+import st.misa.menzomat.card.domain.model.Meal
 
 internal data class MealColumns(val breakfast: Int, val lunch: Int, val dinner: Int)
 
@@ -66,11 +67,57 @@ internal data class MonthAnswerEntity(
     @Embedded("eaten_") val eaten: MealColumns?,
 )
 
-/** The scans and answers of the student [id], read together. */
+/** How many of a meal the student says a day had, apart from the scans like [MonthAnswerEntity]. */
+@Entity(
+    tableName = "day_meals",
+    primaryKeys = ["student_id", "date", "meal"],
+    foreignKeys = [ForeignKey(StudentEntity::class, ["id"], ["student_id"], onDelete = ForeignKey.CASCADE)],
+)
+internal data class DayMealEntity(
+    @ColumnInfo("student_id") val studentId: Long,
+    /** `2026-12-22`. */
+    val date: String,
+    /** The name of the [Meal]. */
+    val meal: String,
+    val count: Int,
+)
+
+/** How many meals the student says are from the days [firstDay] to [lastDay]. */
+@Entity(
+    tableName = "undated_answers",
+    primaryKeys = ["student_id", "first_day", "last_day"],
+    foreignKeys = [ForeignKey(StudentEntity::class, ["id"], ["student_id"], onDelete = ForeignKey.CASCADE)],
+)
+internal data class UndatedAnswerEntity(
+    @ColumnInfo("student_id") val studentId: Long,
+    /** `2026-12-22`, like [lastDay]. */
+    @ColumnInfo("first_day") val firstDay: String,
+    @ColumnInfo("last_day") val lastDay: String,
+    @Embedded("eaten_") val eaten: MealColumns,
+)
+
+@Entity(
+    tableName = "meal_notes",
+    primaryKeys = ["student_id", "date", "meal"],
+    foreignKeys = [ForeignKey(StudentEntity::class, ["id"], ["student_id"], onDelete = ForeignKey.CASCADE)],
+)
+internal data class MealNoteEntity(
+    @ColumnInfo("student_id") val studentId: Long,
+    /** `2026-12-22`. */
+    val date: String,
+    /** The name of the [Meal]. */
+    val meal: String,
+    val text: String,
+)
+
+/** The scans of the student [id] and what they entered, read together. */
 internal data class StudentHistoryRow(
     val id: Long,
     @Relation(parentColumns = ["id"], entityColumns = ["student_id"]) val scans: List<ScanEntity>,
     @Relation(parentColumns = ["id"], entityColumns = ["student_id"]) val answers: List<MonthAnswerEntity>,
+    @Relation(parentColumns = ["id"], entityColumns = ["student_id"]) val dayMeals: List<DayMealEntity>,
+    @Relation(parentColumns = ["id"], entityColumns = ["student_id"]) val undatedAnswers: List<UndatedAnswerEntity>,
+    @Relation(parentColumns = ["id"], entityColumns = ["student_id"]) val notes: List<MealNoteEntity>,
 )
 
 /** [savedId] is the student whose card is saved, null when it is not; [isDismissed] that its notice was closed. */

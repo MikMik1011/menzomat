@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import st.misa.menzomat.card.data.profile.studentcenter.StudentCenterProfile
 import st.misa.menzomat.card.data.profile.studentcenter.StudentCenters
@@ -33,6 +34,7 @@ import st.misa.menzomat.card.data.profile.studentcenter.padded
 import st.misa.menzomat.card.data.profile.studentcenter.text
 import st.misa.menzomat.card.data.profile.studentcenter.with
 import st.misa.menzomat.card.domain.model.AppSettings
+import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.StudyLevel
@@ -40,16 +42,21 @@ import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.profile.ProfileResolver
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.fake.FakeSettingsRepository
+import st.misa.menzomat.history.data.local.DayMealEntity
 import st.misa.menzomat.history.data.local.DismissedCardEntity
 import st.misa.menzomat.history.data.local.HistoryDao
 import st.misa.menzomat.history.data.local.HistoryDatabase
+import st.misa.menzomat.history.data.local.MealNoteEntity
 import st.misa.menzomat.history.data.local.SavedCardEntity
 import st.misa.menzomat.history.domain.CardSnapshotReader
+import st.misa.menzomat.history.domain.model.DayMeal
+import st.misa.menzomat.history.domain.model.MealNote
 import st.misa.menzomat.history.domain.model.MonthAnswer
 import st.misa.menzomat.history.domain.model.SavedHistory
 import st.misa.menzomat.history.domain.model.SavedScan
 import st.misa.menzomat.history.domain.model.StudentDetails
 import st.misa.menzomat.history.domain.model.StudentKey
+import st.misa.menzomat.history.domain.model.UndatedAnswer
 import st.misa.menzomat.history.domain.repository.CardStatus
 import java.lang.reflect.Proxy
 import kotlin.coroutines.cancellation.CancellationException
@@ -657,6 +664,94 @@ class DefaultHistoryRepositoryTest {
         assertEquals(listOf(answer), answersOf(kept))
     }
 
+    private val day = LocalDate(2026, 12, 22)
+    private val days = LocalDate(2026, 12, 14)..LocalDate(2026, 12, 17)
+
+    private suspend fun enter(studentId: Long) {
+        repository.setDayMeal(studentId, day, Meal.Lunch, 2)
+        repository.answerUndated(studentId, days, MealBalance(1, 2, 3))
+        repository.setNote(studentId, day, Meal.Lunch, "Soup")
+    }
+
+    private suspend fun assertHasEntries(studentId: Long) {
+        val history = repository.history(studentId).first()
+        assertEquals(listOf(DayMeal(day, Meal.Lunch, 2)), history.dayMeals)
+        assertEquals(listOf(UndatedAnswer(days, MealBalance(1, 2, 3))), history.undatedAnswers)
+        assertEquals(listOf(MealNote(day, Meal.Lunch, "Soup")), history.notes)
+    }
+
+    private suspend fun assertHasNoEntries(studentId: Long) {
+        val history = repository.history(studentId).first()
+        assertEquals(emptyList(), history.dayMeals)
+        assertEquals(emptyList(), history.undatedAnswers)
+        assertEquals(emptyList(), history.notes)
+    }
+
+    @Test
+    fun `what the student enters is read back`() = runTest {
+        repository.setOn(true)
+        val id = saveNew(card())
+        repository.setDayMeal(id, day, Meal.Lunch, 1)
+        repository.answerUndated(id, days, MealBalance.NONE)
+        repository.setNote(id, day, Meal.Lunch, "Beans")
+        enter(id)
+
+        assertHasEntries(id)
+    }
+
+    @Test
+    fun `entering nothing removes what was entered`() = runTest {
+        repository.setOn(true)
+        val id = saveNew(card())
+        enter(id)
+
+        repository.setDayMeal(id, day, Meal.Lunch, null)
+        repository.answerUndated(id, days, null)
+        repository.setNote(id, day, Meal.Lunch, null)
+
+        assertHasNoEntries(id)
+    }
+
+    @Test
+    fun `a meal the app does not know is left out`() = runTest {
+        repository.setOn(true)
+        val id = saveNew(card())
+        enter(id)
+        dao.putDayMeal(DayMealEntity(id, day.toString(), "Supper", 1))
+        dao.putNote(MealNoteEntity(id, day.toString(), "Supper", "Bread"))
+
+        assertHasEntries(id)
+    }
+
+    @Test
+    fun `entries for a student who is gone do nothing`() = runTest {
+        repository.setOn(true)
+        val kept = saveNew(card(uid = "04AA", index = "1/22"))
+        val gone = saveNew(card(uid = "04BB", index = "2/22"))
+        enter(kept)
+        repository.deleteCard(card(uid = "04BB", index = "2/22"))
+        repository.deleteHistory(gone)
+
+        enter(gone)
+        repository.setDayMeal(gone, day, Meal.Lunch, null)
+        repository.answerUndated(gone, days, null)
+        repository.setNote(gone, day, Meal.Lunch, null)
+
+        assertHasNoEntries(gone)
+        assertHasEntries(kept)
+    }
+
+    @Test
+    fun `a deleted history does not bring back what was entered`() = runTest {
+        repository.setOn(true)
+        val id = saveNew(card())
+        enter(id)
+        repository.deleteHistory(id)
+
+        assertEquals(1, scansOf(id).size)
+        assertHasNoEntries(id)
+    }
+
     @Test
     fun `storage that fails reads as nothing saved`() = runTest { assertReadsAsNothingSaved(failingDao()) }
 
@@ -681,6 +776,12 @@ class DefaultHistoryRepositoryTest {
         assertTrue(settings.state.value.isHistoryOn)
         failing.deleteHistory(1)
         failing.answer(1, MonthAnswer(YearMonth(2026, 12), eaten = null))
+        failing.setDayMeal(1, LocalDate(2026, 12, 22), Meal.Lunch, 1)
+        failing.setDayMeal(1, LocalDate(2026, 12, 22), Meal.Lunch, null)
+        failing.answerUndated(1, days, MealBalance.NONE)
+        failing.answerUndated(1, days, null)
+        failing.setNote(1, LocalDate(2026, 12, 22), Meal.Lunch, "Soup")
+        failing.setNote(1, LocalDate(2026, 12, 22), Meal.Lunch, null)
 
         assertNull(failing.cardOf(1))
         assertEquals(emptyList(), failing.cards.first())

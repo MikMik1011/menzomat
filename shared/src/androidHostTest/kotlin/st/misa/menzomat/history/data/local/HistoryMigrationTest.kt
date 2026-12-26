@@ -44,10 +44,24 @@ class HistoryMigrationTest {
         "dismissed_cards" to mapOf("card_uid" to "04BB"),
     )
 
+    /** As [rows], with the table version two added. */
+    private val versionTwoRows = rows + (
+        "month_answers" to mapOf(
+            "student_id" to "7", "month" to "2026-12",
+            "eaten_breakfast" to "1", "eaten_lunch" to "2", "eaten_dinner" to "3",
+        )
+    )
+
     @Test
-    fun `version two keeps the students cards and scans`() = runTest {
+    fun `version two keeps the students cards and scans`() = runTest { assertKept(version = 1, rows) }
+
+    @Test
+    fun `version three keeps everything from version two`() = runTest { assertKept(version = 2, versionTwoRows) }
+
+    /** Migrates a database of [version] that has [rows], which must all come through, and writes to the new tables. */
+    private suspend fun assertKept(version: Int, rows: Map<String, Map<String, String?>>) {
         open().use { database ->
-            database.createVersionOne()
+            database.createVersion(version)
             for ((table, row) in rows) {
                 val values = row.values.joinToString { value -> value?.let { "'$it'" } ?: "NULL" }
                 database.execSQL("INSERT INTO $table (${row.keys.joinToString()}) VALUES ($values)")
@@ -56,21 +70,34 @@ class HistoryMigrationTest {
 
         // Room migrates the file when it opens it, and throws unless the result is the schema of the new version.
         val migrated = Room.databaseBuilder<HistoryDatabase>(file.absolutePath).setDriver(BundledSQLiteDriver()).build()
-        val answer = MonthAnswerEntity(studentId = 7, month = "2026-12", eaten = MealColumns(1, 2, 3))
-        migrated.historyDao().putMonthAnswer(answer)
-        assertEquals(listOf(answer), migrated.historyDao().history(7).first().answers)
+        val dao = migrated.historyDao()
+        val answer = MonthAnswerEntity(studentId = 7, month = "2026-11", eaten = MealColumns(1, 2, 3))
+        val dayMeal = DayMealEntity(studentId = 7, date = "2026-12-22", meal = "Lunch", count = 1)
+        val undated = UndatedAnswerEntity(studentId = 7, firstDay = "2026-12-14", lastDay = "2026-12-17", MealColumns(1, 2, 3))
+        val note = MealNoteEntity(studentId = 7, date = "2026-12-22", meal = "Lunch", text = "Soup")
+        dao.putMonthAnswer(answer)
+        dao.putDayMeal(dayMeal)
+        dao.putUndatedAnswer(undated)
+        dao.putNote(note)
+        val history = dao.history(7).first()
+        assertEquals(answer, history.answers.first())
+        assertEquals(listOf(dayMeal), history.dayMeals)
+        assertEquals(listOf(undated), history.undatedAnswers)
+        assertEquals(listOf(note), history.notes)
         migrated.close()
 
         open().use { database ->
+            // So that only the rows from before are left.
+            database.execSQL("DELETE FROM month_answers WHERE month = '${answer.month}'")
             for ((table, row) in rows) assertEquals(listOf(row), database.rowsOf(table), table)
         }
     }
 
     private fun open(): SQLiteConnection = BundledSQLiteDriver().open(file.absolutePath)
 
-    /** As Room made it for the people who have version one, from the committed schema. */
-    private fun SQLiteConnection.createVersionOne() {
-        val schema = File("schemas/${HistoryDatabase::class.qualifiedName}/1.json").readText()
+    /** As Room made it for the people who have [version], from the committed schema. */
+    private fun SQLiteConnection.createVersion(version: Int) {
+        val schema = File("schemas/${HistoryDatabase::class.qualifiedName}/$version.json").readText()
         val database = Json.parseToJsonElement(schema).jsonObject.getValue("database").jsonObject
         fun JsonElement.text(key: String) = jsonObject.getValue(key).jsonPrimitive.content
         for (entity in database.getValue("entities").jsonArray) {
@@ -79,7 +106,7 @@ class HistoryMigrationTest {
             for (sql in listOf(entity) + indices) execSQL(sql.text("createSql").replace("\${TABLE_NAME}", table))
         }
         for (query in database.getValue("setupQueries").jsonArray) execSQL(query.jsonPrimitive.content)
-        execSQL("PRAGMA user_version = 1")
+        execSQL("PRAGMA user_version = $version")
     }
 
     private fun SQLiteConnection.rowsOf(table: String): List<Map<String, String?>> = prepare("SELECT * FROM $table").use { query ->

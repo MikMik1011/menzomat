@@ -11,6 +11,10 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
+import st.misa.menzomat.card.domain.model.Meal
+import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.repository.CardReadListener
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.core.domain.desfire.CardDump
@@ -21,18 +25,24 @@ import st.misa.menzomat.history.data.local.SavedCardEntity
 import st.misa.menzomat.history.data.local.ScanEntity
 import st.misa.menzomat.history.data.local.StudentEntity
 import st.misa.menzomat.history.data.local.toCardDump
+import st.misa.menzomat.history.data.local.toDayMeal
 import st.misa.menzomat.history.data.local.toEntity
+import st.misa.menzomat.history.data.local.toMealNote
 import st.misa.menzomat.history.data.local.toMonthAnswer
 import st.misa.menzomat.history.data.local.toSavedCardEntity
 import st.misa.menzomat.history.data.local.toSavedScan
 import st.misa.menzomat.history.data.local.toSavedStudent
 import st.misa.menzomat.history.data.local.toScanEntity
 import st.misa.menzomat.history.data.local.toStudentEntity
+import st.misa.menzomat.history.data.local.toUndatedAnswer
 import st.misa.menzomat.history.domain.CardSnapshotReader
 import st.misa.menzomat.history.domain.model.CardSnapshot
+import st.misa.menzomat.history.domain.model.DayMeal
+import st.misa.menzomat.history.domain.model.MealNote
 import st.misa.menzomat.history.domain.model.MonthAnswer
 import st.misa.menzomat.history.domain.model.SavedHistory
 import st.misa.menzomat.history.domain.model.SavedStudent
+import st.misa.menzomat.history.domain.model.UndatedAnswer
 import st.misa.menzomat.history.domain.repository.CardStatus
 import st.misa.menzomat.history.domain.repository.HistoryRepository
 import st.misa.menzomat.history.domain.repository.SavedCardRepository
@@ -67,12 +77,44 @@ internal class DefaultHistoryRepository(
     override val students: Flow<List<SavedStudent>> = dao.studentsWithScans().toSavedStudents()
 
     override fun history(studentId: Long): Flow<SavedHistory> = dao.history(studentId)
-        .map { row -> SavedHistory(row.scans.map { it.toSavedScan() }, row.answers.map { it.toMonthAnswer() }) }
+        .map { row ->
+            SavedHistory(
+                row.scans.map { it.toSavedScan() },
+                row.answers.map { it.toMonthAnswer() },
+                row.dayMeals.mapNotNull { it.toDayMeal() },
+                row.undatedAnswers.map { it.toUndatedAnswer() },
+                row.notes.mapNotNull { it.toMealNote() },
+            )
+        }
         .readAgainAfterFailure(untilThen = SavedHistory(emptyList(), emptyList()))
 
     // For a student who is gone the database refuses the row, which `write` takes as any failed write.
     override suspend fun answer(studentId: Long, answer: MonthAnswer) =
         write { dao.putMonthAnswer(answer.toEntity(studentId)) }
+
+    override suspend fun setDayMeal(studentId: Long, date: LocalDate, meal: Meal, count: Int?) = write {
+        if (count == null) {
+            dao.deleteDayMeal(studentId, date.toString(), meal.name)
+        } else {
+            dao.putDayMeal(DayMeal(date, meal, count).toEntity(studentId))
+        }
+    }
+
+    override suspend fun answerUndated(studentId: Long, days: LocalDateRange, eaten: MealBalance?) = write {
+        if (eaten == null) {
+            dao.deleteUndatedAnswer(studentId, days.start.toString(), days.endInclusive.toString())
+        } else {
+            dao.putUndatedAnswer(UndatedAnswer(days, eaten).toEntity(studentId))
+        }
+    }
+
+    override suspend fun setNote(studentId: Long, date: LocalDate, meal: Meal, text: String?) = write {
+        if (text == null) {
+            dao.deleteNote(studentId, date.toString(), meal.name)
+        } else {
+            dao.putNote(MealNote(date, meal, text).toEntity(studentId))
+        }
+    }
 
     override fun statusOf(dump: CardDump): Flow<CardStatus> {
         val snapshot = snapshots.snapshotOf(dump) ?: return flowOf(CardStatus.NotEligible)

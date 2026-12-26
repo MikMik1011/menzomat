@@ -4,14 +4,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
+import st.misa.menzomat.card.domain.model.Meal
+import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.repository.SettingsRepository
-import st.misa.menzomat.history.domain.model.MonthAnswer
-import st.misa.menzomat.history.domain.model.UndatedAnswer
-import st.misa.menzomat.history.domain.model.MealNote
 import st.misa.menzomat.history.domain.model.DayMeal
+import st.misa.menzomat.history.domain.model.MealNote
+import st.misa.menzomat.history.domain.model.MonthAnswer
 import st.misa.menzomat.history.domain.model.SavedHistory
 import st.misa.menzomat.history.domain.model.SavedScan
 import st.misa.menzomat.history.domain.model.SavedStudent
+import st.misa.menzomat.history.domain.model.UndatedAnswer
 import st.misa.menzomat.history.domain.repository.HistoryRepository
 
 /** Like the real one, [setOn] changes [settings]; the histories are only what a test puts in. */
@@ -44,13 +48,31 @@ class FakeHistoryRepository(private val settings: SettingsRepository = FakeSetti
         )
     }
 
-    override suspend fun answer(studentId: Long, answer: MonthAnswer) = histories.update { all ->
-        all.map { history ->
-            if (history.student.id != studentId) return@map history
-            val others = history.answers.filterNot { it.month == answer.month }
-            history.copy(answers = (others + answer).sortedBy { it.month })
-        }
+    override suspend fun answer(studentId: Long, answer: MonthAnswer) = change(studentId) { history ->
+        val others = history.answers.filterNot { it.month == answer.month }
+        history.copy(answers = (others + answer).sortedBy { it.month })
     }
+
+    override suspend fun setDayMeal(studentId: Long, date: LocalDate, meal: Meal, count: Int?) = change(studentId) { history ->
+        val others = history.dayMeals.filterNot { it.date == date && it.meal == meal }
+        val new = listOfNotNull(count?.let { DayMeal(date, meal, it) })
+        history.copy(dayMeals = (others + new).sortedWith(compareBy({ it.date }, { it.meal })))
+    }
+
+    override suspend fun answerUndated(studentId: Long, days: LocalDateRange, eaten: MealBalance?) = change(studentId) { history ->
+        val others = history.undatedAnswers.filterNot { it.days == days }
+        val new = listOfNotNull(eaten?.let { UndatedAnswer(days, it) })
+        history.copy(undatedAnswers = (others + new).sortedWith(compareBy({ it.days.start }, { it.days.endInclusive })))
+    }
+
+    override suspend fun setNote(studentId: Long, date: LocalDate, meal: Meal, text: String?) = change(studentId) { history ->
+        val others = history.notes.filterNot { it.date == date && it.meal == meal }
+        val new = listOfNotNull(text?.let { MealNote(date, meal, it) })
+        history.copy(notes = (others + new).sortedWith(compareBy({ it.date }, { it.meal })))
+    }
+
+    private fun change(studentId: Long, edit: (History) -> History) =
+        histories.update { all -> all.map { if (it.student.id == studentId) edit(it) else it } }
 
     override suspend fun setOn(isOn: Boolean) {
         switches += isOn

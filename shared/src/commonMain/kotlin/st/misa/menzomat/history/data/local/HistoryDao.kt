@@ -27,20 +27,44 @@ internal interface HistoryDao {
     fun studentsWithScans(): Flow<List<StudentEntity>>
 
     /**
-     * The scans in the order they were made, whatever the phone's clock said, and the answers by month. Both empty for
-     * a student who is gone. Read in one transaction, since a delete changes both.
+     * The scans in the order they were made, whatever the phone's clock said, and what the student entered, by month or
+     * day. All empty for a student who is gone. Read in one transaction, since a delete changes them together.
      */
     fun history(studentId: Long): Flow<StudentHistoryRow> = historyRow(studentId).map { row ->
         StudentHistoryRow(
             studentId,
             row?.scans.orEmpty().sortedBy { it.id },
             row?.answers.orEmpty().sortedBy { it.month },
+            row?.dayMeals.orEmpty().sortedWith(compareBy({ it.date }, { it.meal })),
+            row?.undatedAnswers.orEmpty().sortedWith(compareBy({ it.firstDay }, { it.lastDay })),
+            row?.notes.orEmpty().sortedWith(compareBy({ it.date }, { it.meal })),
         )
     }
 
     /** Replaces an earlier answer for the same month. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putMonthAnswer(answer: MonthAnswerEntity)
+
+    /** Replaces an earlier number for the same meal of the day. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putDayMeal(dayMeal: DayMealEntity)
+
+    @Query("DELETE FROM day_meals WHERE student_id = :studentId AND date = :date AND meal = :meal")
+    suspend fun deleteDayMeal(studentId: Long, date: String, meal: String)
+
+    /** Replaces an earlier answer for the same days. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putUndatedAnswer(answer: UndatedAnswerEntity)
+
+    @Query("DELETE FROM undated_answers WHERE student_id = :studentId AND first_day = :firstDay AND last_day = :lastDay")
+    suspend fun deleteUndatedAnswer(studentId: Long, firstDay: String, lastDay: String)
+
+    /** Replaces an earlier note for the same meal of the day. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putNote(note: MealNoteEntity)
+
+    @Query("DELETE FROM meal_notes WHERE student_id = :studentId AND date = :date AND meal = :meal")
+    suspend fun deleteNote(studentId: Long, date: String, meal: String)
 
     @Query("SELECT * FROM saved_cards")
     suspend fun savedCards(): List<SavedCardEntity>
@@ -87,22 +111,22 @@ internal interface HistoryDao {
         deleteStudentLeftWithNothing(studentId)
     }
 
-    /** Deletes the history: the scans and the answers about their months. A student without a saved card is removed. */
+    /** Deletes the history: the scans and what the student entered. A student without a saved card is removed. */
     @Transaction
     suspend fun deleteScans(studentId: Long) {
         deleteScanRows(studentId)
-        deleteMonthAnswers(studentId)
+        deleteEntries(studentId)
         deleteStudentLeftWithNothing(studentId)
     }
 
     /**
-     * Replaces the student's scans with [first], in one step so that the student is never without any. The answers
-     * belonged to the old scans, so they go too.
+     * Replaces the student's scans with [first], in one step so that the student is never without any. What the student
+     * entered belonged to the old scans, so it goes too.
      */
     @Transaction
     suspend fun startScansAnew(studentId: Long, first: ScanEntity) {
         deleteScanRows(studentId)
-        deleteMonthAnswers(studentId)
+        deleteEntries(studentId)
         insertScan(first.copy(studentId = studentId))
     }
 
@@ -165,8 +189,26 @@ internal interface HistoryDao {
     @Query("DELETE FROM scans WHERE student_id = :studentId")
     suspend fun deleteScanRows(studentId: Long)
 
+    /** Everything the student entered. */
+    @Transaction
+    suspend fun deleteEntries(studentId: Long) {
+        deleteMonthAnswers(studentId)
+        deleteDayMeals(studentId)
+        deleteUndatedAnswers(studentId)
+        deleteNotes(studentId)
+    }
+
     @Query("DELETE FROM month_answers WHERE student_id = :studentId")
     suspend fun deleteMonthAnswers(studentId: Long)
+
+    @Query("DELETE FROM day_meals WHERE student_id = :studentId")
+    suspend fun deleteDayMeals(studentId: Long)
+
+    @Query("DELETE FROM undated_answers WHERE student_id = :studentId")
+    suspend fun deleteUndatedAnswers(studentId: Long)
+
+    @Query("DELETE FROM meal_notes WHERE student_id = :studentId")
+    suspend fun deleteNotes(studentId: Long)
 
     @Query(
         "DELETE FROM students WHERE id = :studentId " +

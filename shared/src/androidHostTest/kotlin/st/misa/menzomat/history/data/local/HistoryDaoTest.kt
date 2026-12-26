@@ -290,6 +290,95 @@ class HistoryDaoTest {
     }
 
     @Test
+    fun `a day has one number for each meal and the later one wins`() = runTest {
+        val id = dao.record(student(), card(), scan(), addCard = true)!!
+        dao.putDayMeal(dayMeal(id, date = "2026-12-23"))
+        dao.putDayMeal(dayMeal(id, meal = "Dinner"))
+        dao.putDayMeal(dayMeal(id, count = 2))
+        dao.putDayMeal(dayMeal(id, count = 0))
+
+        assertEquals(
+            listOf(dayMeal(id, meal = "Dinner"), dayMeal(id, count = 0), dayMeal(id, date = "2026-12-23")),
+            entriesOf(id).dayMeals,
+        )
+
+        dao.deleteDayMeal(id, "2026-12-22", "Lunch")
+        assertEquals(listOf(dayMeal(id, meal = "Dinner"), dayMeal(id, date = "2026-12-23")), entriesOf(id).dayMeals)
+    }
+
+    @Test
+    fun `undated days have one answer and the later one wins`() = runTest {
+        val id = dao.record(student(), card(), scan(), addCard = true)!!
+        dao.putUndatedAnswer(undatedAnswer(id, lastDay = "2026-12-18"))
+        dao.putUndatedAnswer(undatedAnswer(id, firstDay = "2026-12-15"))
+        dao.putUndatedAnswer(undatedAnswer(id, lunch = 1))
+        dao.putUndatedAnswer(undatedAnswer(id, lunch = 2))
+
+        assertEquals(
+            listOf(undatedAnswer(id, lunch = 2), undatedAnswer(id, lastDay = "2026-12-18"), undatedAnswer(id, firstDay = "2026-12-15")),
+            entriesOf(id).undatedAnswers,
+        )
+
+        dao.deleteUndatedAnswer(id, "2026-12-14", "2026-12-17")
+        assertEquals(
+            listOf(undatedAnswer(id, lastDay = "2026-12-18"), undatedAnswer(id, firstDay = "2026-12-15")),
+            entriesOf(id).undatedAnswers,
+        )
+    }
+
+    @Test
+    fun `a meal of a day has one note and the later one wins`() = runTest {
+        val id = dao.record(student(), card(), scan(), addCard = true)!!
+        dao.putNote(note(id, date = "2026-12-23"))
+        dao.putNote(note(id, meal = "Dinner"))
+        dao.putNote(note(id, text = "Beans"))
+        dao.putNote(note(id, text = "Fish"))
+
+        assertEquals(
+            listOf(note(id, meal = "Dinner"), note(id, text = "Fish"), note(id, date = "2026-12-23")),
+            entriesOf(id).notes,
+        )
+
+        dao.deleteNote(id, "2026-12-22", "Lunch")
+        assertEquals(listOf(note(id, meal = "Dinner"), note(id, date = "2026-12-23")), entriesOf(id).notes)
+    }
+
+    @Test
+    fun `deleting the scans deletes what the student entered`() = runTest {
+        val id = dao.record(student(index = "1/24"), card(), scan(), addCard = true)!!
+        val other = dao.record(student(index = "2/24"), card(), scan(), addCard = true)!!
+        enter(id)
+        enter(other)
+        val others = entriesOf(other)
+        dao.deleteScans(id)
+
+        assertEquals(Entries(emptyList(), emptyList(), emptyList()), entriesOf(id))
+        assertEquals(others, entriesOf(other))
+    }
+
+    @Test
+    fun `starting the scans anew deletes what the student entered`() = runTest {
+        val id = dao.record(student(index = "1/24"), card(), scan(), addCard = true)!!
+        val other = dao.record(student(index = "2/24"), card(), scan(), addCard = true)!!
+        enter(id)
+        enter(other)
+        val others = entriesOf(other)
+        dao.startScansAnew(id, scan().copy(startsEmpty = true))
+
+        assertEquals(Entries(emptyList(), emptyList(), emptyList()), entriesOf(id))
+        assertEquals(others, entriesOf(other))
+    }
+
+    @Test
+    fun `deleting the card keeps what the student entered`() = runTest {
+        val id = dao.record(student(), card(), scan(), addCard = true)!!
+        enter(id)
+        dao.deleteCard(id)
+
+        assertEquals(Entries(listOf(dayMeal(id)), listOf(undatedAnswer(id)), listOf(note(id))), entriesOf(id))
+    }
+
+    @Test
     fun `deleting the scans never shows them without their answers`() = runTest {
         assertReadWhole { dao.deleteScans(it) }
     }
@@ -306,6 +395,7 @@ class HistoryDaoTest {
     private suspend fun assertReadWhole(write: suspend (Long) -> Unit) = repeat(100) { number ->
         val id = dao.record(student(index = "$number/24"), card(), scan(), addCard = true)!!
         dao.putMonthAnswer(answer(id))
+        enter(id)
         val before = dao.history(id).first()
         val seen = mutableListOf<StudentHistoryRow>()
         dao.history(id)
@@ -313,7 +403,10 @@ class HistoryDaoTest {
                 seen += it
                 if (seen.size == 1) write(id)
             }
-            .first { it.scans != before.scans && it.answers != before.answers }
+            .first {
+                it.scans != before.scans && it.answers != before.answers && it.dayMeals != before.dayMeals &&
+                    it.undatedAnswers != before.undatedAnswers && it.notes != before.notes
+            }
 
         assertEquals(listOf(before, dao.history(id).first()), seen.distinct())
     }
@@ -321,6 +414,16 @@ class HistoryDaoTest {
     private suspend fun scansOf(studentId: Long) = dao.history(studentId).first().scans
 
     private suspend fun answersOf(studentId: Long) = dao.history(studentId).first().answers
+
+    private suspend fun entriesOf(studentId: Long) =
+        dao.history(studentId).first().let { Entries(it.dayMeals, it.undatedAnswers, it.notes) }
+
+    /** One row in each of the tables for what a student enters. */
+    private suspend fun enter(studentId: Long) {
+        dao.putDayMeal(dayMeal(studentId))
+        dao.putUndatedAnswer(undatedAnswer(studentId))
+        dao.putNote(note(studentId))
+    }
 
     private suspend fun isDismissed(cardUid: String) = dao.cardStatus("ns", 1, "1/22", cardUid).first().isDismissed
 
@@ -343,6 +446,21 @@ class HistoryDaoTest {
 
     private fun answer(studentId: Long, month: String = "2026-12", lunch: Int = 5) =
         MonthAnswerEntity(studentId, month, MealColumns(breakfast = 0, lunch = lunch, dinner = 2))
+
+    private fun dayMeal(studentId: Long, date: String = "2026-12-22", meal: String = "Lunch", count: Int = 1) =
+        DayMealEntity(studentId, date, meal, count)
+
+    private fun undatedAnswer(studentId: Long, firstDay: String = "2026-12-14", lastDay: String = "2026-12-17", lunch: Int = 5) =
+        UndatedAnswerEntity(studentId, firstDay, lastDay, MealColumns(breakfast = 0, lunch = lunch, dinner = 2))
+
+    private fun note(studentId: Long, date: String = "2026-12-22", meal: String = "Lunch", text: String = "Soup") =
+        MealNoteEntity(studentId, date, meal, text)
+
+    private data class Entries(
+        val dayMeals: List<DayMealEntity>,
+        val undatedAnswers: List<UndatedAnswerEntity>,
+        val notes: List<MealNoteEntity>,
+    )
 
     /** The student id is filled in by [HistoryDao.record]. */
     private fun card(dump: String = "{}", readAt: Long = 1_000L) = SavedCardEntity(studentId = 0, readAt = readAt, dump = dump)

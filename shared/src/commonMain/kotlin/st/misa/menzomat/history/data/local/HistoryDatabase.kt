@@ -14,9 +14,12 @@ import androidx.room3.RoomDatabaseConstructor
         DismissedCardEntity::class,
         SavedCardEntity::class,
         MonthAnswerEntity::class,
+        DayMealEntity::class,
+        UndatedAnswerEntity::class,
+        MealNoteEntity::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
     exportSchema = true,
 )
 @ConstructedBy(HistoryDatabaseConstructor::class)
