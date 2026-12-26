@@ -298,7 +298,7 @@ class HistoryDaoTest {
         dao.putDayMeal(dayMeal(id, count = 0))
 
         assertEquals(
-            listOf(dayMeal(id, meal = "Dinner"), dayMeal(id, count = 0), dayMeal(id, date = "2026-12-23")),
+            listOf(dayMeal(id, count = 0), dayMeal(id, meal = "Dinner"), dayMeal(id, date = "2026-12-23")),
             entriesOf(id).dayMeals,
         )
 
@@ -335,12 +335,24 @@ class HistoryDaoTest {
         dao.putNote(note(id, text = "Fish"))
 
         assertEquals(
-            listOf(note(id, meal = "Dinner"), note(id, text = "Fish"), note(id, date = "2026-12-23")),
+            listOf(note(id, text = "Fish"), note(id, meal = "Dinner"), note(id, date = "2026-12-23")),
             entriesOf(id).notes,
         )
 
         dao.deleteNote(id, "2026-12-22", "Lunch")
         assertEquals(listOf(note(id, meal = "Dinner"), note(id, date = "2026-12-23")), entriesOf(id).notes)
+    }
+
+    @Test
+    fun `recording a scan and saving the card again keep what the student entered`() = runTest {
+        val id = dao.record(student(), card(), scan(), addCard = true)!!
+        enter(id)
+
+        dao.record(student().copy(firstName = "ANJA"), card("new"), scan(counter = 103), addCard = false)
+        dao.save(student(), card("newer"), scan(counter = 106), cardUid = "04AA")
+
+        assertEquals(3, scansOf(id).size)
+        assertEquals(Entries(listOf(dayMeal(id)), listOf(undatedAnswer(id)), listOf(note(id))), entriesOf(id))
     }
 
     @Test

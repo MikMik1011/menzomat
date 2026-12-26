@@ -1,15 +1,5 @@
 package st.misa.menzomat.history.presentation
 
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,6 +54,16 @@ import st.misa.menzomat.history.domain.model.StudentDetails
 import st.misa.menzomat.history.domain.model.StudentKey
 import st.misa.menzomat.history.domain.model.UndatedAnswer
 import st.misa.menzomat.history.domain.repository.HistoryRepository
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HistoryViewModelTest {
@@ -808,7 +808,6 @@ class HistoryViewModelTest {
         val viewModel = viewModel()
         assertEquals(MealStreak(oneDay, oneDay), state(viewModel).streak)
 
-        // Tuesday has no scan, but the balance tells that a meal was eaten.
         val bothDays = StreakDays(monday..today, 2)
         viewModel.onSelectStudent(petar.id)
         assertEquals(MealStreak(bothDays, bothDays), state(viewModel).streak)

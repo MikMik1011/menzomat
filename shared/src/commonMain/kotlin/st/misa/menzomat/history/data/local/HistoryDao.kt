@@ -8,6 +8,7 @@ import androidx.room3.Transaction
 import androidx.room3.Update
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import st.misa.menzomat.card.domain.model.Meal
 
 /**
  * The saved cards and the scans of the meal history. On Android this runs on the phone's own SQLite, which is 3.18 on
@@ -35,9 +36,9 @@ internal interface HistoryDao {
             studentId,
             row?.scans.orEmpty().sortedBy { it.id },
             row?.answers.orEmpty().sortedBy { it.month },
-            row?.dayMeals.orEmpty().sortedWith(compareBy({ it.date }, { it.meal })),
+            row?.dayMeals.orEmpty().sortedWith(compareBy({ it.date }, { mealOrder(it.meal) })),
             row?.undatedAnswers.orEmpty().sortedWith(compareBy({ it.firstDay }, { it.lastDay })),
-            row?.notes.orEmpty().sortedWith(compareBy({ it.date }, { it.meal })),
+            row?.notes.orEmpty().sortedWith(compareBy({ it.date }, { mealOrder(it.meal) })),
         )
     }
 
@@ -216,6 +217,9 @@ internal interface HistoryDao {
     )
     suspend fun deleteStudentLeftWithNothing(studentId: Long)
 }
+
+/** The meals are kept by their name, which does not sort as they are eaten. */
+private fun mealOrder(name: String) = Meal.entries.indexOfFirst { it.name == name }
 
 /** What was not read this time stays as [known] has it. The level is only known together with the year. */
 private fun StudentEntity.fillingGapsFrom(known: StudentEntity) = copy(
