@@ -27,8 +27,14 @@ data class MealHistory(
     val starts: List<CountedStart> = emptyList(),
 )
 
-/** [total] is null while the student has not answered. */
-data class CountedStart(val start: MonthStart, val total: MealBalance?)
+/** [total] is null while the student has not answered, also when they closed the question ([isClosed]). */
+data class CountedStart(val start: MonthStart, val total: MealBalance?, val isClosed: Boolean = false) {
+    /** Whether the student is still to be asked. */
+    val isOpen: Boolean get() = total == null && !isClosed
+
+    /** Whether the student can pick another total than the one the last transaction shows. */
+    val hasChoice: Boolean get() = start.choices.values.any { it.size > 1 }
+}
 
 /**
  * The history of one student, from their [scans] in the order they were saved. Null without scans. [carriesOver] and
@@ -119,9 +125,9 @@ internal fun mealHistory(
 
 /**
  * The start of the month that [scan] is the first to show, with the total the student answered or one that needs no
- * answer, or none while that is asked. Null when there is nothing to add or ask: the month was scanned before, the
- * app has nothing to start from, the scan before it counts those meals, or the question was closed. [earlier] are the
- * scans before it, [before] the latest of them of the same card.
+ * answer, or none while that is asked and once the question was closed. Null when there is nothing to add or ask: the
+ * month was scanned before, the app has nothing to start from, or the scan before it counts those meals. [earlier] are
+ * the scans before it, [before] the latest of them of the same card.
  */
 private fun countedStart(
     scan: SavedScan,
@@ -146,7 +152,7 @@ private fun countedStart(
     }
 
     val answer = answers.firstOrNull { it.month == start.month }
-    if (answer != null && answer.eaten == null) return null
+    if (answer != null && answer.eaten == null) return CountedStart(start, total = null, isClosed = true)
     val total = answer?.eaten ?: start.suggested.takeUnless { needsAnswer }
     return CountedStart(start, total)
 }

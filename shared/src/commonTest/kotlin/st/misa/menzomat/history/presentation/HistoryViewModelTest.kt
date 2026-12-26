@@ -555,16 +555,20 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun `a closed question is gone`() = runTest {
+    fun `a closed question can still be answered`() = runTest {
         historiesToAskAbout(ana)
         val viewModel = viewModel()
         assertNotNull(state(viewModel).monthPeriod?.start)
 
         viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), eaten = null)
 
-        val state = state(viewModel)
-        assertNull(state.monthPeriod?.start)
-        assertEquals(lunch, state.monthPeriod?.summary?.total)
+        val closed = state(viewModel)
+        assertEquals(false, closed.monthPeriod?.start?.isOpen)
+        assertEquals(lunch, closed.monthPeriod?.summary?.total)
+
+        viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), MealBalance(0, 7, 0))
+
+        assertEquals(MealBalance(0, 7, 0), state(viewModel).monthPeriod?.summary?.total)
     }
 
     @Test
@@ -598,7 +602,7 @@ class HistoryViewModelTest {
         isRead.complete(Unit)
 
         assertEquals(ana.id, state(viewModel).selected?.id)
-        assertNull(state(viewModel).monthPeriod?.start)
+        assertEquals(false, state(viewModel).monthPeriod?.start?.isOpen)
     }
 
     // Saving and turning on

@@ -358,7 +358,7 @@ private fun Period(
         )
         val start = period.start
         val ask = { if (start != null) onAsk(start.questionFor(studentId)) }
-        if (start != null && start.total == null) {
+        if (start != null && start.isOpen) {
             MonthStartNotice(start.start, onEnter = ask, onDismiss = { actions.onAnswerMonth(studentId, start.start.month, null) })
         }
         PeriodCard(summary, period.hasMealsEver, today, onOpenMonth = onOpenMonth, start = start, onAskAgain = ask)

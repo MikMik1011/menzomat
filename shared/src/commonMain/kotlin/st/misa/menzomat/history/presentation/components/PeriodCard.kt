@@ -75,13 +75,11 @@ internal fun PeriodCard(
                     if (summary is MonthSummary) Legend(summary.total)
                 }
                 when (summary) {
-                    is MonthSummary -> {
-                        MonthCalendar(summary, today)
-                        if (summary.undated.isNotEmpty()) UndatedMeals(summary.undated, start, onAskAgain)
-                    }
+                    is MonthSummary -> MonthCalendar(summary, today)
                     is YearSummary -> YearTable(summary, onOpenMonth)
                 }
             }
+            if (summary is MonthSummary) UndatedMeals(summary.undated, start, onAskAgain)
         }
     }
 }

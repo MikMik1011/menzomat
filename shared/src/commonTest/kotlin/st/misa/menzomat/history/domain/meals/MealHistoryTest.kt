@@ -12,6 +12,7 @@ import st.misa.menzomat.history.domain.model.SavedScan
 import st.misa.menzomat.history.domain.model.ScanNumbers
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -514,10 +515,15 @@ class MealHistoryTest {
     }
 
     @Test
-    fun `a closed question adds nothing and is not asked again`() {
+    fun `a closed question adds nothing and can still be answered`() {
+        val asked = noviSad(decemberScans).starts.single()
         val history = noviSad(decemberScans, answered(null))
 
-        assertEquals(emptyList(), history.starts)
+        val closed = history.starts.single()
+        assertTrue(asked.isOpen)
+        assertFalse(closed.isOpen)
+        assertEquals(asked.start, closed.start)
+        assertNull(closed.total)
         assertEquals(4, history.mealCount())
     }
 
@@ -554,7 +560,7 @@ class MealHistoryTest {
         val closed = belgrade(*scans, answers = answered(null))
 
         assertEquals(m(0, 2, 0), answered.summaryOf(decemberMonth).total)
-        assertEquals(listOf(novemberMonth), closed.startMonths())
+        assertFalse(closed.starts.last().isOpen)
         assertEquals(m(0, 1, 0), closed.summaryOf(decemberMonth).total)
     }
 

@@ -936,6 +936,60 @@ class HistoryScreenTest {
         rule.onNodeWithText(string(Res.string.history_undated, "23–25\u00A0DEC")).assertHasNoClickAction()
     }
 
+    private fun closed(start: CountedStart = start()) = start.copy(total = null, isClosed = true)
+
+    private fun assertRowOpensTheQuestion() {
+        rule.onNodeWithText(string(Res.string.history_start_enter)).assertDoesNotExist()
+        notice().performScrollTo().assertHasClickAction().assertHeightIsAtLeast(48.dp)
+        assertEquals(
+            string(Res.string.history_start_enter),
+            notice().fetchSemanticsNode().config[SemanticsActions.OnClick].label,
+        )
+        notice().performClick()
+        question().assertIsDisplayed()
+        save()
+        assertEquals(listOf("answer 1 2026-12 0/5/2"), actions.calls)
+    }
+
+    @Test
+    fun aClosedQuestionCanBeOpenedAgain() {
+        show(state(start = closed()))
+
+        assertRowOpensTheQuestion()
+    }
+
+    @Test
+    fun aClosedQuestionCanBeOpenedAgainInAMonthWithoutMeals() {
+        show(state(summary = month(meals = emptyMap()), start = closed()))
+
+        rule.onNodeWithText(string(Res.string.history_no_meals)).assertIsDisplayed()
+        assertRowOpensTheQuestion()
+    }
+
+    @Test
+    fun anAnswerWithoutUnloggedMealsCanBeChanged() {
+        show(state(start = start(total = MealBalance(0, 1, 2))))
+
+        notice().performScrollTo().performClick()
+        count(Res.string.meals_lunch, 0).assertIsDisplayed()
+        more(Res.string.meals_lunch).performClick()
+        save()
+        assertEquals(listOf("answer 1 2026-12 0/5/2"), actions.calls)
+    }
+
+    @Test
+    fun aStartIsOfferedOnceAtMost() {
+        val shown = mutableStateOf(answered())
+        show { shown.value }
+        // The undated range opens the question.
+        notice().assertDoesNotExist()
+
+        // Nothing to choose.
+        val only = Meal.entries.associateWith { listOf(0) }
+        shown.value = state(start = start(total = MealBalance(0, 0, 0), choices = only))
+        notice().assertDoesNotExist()
+    }
+
     @Test
     fun theYearDoesNotAsk() {
         show(state(summary = year, start = start()))

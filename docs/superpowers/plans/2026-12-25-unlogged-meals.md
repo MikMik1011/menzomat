@@ -125,12 +125,12 @@ A readable scan starts a month when no earlier readable scan of any card has the
 - It is the very first readable scan and not `startsEmpty`. This one needs an answer unless every meal has a single choice.
 - It has an earlier scan of the same card from an older balance month, except the month right before where meals carry over. This one needs an answer only when it isn’t certain.
 
-The total is the answer, or `suggested` when no answer is needed. A closed question leaves the month out of `starts`. The total minus `shown`, never below 0, becomes a `MealRecord` from the 1st to `upTo`. Each meal in it also becomes a `PossibleMeal` over those days, so the calendar doesn’t call it skipped.
+The total is the answer, or `suggested` when no answer is needed. A closed question keeps the month in `starts`, with `isClosed` and no total, so it can still be answered. The total minus `shown`, never below 0, becomes a `MealRecord` from the 1st to `upTo`. Each meal in it also becomes a `PossibleMeal` over those days, so the calendar doesn’t call it skipped.
 
 - [x] **Step 1: Write the failing tests.** The first three share three Novi Sad scans in December: on the 22nd (last `m(0,0,1)`, balance `m(0,0,1)`, left `m(31,27,17)`), the 23rd (last `m(0,0,2)`, balance `m(0,0,1)`, left `m(31,27,15)`) and the 24th (last `m(0,1,0)`, balance `m(0,0,1)`, left `m(31,26,15)`), with a rising counter.
   - `a first scan asks about its month`: one start with a null total and suggested `m(0,4,13)`; the records are only the dated ones, 4 meals.
   - `an answer adds the rest without a day`: answer `m(0,4,13)`; a record for 1 to 21 December with `m(0,4,12)`, and `summaryOf` December gives `m(0,5,15)`.
-  - `a closed question adds nothing and is not asked again`: `eaten = null`; no starts, 4 meals.
+  - `a closed question adds nothing and can still be answered`: `eaten = null`; the start is not open, 4 meals.
   - `an answer below the meals shown adds nothing`: answer `m(0,0,0)`; 4 meals.
   - `a new month in Belgrade is counted without a question until the tenth`: a scan on 28 November, then one on 5 December (last `m(0,1,0)`, balance `m(0,6,0)`, left `m(31,21,31)`); a record for 1 to 4 December with `m(0,3,0)` and total `m(0,4,0)`.
   - `a new month in Belgrade asks after the tenth`: the second scan is on 16 December (last `m(0,1,0)`, balance `m(0,5,0)`, left `m(21,11,21)`); null total.
@@ -200,7 +200,7 @@ fun onAnswerMonth(studentId: Long, month: YearMonth, eaten: MealBalance?)
 - [x] **Step 1: Write the failing tests.**
   - `a month that needs an answer carries the question`: `monthPeriod.start` has a null total, and `yearPeriod.start` is null.
   - `an answer adds its meals to the month and the year`: both totals grow by the same number.
-  - `a closed question is gone`: `start` is null.
+  - `a closed question can still be answered`: `start` is not open, and an answer then adds its meals.
   - `an answer goes to the student it was about`: Ana’s question is answered after Petar was selected; Petar’s months don’t change.
 - [x] **Step 2: Run `HistoryViewModelTest`.** Expected: it doesn’t compile.
 - [x] **Step 3: Implement it.** `mealsOf` passes the answers on with the scans, filtered as now. `periodOf` picks the start of the shown month.
