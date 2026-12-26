@@ -19,12 +19,25 @@ internal class LastDumpStore(private val store: DataStore<Preferences>) {
         .map { prefs -> prefs[KEY]?.let(::decode) }
 
     suspend fun save(dump: CardDump) {
-        store.edit { it[KEY] = json.encodeToString(CardDump.serializer(), dump) }
+        store.edit { it[KEY] = encode(dump) }
     }
 
-    suspend fun clear() {
-        store.edit { it.remove(KEY) }
+    /**
+     * Puts [by], or nothing, in the place of [shown]. False when that is not the stored card any more, which is then left
+     * as it is. In one step, so that a card stored at that very moment is not lost.
+     */
+    suspend fun replace(shown: CardDump?, by: CardDump?): Boolean {
+        var isStillStored = false
+        store.edit { prefs ->
+            isStillStored = prefs[KEY]?.let(::decode) == shown
+            if (isStillStored) {
+                if (by != null) prefs[KEY] = encode(by) else prefs.remove(KEY)
+            }
+        }
+        return isStillStored
     }
+
+    private fun encode(dump: CardDump): String = json.encodeToString(CardDump.serializer(), dump)
 
     // A value written by an older version, or damaged, is treated as "no card yet" rather than an error.
     private fun decode(text: String): CardDump? = try {

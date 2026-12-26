@@ -3,7 +3,9 @@ package st.misa.menzomat.ui
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * Every string must exist in both languages with the same placeholders, so none shows up untranslated. That covers the
@@ -36,6 +38,17 @@ class StringResourcesParityTest {
         val serbian = entries("values")
         val english = entries("values-en")
         serbian.forEach { (name, placeholders) -> assertEquals(placeholders, english[name], "placeholders of $name") }
+    }
+
+    /** The library throws for a phone in a language it has no plural rules for, whatever language the text is in. */
+    @Test
+    fun `no text uses the plurals of the library`() {
+        listOf("values", "values-en").forEach { locale ->
+            val xml = File(resources, "$locale/strings.xml").readText()
+            assertFalse("<plurals" in xml, locale)
+            val rule = if (locale == "values") "sr" else "en"
+            assertTrue("""<string name="plural_rule">$rule</string>""" in xml, locale)
+        }
     }
 
     @Test

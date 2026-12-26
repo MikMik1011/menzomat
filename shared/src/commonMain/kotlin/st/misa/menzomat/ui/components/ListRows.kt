@@ -24,8 +24,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import st.misa.menzomat.ui.theme.spacing
 
 /**
@@ -67,6 +71,12 @@ private fun PlainRow(
     }
 }
 
+/**
+ * Makes a row that does something one item, with [name] for everything in it. A ListItem is an item of its own to a
+ * screen reader, so what the row around it does would otherwise be read without a name: a switch that is just "off".
+ */
+private fun Modifier.named(name: String): Modifier = clearAndSetSemantics { text = AnnotatedString(name) }
+
 /** A label above a value, with optional [supporting] content under it; the whole row is announced as one item. */
 @Composable
 fun InfoRow(
@@ -91,7 +101,7 @@ fun ChoiceRow(
 ) {
     PlainRow(
         headline = title,
-        modifier = modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        modifier = modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick).named(title),
         headlineColor = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
         trailing = { RadioButton(selected = selected, onClick = null) },
     )
@@ -103,7 +113,7 @@ fun LinkRow(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Mod
     PlainRow(
         headline = label,
         icon = icon,
-        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick).named(label),
         trailing = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
     )
 }
@@ -114,7 +124,7 @@ fun MenuRow(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Mod
     PlainRow(
         headline = label,
         icon = icon,
-        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick).named(label),
         trailing = {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         },
@@ -137,10 +147,12 @@ fun DetailRow(
     PlainRow(
         headline = label,
         leading = leading,
-        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
-        trailing = {
-            Text(detail, Modifier.semantics { contentDescription = detailDescription }, style = MaterialTheme.typography.bodyMedium)
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick).clearAndSetSemantics {
+            this[SemanticsProperties.Text] = listOf(AnnotatedString(label), AnnotatedString(detail))
+            // Read instead of the text.
+            contentDescription = "$label, $detailDescription"
         },
+        trailing = { Text(detail, style = MaterialTheme.typography.bodyMedium) },
     )
 }
 
@@ -150,7 +162,7 @@ fun SwitchRow(label: String, icon: ImageVector, checked: Boolean, onCheckedChang
     PlainRow(
         headline = label,
         icon = icon,
-        modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange).named(label),
         trailing = { Switch(checked = checked, onCheckedChange = null) },
     )
 }

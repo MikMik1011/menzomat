@@ -1,5 +1,6 @@
 package st.misa.menzomat.card.domain.profile
 
+import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.MealSchedule
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.core.domain.desfire.Aid
@@ -24,9 +25,24 @@ interface CardProfile {
     /** Whether meals left at the end of a month still count through the next one (see `mealsToday`). */
     val carriesMealsOver: Boolean get() = false
 
+    /**
+     * Whether what was not bought in time expires every ten days: from the 11th and the 21st, left to buy is at most
+     * the days from then to the end of the month.
+     */
+    val hasTenDayPeriods: Boolean get() = false
+
+    /** The faculty with this number on the card, with its key when it is a known one. */
+    fun faculty(id: Int): Faculty = Faculty(id)
+
     /** 0 means "not this card"; higher is a more confident match (max 100). */
     fun score(dump: CardDump): Int
 
     /** Tolerant: never throws on unexpected bytes. A bad field becomes null plus a warning. */
     fun decode(dump: CardDump): StudentCard
+
+    /**
+     * [dump] with the holder's national id blanked; everything [decode] reads stays as it was. The exception is a
+     * name file that is damaged or has a digit in a name: there the id cannot be told apart, so both names go too.
+     */
+    fun withoutNationalId(dump: CardDump): CardDump
 }

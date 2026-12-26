@@ -14,7 +14,7 @@ class ExtraLabelsTest {
     @Test
     fun `every extra the student center profile reports has a label in both languages`() {
         val keys = StudentCenterProfile(StudentCenters.NoviSad).decode(cardDump(currentCard)).extras.map { it.key }
-        assertEquals(listOf("medical-check", "transaction-counter"), keys)
+        assertEquals(listOf("medical-check"), keys)
         keys.forEach { assertNotNull(knownExtraLabel(it), "no label resource for $it") }
     }
 

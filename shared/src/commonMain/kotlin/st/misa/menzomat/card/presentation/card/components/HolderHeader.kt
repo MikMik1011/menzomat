@@ -1,20 +1,16 @@
 package st.misa.menzomat.card.presentation.card.components
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.card.domain.model.StudyLevel
+import st.misa.menzomat.card.presentation.card.CardChoices
 import st.misa.menzomat.card.presentation.card.displayName
+import st.misa.menzomat.history.presentation.StudentHeader
 import st.misa.menzomat.shared.resources.Res
+import st.misa.menzomat.shared.resources.card_choices_show
 import st.misa.menzomat.shared.resources.faculty_bg_arh
 import st.misa.menzomat.shared.resources.faculty_bg_bio
 import st.misa.menzomat.shared.resources.faculty_bg_ekof
@@ -45,10 +41,8 @@ import st.misa.menzomat.shared.resources.faculty_ns_polj
 import st.misa.menzomat.shared.resources.faculty_ns_tf
 import st.misa.menzomat.shared.resources.faculty_ns_vts
 import st.misa.menzomat.shared.resources.faculty_number
-import st.misa.menzomat.shared.resources.holder_unknown
 import st.misa.menzomat.shared.resources.study_year
 import st.misa.menzomat.shared.resources.study_year_postgraduate
-import st.misa.menzomat.ui.theme.spacing
 
 /** The name of a faculty the app knows, in the user's language. Any other faculty shows as "Faculty N". */
 internal fun knownFacultyName(key: String): StringResource? = when (key) {
@@ -84,10 +78,9 @@ internal fun knownFacultyName(key: String): StringResource? = when (key) {
     else -> null
 }
 
+/** Whose card it is, with a menu of the saved cards when there is another one to go to. */
 @Composable
-internal fun HolderHeader(card: StudentCard) {
-    val name = displayName(listOfNotNull(card.holder?.firstName, card.holder?.lastName).joinToString(" "))
-        .ifBlank { stringResource(Res.string.holder_unknown) }
+internal fun HolderHeader(card: StudentCard, choices: CardChoices, onOpenCard: (Long) -> Unit) {
     val institution = card.institution
     val faculty = institution?.faculty?.let { facultyName(it) }
     val studies = listOfNotNull(
@@ -97,14 +90,16 @@ internal fun HolderHeader(card: StudentCard) {
         },
         institution?.studentId,
     ).joinToString(" · ")
-    // Set in from the cards, as the top bar's title is, so the page's text starts on one line.
-    Column(Modifier.padding(horizontal = MaterialTheme.spacing.small)) {
-        Text(name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-        if (faculty != null) Text(faculty, style = MaterialTheme.typography.titleMedium)
-        if (studies.isNotBlank()) Text(studies, style = MaterialTheme.typography.titleMedium)
-    }
+    StudentHeader(
+        name = displayName(card.holder?.firstName, card.holder?.lastName),
+        lines = listOfNotNull(faculty, studies.ifBlank { null }),
+        options = choices.options,
+        selectedId = choices.shownId,
+        onSelect = onOpenCard,
+        openLabel = stringResource(Res.string.card_choices_show),
+    )
 }
 
 @Composable
-private fun facultyName(faculty: Faculty): String =
+internal fun facultyName(faculty: Faculty): String =
     faculty.key?.let(::knownFacultyName)?.let { stringResource(it) } ?: stringResource(Res.string.faculty_number, faculty.id)

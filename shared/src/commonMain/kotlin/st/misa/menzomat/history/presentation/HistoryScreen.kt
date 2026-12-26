@@ -1,0 +1,395 @@
+package st.misa.menzomat.history.presentation
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Nfc
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import org.jetbrains.compose.resources.stringResource
+import st.misa.menzomat.card.domain.model.NfcStatus
+import st.misa.menzomat.card.presentation.card.components.NfcDisabledCard
+import st.misa.menzomat.card.presentation.card.components.NfcUnavailableCard
+import st.misa.menzomat.card.presentation.card.components.facultyName
+import st.misa.menzomat.history.domain.meals.MonthSummary
+import st.misa.menzomat.history.domain.meals.YearSummary
+import st.misa.menzomat.history.presentation.components.ModeSwitch
+import st.misa.menzomat.history.presentation.components.PeriodBar
+import st.misa.menzomat.history.presentation.components.PeriodCard
+import st.misa.menzomat.history.presentation.components.overlapping
+import st.misa.menzomat.history.presentation.components.rememberUnlessLeft
+import st.misa.menzomat.shared.resources.Res
+import st.misa.menzomat.shared.resources.action_settings
+import st.misa.menzomat.shared.resources.card_save
+import st.misa.menzomat.shared.resources.card_save_confirm
+import st.misa.menzomat.shared.resources.delete_data_cancel
+import st.misa.menzomat.shared.resources.delete_data_confirm
+import st.misa.menzomat.shared.resources.history_about
+import st.misa.menzomat.shared.resources.history_delete
+import st.misa.menzomat.shared.resources.history_delete_title
+import st.misa.menzomat.shared.resources.history_off
+import st.misa.menzomat.shared.resources.history_privacy
+import st.misa.menzomat.shared.resources.history_save_name
+import st.misa.menzomat.shared.resources.history_title
+import st.misa.menzomat.shared.resources.history_turn_on
+import st.misa.menzomat.shared.resources.holder_unknown
+import st.misa.menzomat.shared.resources.nav_history
+import st.misa.menzomat.shared.resources.prompt_title
+import st.misa.menzomat.ui.components.ConfirmDialog
+import st.misa.menzomat.ui.components.FollowScroll
+import st.misa.menzomat.ui.components.IconBadge
+import st.misa.menzomat.ui.components.Notice
+import st.misa.menzomat.ui.components.NoticeTextAction
+import st.misa.menzomat.ui.components.NoticeTone
+import st.misa.menzomat.ui.components.swipesTurn
+import st.misa.menzomat.ui.platform.LocalPlatformServices
+import st.misa.menzomat.ui.theme.MeasuredPage
+import st.misa.menzomat.ui.theme.ScreenInsets
+import st.misa.menzomat.ui.theme.centeredContentInset
+import st.misa.menzomat.ui.theme.contentMaxWidth
+import st.misa.menzomat.ui.theme.screenMargin
+import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.theme.titleStartingAt
+import st.misa.menzomat.ui.theme.withoutBottom
+import kotlin.time.Duration.Companion.milliseconds
+
+/**
+ * The month and the year are two pages under the student. [isArriving] says that a swipe is still bringing the screen in:
+ * it then opens on the month whichever was left, and takes that for the user's choice only once it has arrived.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HistoryScreen(
+    state: HistoryUiState,
+    actions: HistoryActions,
+    today: LocalDate,
+    isReading: Boolean,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    isArriving: () -> Boolean = { false },
+    nfcStatus: NfcStatus = NfcStatus.Ready,
+    onOpenNfcSettings: () -> Unit = {},
+) {
+    // The student the question is about, so a scan that selects another one does not change what gets deleted.
+    var studentToDelete by rememberUnlessLeft<Long?>(null)
+    // Its name too, so the question stays while the state loads anew and has no students.
+    var nameToDelete by rememberUnlessLeft<String?>(null)
+    // Above the content, which is gone for that moment, so the page does not jump to the top.
+    val scrollState = rememberScrollState()
+    val margin = screenMargin()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    scrollBehavior.state.FollowScroll(scrollState)
+    val hasPeriods = state.period != null
+    val pages = rememberPeriodPages(hasPeriods, state.mode, isArriving, actions::onSelectMode)
+
+    // Measured, so the title lines up with the centered body at the width the page really has.
+    MeasuredPage(modifier) { pageWidth ->
+        val titleInset = centeredContentInset(pageWidth)
+        Scaffold(
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).swipesTurn(pages, enabled = hasPeriods),
+            contentWindowInsets = ScreenInsets.scaffold,
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(Res.string.nav_history), Modifier.titleStartingAt(titleInset + margin + MaterialTheme.spacing.small)) },
+                    windowInsets = ScreenInsets.topBar,
+                    scrollBehavior = scrollBehavior,
+                    actions = {
+                        state.selected?.let { student ->
+                            IconButton(
+                                onClick = {
+                                    studentToDelete = student.id
+                                    nameToDelete = student.name
+                                },
+                            ) {
+                                Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.history_delete))
+                            }
+                        }
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(Icons.Rounded.Settings, contentDescription = stringResource(Res.string.action_settings))
+                        }
+                    },
+                )
+            },
+        ) { innerPadding ->
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize().padding(innerPadding.withoutBottom()),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                val pageHeight = maxHeight
+                if (state.isLoaded) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (isReading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        Column(
+                            modifier = Modifier.contentMaxWidth().fillMaxWidth().heightIn(min = pageHeight).padding(
+                                start = margin,
+                                top = MaterialTheme.spacing.medium,
+                                end = margin,
+                                bottom = MaterialTheme.spacing.medium + innerPadding.calculateBottomPadding(),
+                            ),
+                            // What stands in for a history is in the middle of the page.
+                            verticalArrangement = Arrangement.spacedBy(
+                                MaterialTheme.spacing.medium,
+                                if (hasPeriods) Alignment.Top else Alignment.CenterVertically,
+                            ),
+                        ) {
+                            Body(state, actions, today, pages, nfcStatus, onOpenNfcSettings)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    studentToDelete?.takeIf { id -> !state.isLoaded || state.students.any { it.id == id } }?.let { id ->
+        ConfirmDialog(
+            icon = Icons.Rounded.Delete,
+            title = stringResource(Res.string.history_delete_title, nameToDelete ?: stringResource(Res.string.holder_unknown)),
+            confirmText = stringResource(Res.string.delete_data_confirm),
+            dismissText = stringResource(Res.string.delete_data_cancel),
+            onConfirm = {
+                studentToDelete = null
+                actions.onDeleteStudent(id)
+            },
+            onDismiss = { studentToDelete = null },
+            destructive = true,
+        )
+    }
+}
+
+/**
+ * One page for each [PeriodMode], which are what the screen goes by: what they came to rest on is reported to
+ * [onSelectMode], and [mode] only says where they start.
+ */
+@Composable
+private fun rememberPeriodPages(
+    hasPeriods: Boolean,
+    mode: PeriodMode,
+    isArriving: () -> Boolean,
+    onSelectMode: (PeriodMode) -> Unit,
+): PagerState {
+    // Only the first time: when the page loads anew, it is where the user left it.
+    var isMonthDue by remember { mutableStateOf(isArriving()) }
+    val pages = remember(hasPeriods) {
+        PagerState(if (isMonthDue) PeriodMode.Month.ordinal else mode.ordinal) { PeriodMode.entries.size }
+    }
+    val report by rememberUpdatedState(onSelectMode)
+    val hasArrived by rememberUpdatedState { !isArriving() }
+    if (hasPeriods) {
+        LaunchedEffect(pages) {
+            // A swipe that is let go too early never arrives, and must not change what was left.
+            snapshotFlow { hasArrived() }.first { it }
+            isMonthDue = false
+            var reported = mode
+            snapshotFlow { PeriodMode.entries[pages.settledPage] }.collect {
+                if (it != reported) report(it)
+                reported = it
+            }
+        }
+    }
+    return pages
+}
+
+private val MONTH_TIMEOUT = 300.milliseconds
+
+@Composable
+private fun Body(
+    state: HistoryUiState,
+    actions: HistoryActions,
+    today: LocalDate,
+    pages: PagerState,
+    nfcStatus: NfcStatus,
+    onOpenNfcSettings: () -> Unit,
+) {
+    val selected = state.selected
+    if (selected == null || state.period == null) {
+        NoHistory(state, actions, nfcStatus, onOpenNfcSettings)
+        return
+    }
+    val unsaved = state.unsavedCard
+    if (!state.isOn) {
+        Notice(
+            text = stringResource(Res.string.history_off),
+            icon = Icons.Rounded.History,
+            tone = NoticeTone.Neutral,
+            action = { NoticeTextAction(stringResource(Res.string.history_turn_on), actions::onTurnOn) },
+        )
+    } else if (unsaved != null) {
+        Notice(
+            text = stringResource(Res.string.history_save_name, unsaved.name ?: stringResource(Res.string.holder_unknown)),
+            icon = Icons.Rounded.History,
+            tone = NoticeTone.Neutral,
+            action = { NoticeTextAction(stringResource(Res.string.card_save_confirm), onClick = { actions.onSaveCard(unsaved.uid) }) },
+        )
+    }
+    StudentHeader(
+        name = selected.name,
+        lines = listOfNotNull(selected.faculty?.let { facultyName(it) }, selected.details),
+        options = state.students.takeIf { it.size > 1 }.orEmpty(),
+        selectedId = selected.id,
+        onSelect = actions::onSelectStudent,
+    )
+    ModeSwitch(
+        isYear = pages.currentPage == PeriodMode.Year.ordinal,
+        onSelectYear = { pages.requestScrollToPage((if (it) PeriodMode.Year else PeriodMode.Month).ordinal) },
+    )
+    var monthToOpen by remember { mutableStateOf<YearMonth?>(null) }
+    val monthAtHand by rememberUpdatedState((state.monthPeriod?.summary as? MonthSummary)?.month)
+    LaunchedEffect(monthToOpen) {
+        val month = monthToOpen ?: return@LaunchedEffect
+        // The state comes a moment after the tap, and the page would show the month from before until then. A month
+        // the phone's clock puts in the future never comes: the current one is shown for it.
+        withTimeoutOrNull(MONTH_TIMEOUT) { snapshotFlow { monthAtHand }.first { it == month } }
+        pages.requestScrollToPage(PeriodMode.Month.ordinal)
+        monthToOpen = null
+    }
+    val margin = screenMargin()
+    // As wide as the page, so a period slides out at its edge and not at the margin.
+    HorizontalPager(
+        state = pages,
+        modifier = Modifier.overlapping(sides = margin),
+        verticalAlignment = Alignment.Top,
+        // The whole screen turns them, not only this part.
+        userScrollEnabled = false,
+    ) { page ->
+        state.periodIn(PeriodMode.entries[page])?.let { period ->
+            Period(
+                period,
+                actions,
+                today,
+                onOpenMonth = {
+                    actions.onOpenMonth(it)
+                    monthToOpen = it
+                },
+                // Not the pager's own padding, with which it keeps the page before the last one at hand, out of sight.
+                modifier = Modifier.padding(horizontal = margin),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Period(
+    period: ShownPeriod,
+    actions: HistoryActions,
+    today: LocalDate,
+    onOpenMonth: (YearMonth) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val summary = period.summary
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+        PeriodBar(
+            label = when (summary) {
+                is MonthSummary -> LocalPlatformServices.current.dateFormatter.monthAndYear(summary.month)
+                is YearSummary -> summary.year.toString()
+            },
+            hasEarlier = period.canGoEarlier,
+            hasLater = period.canGoLater,
+            onEarlier = actions::onEarlier,
+            onLater = actions::onLater,
+        )
+        PeriodCard(summary, period.hasMealsEver, today, onOpenMonth = onOpenMonth)
+    }
+}
+
+/** What stands in for a history there is none of yet: how to start one. */
+@Composable
+private fun NoHistory(state: HistoryUiState, actions: HistoryActions, nfcStatus: NfcStatus, onOpenNfcSettings: () -> Unit) {
+    val spacing = MaterialTheme.spacing
+    val card = state.unsavedCard
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        when {
+            !state.isOn -> {
+                Badge(Icons.Rounded.History)
+                Title(stringResource(Res.string.history_title))
+                Line(stringResource(Res.string.history_about))
+                Line(stringResource(Res.string.history_privacy))
+                Button(onClick = actions::onTurnOn) { Text(stringResource(Res.string.history_turn_on)) }
+            }
+            card != null -> {
+                Badge(Icons.Rounded.History)
+                Title(card.name ?: stringResource(Res.string.holder_unknown))
+                Button(onClick = { actions.onSaveCard(card.uid) }) { Text(stringResource(Res.string.card_save)) }
+            }
+            // As on the card screen, where a card cannot be tapped either.
+            nfcStatus == NfcStatus.Disabled -> NfcDisabledCard(hasCard = false, onTurnOn = onOpenNfcSettings)
+            nfcStatus == NfcStatus.Unavailable -> NfcUnavailableCard(hasCard = false)
+            else -> {
+                Badge(Icons.Rounded.Nfc)
+                Title(stringResource(Res.string.prompt_title))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Badge(icon: ImageVector) {
+    IconBadge(
+        icon,
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        size = 88.dp,
+        glyphSize = 44.dp,
+    )
+}
+
+@Composable
+private fun Title(text: String) {
+    Text(text, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+}
+
+@Composable
+private fun Line(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}

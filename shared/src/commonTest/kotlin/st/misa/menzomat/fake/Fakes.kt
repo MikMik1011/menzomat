@@ -61,8 +61,9 @@ class FakeCardRepository(dump: CardDump? = null) : CardRepository {
     /** Like the real store on any write to it, settings included: the same dump is sent again. */
     override val lastDump: Flow<CardDump?> = combine(this.dump, writes) { dump, _ -> dump }
     override suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit) = Unit
-    override suspend fun clearLastDump() { dump.value = null }
+    override suspend fun replaceLastDump(shown: CardDump?, by: CardDump?): Boolean = dump.compareAndSet(shown, by)
 
+    fun show(dump: CardDump) { this.dump.value = dump }
     fun storeAgain() = writes.update { it + 1 }
 }
 
@@ -77,6 +78,9 @@ class FakeSettingsRepository(settings: AppSettings = AppSettings()) : SettingsRe
     override suspend fun setSelection(selection: ProfileSelection) = state.update { it.copy(selection = selection) }
     override suspend fun setThemeMode(mode: ThemeMode) = state.update { it.copy(themeMode = mode) }
     override suspend fun setUseDynamicColor(enabled: Boolean) = state.update { it.copy(useDynamicColor = enabled) }
+    override suspend fun setHistoryOn(isOn: Boolean) =
+        state.update { it.copy(isHistoryOn = isOn, isHistoryReminderDue = isOn) }
+    override suspend fun dismissHistoryReminder() = state.update { it.copy(isHistoryReminderDue = false) }
 }
 
 /** A profile that decodes every dump to a card numbered after itself. */
@@ -86,10 +90,12 @@ class StubProfile(
     override val mealSchedule: MealSchedule? = null,
     private val card: StudentCard = StudentCard(cardNumber = "decoded-by-$id"),
     override val carriesMealsOver: Boolean = false,
+    override val hasTenDayPeriods: Boolean = false,
 ) : CardProfile {
     override val displayName = "University $id"
     override val shortName = id.uppercase()
     override val applicationIds = setOf(canteenAid)
     override fun score(dump: CardDump) = score
     override fun decode(dump: CardDump) = card
+    override fun withoutNationalId(dump: CardDump) = dump
 }

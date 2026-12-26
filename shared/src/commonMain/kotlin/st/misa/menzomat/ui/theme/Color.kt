@@ -11,6 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import st.misa.menzomat.card.domain.model.Meal
 
 /**
  * ISIC brand palette (brandguide.isic.cz/color). This is the only file that contains color literals.
@@ -275,3 +276,76 @@ internal fun errorTintColors(scheme: ColorScheme): TintColors {
 /** The error colors of the current theme for notices, so they follow wallpaper colors too. */
 val MaterialTheme.errorTint: TintColors
     @Composable @ReadOnlyComposable get() = errorTintColors(colorScheme)
+
+/** The dots of the history calendar: one color for each meal, and one for a meal known not to have been eaten. */
+@Immutable
+class MealColors(val breakfast: Color, val lunch: Color, val dinner: Color, val notEaten: Color) {
+    operator fun get(meal: Meal): Color = when (meal) {
+        Meal.Breakfast -> breakfast
+        Meal.Lunch -> lunch
+        Meal.Dinner -> dinner
+    }
+}
+
+private object MealInk {
+    val BreakfastLight = Color(0xFFB08400)
+    val LunchLight = Color(0xFF009090)
+    val DinnerLight = Color(0xFFB8433C)
+    val BreakfastDark = Color(0xFFC2951A)
+    val LunchDark = Color(0xFF1FA3A3)
+    val DinnerDark = Color(0xFFD9675F)
+}
+
+/** Picked by the scheme's luminance, so wallpaper colors get the right set too. */
+internal fun mealColors(scheme: ColorScheme): MealColors =
+    if (scheme.surface.luminance() < 0.5f) {
+        MealColors(MealInk.BreakfastDark, MealInk.LunchDark, MealInk.DinnerDark, notEaten = scheme.outlineVariant)
+    } else {
+        MealColors(MealInk.BreakfastLight, MealInk.LunchLight, MealInk.DinnerLight, notEaten = scheme.outlineVariant)
+    }
+
+/** A cell of the year table: its fill and the number on it. */
+@Immutable
+class CellShade(val container: Color, val content: Color)
+
+private val LightYearShades = listOf(
+    CellShade(Color(0xFFCDEBEB), Neutral.T6),
+    CellShade(Isic.Sea300, Neutral.T6),
+    CellShade(Color(0xFF6CC5C5), Neutral.T6),
+    CellShade(Color(0xFF237878), Isic.White),
+    CellShade(Color(0xFF005555), Isic.White),
+)
+
+private val DarkYearShades = listOf(
+    CellShade(Color(0xFF1E3B3B), Isic.White),
+    CellShade(Color(0xFF235252), Isic.White),
+    CellShade(Color(0xFF2A6B6B), Isic.White),
+    CellShade(Isic.Sea, Neutral.T6),
+    CellShade(Isic.Sea300, Neutral.T6),
+)
+
+/** The one shade of each list whose number is too faint for the stronger contrast levels, moved towards a neighbor. */
+private const val FAINT_LIGHT_SHADE = 3
+private val LightShadeAtMedium = Color(0xFF186B6B)
+private val LightShadeAtHigh = Color(0xFF106363)
+private const val FAINT_DARK_SHADE = 2
+private val DarkShadeAtHigh = Color(0xFF275E5E)
+
+/** Five shades, fewest meals first. */
+internal fun yearShades(scheme: ColorScheme, contrast: ContrastLevel = ContrastLevel.Standard): List<CellShade> {
+    val isDark = scheme.surface.luminance() < 0.5f
+    val shades = if (isDark) DarkYearShades else LightYearShades
+    val clearer = when (contrast) {
+        ContrastLevel.Standard -> null
+        ContrastLevel.Medium -> if (isDark) null else LightShadeAtMedium
+        ContrastLevel.High -> if (isDark) DarkShadeAtHigh else LightShadeAtHigh
+    } ?: return shades
+    val faint = if (isDark) FAINT_DARK_SHADE else FAINT_LIGHT_SHADE
+    return shades.mapIndexed { index, shade -> if (index == faint) CellShade(clearer, shade.content) else shade }
+}
+
+/** Which of the five shades a month's [count] gets when the busiest month of any meal has [highest]. */
+internal fun yearShadeIndex(count: Int, highest: Int): Int =
+    ((count * YEAR_SHADES + highest - 1) / highest - 1).coerceIn(0, YEAR_SHADES - 1)
+
+private const val YEAR_SHADES = 5

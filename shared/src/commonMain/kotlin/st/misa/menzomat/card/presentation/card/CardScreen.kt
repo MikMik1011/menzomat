@@ -1,8 +1,8 @@
 package st.misa.menzomat.card.presentation.card
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,8 +24,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,7 +36,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.window.core.layout.WindowSizeClass
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.domain.model.ProfileSelection
@@ -51,12 +51,17 @@ import st.misa.menzomat.card.presentation.card.components.UnrecognizedCard
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.action_delete_data
 import st.misa.menzomat.shared.resources.action_settings
+import st.misa.menzomat.shared.resources.card_save
 import st.misa.menzomat.shared.resources.card_title
+import st.misa.menzomat.ui.components.FollowScroll
+import st.misa.menzomat.ui.theme.MeasuredPage
 import st.misa.menzomat.ui.theme.ScreenInsets
 import st.misa.menzomat.ui.theme.centeredContentInset
 import st.misa.menzomat.ui.theme.contentMaxWidth
+import st.misa.menzomat.ui.theme.hasTwoColumns
 import st.misa.menzomat.ui.theme.screenMargin
 import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.theme.spatialSpec
 import st.misa.menzomat.ui.theme.titleStartingAt
 import st.misa.menzomat.ui.theme.withoutBottom
 
@@ -71,17 +76,19 @@ fun CardScreen(
     isCovered: Boolean = false,
 ) {
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    val isWide = currentWindowAdaptiveInfo().windowSizeClass
-        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-
+    // The uid of the card the delete question is about: another card can be read while it is open.
+    var askedToDelete by rememberSaveable { mutableStateOf<String?>(null) }
+    val shownUid = state.content.dump?.uid
+    val scrollState = rememberScrollState()
+    TopWhenThereIsNews(state, scrollState)
     val margin = screenMargin()
     // Material's colors, not the hero's teal, so the bar never merges with the hero; it tints once content scrolls under it.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    scrollBehavior.state.FollowScroll(scrollState)
 
-    // Measured, so the title lines up with the centered body at the width the screen really has.
-    BoxWithConstraints(modifier) {
-        val titleInset = centeredContentInset(maxWidth)
+    // Measured, so the title lines up with the centered body, and the columns fit, at the width the page really has.
+    MeasuredPage(modifier) { pageWidth ->
+        val titleInset = centeredContentInset(pageWidth)
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             contentWindowInsets = ScreenInsets.scaffold,
@@ -96,8 +103,13 @@ fun CardScreen(
                     windowInsets = ScreenInsets.topBar,
                     scrollBehavior = scrollBehavior,
                     actions = {
-                        if (state.content != CardContent.Empty) {
-                            IconButton(onClick = { confirmDelete = true }) {
+                        if (shownUid != null && state.saveOffer == SaveOffer.Icon) {
+                            IconButton(onClick = { actions.onSaveCard(shownUid) }) {
+                                Icon(Icons.Rounded.BookmarkBorder, contentDescription = stringResource(Res.string.card_save))
+                            }
+                        }
+                        if (shownUid != null) {
+                            IconButton(onClick = { askedToDelete = shownUid }) {
                                 Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.action_delete_data))
                             }
                         }
@@ -115,7 +127,7 @@ fun CardScreen(
             ) {
                 if (state.isLoaded) {
                     Body(
-                        state, actions, isWide, margin,
+                        state, actions, isWide = hasTwoColumns(pageWidth), margin, scrollState,
                         bottomInset = innerPadding.calculateBottomPadding(),
                         onPickProfile = { pickerOpen = true },
                     )
@@ -126,17 +138,21 @@ fun CardScreen(
         }
     }
 
-    if (confirmDelete) {
+    // Closed for good by another card, so it does not come back with the first one. Before loading there is no card yet.
+    LaunchedEffect(state.isLoaded, shownUid) {
+        if (state.isLoaded && askedToDelete != shownUid) askedToDelete = null
+    }
+    askedToDelete?.takeIf { it == shownUid }?.let { uid ->
         DeleteDataDialog(
             onConfirm = {
-                confirmDelete = false
-                actions.onDeleteData()
+                askedToDelete = null
+                actions.onDeleteData(uid)
             },
-            onDismiss = { confirmDelete = false },
+            onDismiss = { askedToDelete = null },
         )
     }
 
-    // Settings, open on top, is where the profile is changed: the question waits until it is closed.
+    // Settings, open on top, is where the profile is changed, and a swipe can still go back: the question waits.
     (state.content as? CardContent.Decoded)?.betterMatch?.takeUnless { isCovered }?.let { match ->
         BetterMatchDialog(
             profileName = match.profile.name,
@@ -160,18 +176,39 @@ fun CardScreen(
     }
 }
 
+/**
+ * Takes the page to its top for a read error or a card other than the one shown, whose name and save notice are there.
+ * The same card read again leaves the page where it is, and so does turning the phone or coming back to the tab.
+ */
+@Composable
+private fun TopWhenThereIsNews(state: CardUiState, scrollState: ScrollState) {
+    val uid = state.content.dump?.uid
+    val hasError = state.error != null
+    var seenUid by rememberSaveable { mutableStateOf<String?>(null) }
+    var hasSeenError by rememberSaveable { mutableStateOf(false) }
+    val scrollSpec = spatialSpec<Float>()
+    LaunchedEffect(state.isLoaded, uid, hasError) {
+        if (!state.isLoaded) return@LaunchedEffect
+        val isNews = uid != seenUid || (hasError && !hasSeenError)
+        seenUid = uid
+        hasSeenError = hasError
+        if (isNews) scrollState.animateScrollTo(0, scrollSpec)
+    }
+}
+
 @Composable
 private fun Body(
     state: CardUiState,
     actions: CardActions,
     isWide: Boolean,
     margin: Dp,
+    scrollState: ScrollState,
     bottomInset: Dp,
     onPickProfile: () -> Unit,
 ) {
     val spacing = MaterialTheme.spacing
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
@@ -188,8 +225,8 @@ private fun Body(
             }
             when (val content = state.content) {
                 CardContent.Empty -> if (state.nfcStatus == NfcStatus.Ready) IdlePrompt(state.isReading)
-                is CardContent.Decoded -> DecodedCard(content, actions, isWide)
-                is CardContent.Unrecognized -> UnrecognizedCard(content, actions, onPickProfile)
+                is CardContent.Decoded -> DecodedCard(content, state, actions, isWide)
+                is CardContent.Unrecognized -> UnrecognizedCard(content, state.cardChoices, actions, onPickProfile)
             }
         }
     }

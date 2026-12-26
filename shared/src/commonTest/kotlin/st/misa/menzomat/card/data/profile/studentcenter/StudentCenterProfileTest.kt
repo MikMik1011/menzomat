@@ -1,5 +1,7 @@
 package st.misa.menzomat.card.data.profile.studentcenter
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import st.misa.menzomat.card.domain.model.DecodeWarning
 import st.misa.menzomat.card.domain.model.ExtraValue
 import st.misa.menzomat.card.domain.model.Faculty
@@ -14,8 +16,6 @@ import st.misa.menzomat.card.domain.profile.Resolution
 import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.AppDump
 import st.misa.menzomat.core.domain.desfire.CardDump
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -56,7 +56,7 @@ class StudentCenterProfileTest {
         assertEquals(MealBalance(0, 0, 2), card.lastTransaction?.mealsEaten)
 
         assertEquals(ExtraValue.Date(LocalDate(2025, 12, 22)), card.extras.single { it.key == "medical-check" }.value)
-        assertEquals(ExtraValue.Text("991"), card.extras.single { it.key == "transaction-counter" }.value)
+        assertEquals(991, card.transactionCounter)
         assertEquals(emptyList(), card.warnings)
     }
 
@@ -244,7 +244,7 @@ class StudentCenterProfileTest {
     @Test
     fun `an unreadable transaction counter is left out without a warning`() {
         val card = decode(cardWithUnreadableCounter)
-        assertTrue(card.extras.none { it.key == "transaction-counter" })
+        assertNull(card.transactionCounter)
         assertEquals(emptyList(), card.warnings)
     }
 
@@ -450,6 +450,7 @@ class StudentCenterProfileTest {
     @Test
     fun `every faculty key starts with the profile id of its center`() {
         StudentCenters.all.forEach { center ->
+            center.facultyKeys.forEach { (id, key) -> assertEquals(Faculty(id, key), StudentCenterProfile(center).faculty(id)) }
             center.facultyKeys.values.forEach { key ->
                 assertTrue(key.startsWith("${center.profileId}-"), "$key in ${center.profileId}")
             }

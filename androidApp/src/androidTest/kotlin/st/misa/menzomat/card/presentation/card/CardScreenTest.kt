@@ -1,38 +1,56 @@
 package st.misa.menzomat.card.presentation.card
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.WindowInsets
+import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.junit.Rule
 import org.junit.Test
+import st.misa.menzomat.MainNavigation
 import st.misa.menzomat.R
 import st.misa.menzomat.card.domain.model.CardReadError
 import st.misa.menzomat.card.domain.model.DecodeWarning
@@ -48,20 +66,27 @@ import st.misa.menzomat.card.domain.model.WarningReason
 import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.AppDump
 import st.misa.menzomat.core.domain.desfire.CardDump
+import st.misa.menzomat.history.presentation.StudentOption
+import st.misa.menzomat.rememberMainTabs
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.action_delete_data
+import st.misa.menzomat.shared.resources.card_save
+import st.misa.menzomat.shared.resources.card_save_confirm
+import st.misa.menzomat.shared.resources.card_save_question
+import st.misa.menzomat.shared.resources.card_save_question_meals
 import st.misa.menzomat.shared.resources.card_title
 import st.misa.menzomat.shared.resources.delete_data_cancel
 import st.misa.menzomat.shared.resources.delete_data_confirm
 import st.misa.menzomat.shared.resources.delete_data_title
 import st.misa.menzomat.shared.resources.error_dismiss
-import st.misa.menzomat.shared.resources.expiry_ago
-import st.misa.menzomat.shared.resources.expiry_soon
+import st.misa.menzomat.shared.resources.expiry_ago_other
+import st.misa.menzomat.shared.resources.expiry_soon_other
 import st.misa.menzomat.shared.resources.expiry_today
 import st.misa.menzomat.shared.resources.expiry_yesterday
 import st.misa.menzomat.shared.resources.error_tag_lost
 import st.misa.menzomat.shared.resources.faculty_report
 import st.misa.menzomat.shared.resources.faculty_unknown
+import st.misa.menzomat.shared.resources.holder_unknown
 import st.misa.menzomat.shared.resources.meals_breakfast
 import st.misa.menzomat.shared.resources.meals_dinner
 import st.misa.menzomat.shared.resources.meals_left_to_buy
@@ -86,6 +111,7 @@ import st.misa.menzomat.shared.resources.warnings_title
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.testPlatform
 import st.misa.menzomat.ui.theme.MenzomatTheme
+import kotlin.test.assertNotEquals
 import kotlin.time.Clock
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -137,17 +163,23 @@ class CardScreenTest {
         var openedNfcSettings = 0
         var saved = 0
         var kept = 0
-        var deleted = 0
+        val deleted = mutableListOf<String>()
         var reportedFaculty = 0
+        val savedCard = mutableListOf<String>()
+        val dismissedSaveNotice = mutableListOf<String>()
+        val opened = mutableListOf<Long>()
         override fun onSelectProfile(selection: ProfileSelection) { selections += selection }
         override fun onOpenNfcSettings() { openedNfcSettings++ }
         override fun onShareDump() = Unit
         override fun onCopyDump() = Unit
         override fun onSaveDump() { saved++ }
         override fun onKeepProfile() { kept++ }
-        override fun onDeleteData() { deleted++ }
+        override fun onDeleteData(cardUid: String) { deleted += cardUid }
         override fun onDismissError() { dismissed++ }
         override fun onReportUnknownFaculty() { reportedFaculty++ }
+        override fun onSaveCard(cardUid: String) { savedCard += cardUid }
+        override fun onDismissSaveNotice(cardUid: String) { dismissedSaveNotice += cardUid }
+        override fun onOpenSavedCard(studentId: Long) { opened += studentId }
     }
 
     private fun show(state: CardUiState, actions: CardActions = NoCardActions) {
@@ -271,10 +303,10 @@ class CardScreenTest {
 
         rule.onNodeWithContentDescription(string(Res.string.action_delete_data)).performClick()
         rule.onNodeWithText(string(Res.string.delete_data_title)).assertIsDisplayed()
-        assertEquals(0, actions.deleted)
+        assertEquals(emptyList<String>(), actions.deleted)
 
         rule.onNodeWithText(string(Res.string.delete_data_confirm)).performClick()
-        assertEquals(1, actions.deleted)
+        assertEquals(listOf(dump.uid), actions.deleted)
     }
 
     @Test
@@ -285,14 +317,242 @@ class CardScreenTest {
         rule.onNodeWithContentDescription(string(Res.string.action_delete_data)).performClick()
         rule.onNodeWithText(string(Res.string.delete_data_cancel)).performClick()
 
-        assertEquals(0, actions.deleted)
+        assertEquals(emptyList<String>(), actions.deleted)
         rule.onNodeWithText(string(Res.string.delete_data_title)).assertDoesNotExist()
     }
+
+    @Test
+    fun anotherCardClosesTheDeleteQuestionForGood() {
+        val actions = RecordingActions()
+        val first = CardUiState(isLoaded = true, content = decoded())
+        var state by mutableStateOf(first)
+        rule.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides platform) {
+                MenzomatTheme {
+                    CardScreen(state, actions, onOpenSettings = {}, snackbarHostState = SnackbarHostState())
+                }
+            }
+        }
+        rule.onNodeWithContentDescription(string(Res.string.action_delete_data)).performClick()
+
+        // The same card read again keeps the question.
+        state = first.copy(content = decoded().copy(dump = dump.copy(readAtEpochMillis = 1)))
+        rule.onNodeWithText(string(Res.string.delete_data_title)).assertIsDisplayed()
+
+        state = first.copy(content = decoded().copy(dump = dump.copy(uid = "04BB")))
+        rule.onNodeWithText(string(Res.string.delete_data_title)).assertDoesNotExist()
+
+        state = first
+        rule.onNodeWithText(string(Res.string.delete_data_title)).assertDoesNotExist()
+        assertEquals(emptyList<String>(), actions.deleted)
+    }
+
+    /** The card page in a window too low for it, so that it scrolls on any device. */
+    private fun showLow(state: () -> CardUiState) = rule.setContent {
+        CompositionLocalProvider(LocalPlatformServices provides platform) {
+            MenzomatTheme {
+                Box(Modifier.height(320.dp)) {
+                    CardScreen(state(), NoCardActions, onOpenSettings = {}, snackbarHostState = SnackbarHostState())
+                }
+            }
+        }
+    }
+
+    private fun scrollDown() {
+        rule.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 300f) }
+        rule.waitForIdle()
+        assertNotEquals(0f, position())
+    }
+
+    private fun position() = rule.onNode(hasScrollAction()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+    @Test
+    fun aReadErrorBringsThePageToItsTop() {
+        val first = CardUiState(isLoaded = true, content = decoded())
+        var state by mutableStateOf(first)
+        showLow { state }
+        scrollDown()
+
+        state = first.copy(error = CardReadError.TagLost)
+
+        rule.waitForIdle()
+        assertEquals(0f, position())
+    }
+
+    @Test
+    fun anotherCardStartsAtItsTopAndTheSameOneKeepsThePlace() {
+        val first = CardUiState(isLoaded = true, content = decoded())
+        var state by mutableStateOf(first)
+        showLow { state }
+        scrollDown()
+        val scrolled = position()
+
+        state = first.copy(content = decoded().copy(dump = dump.copy(readAtEpochMillis = 1)))
+        rule.waitForIdle()
+        assertEquals(scrolled, position())
+
+        state = first.copy(content = decoded().copy(dump = dump.copy(uid = "04BB")))
+        rule.waitForIdle()
+        assertEquals(0f, position())
+    }
+
+    /** How wide one meal is beside the rail, in a window of this width: a column of its own takes less than half. */
+    private fun widthOfAMeal(window: Dp): Dp {
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(window, 900.dp))) {
+                CompositionLocalProvider(LocalPlatformServices provides platform) {
+                    MenzomatTheme {
+                        MainNavigation(rememberMainTabs()) {
+                            CardScreen(
+                                CardUiState(isLoaded = true, content = decoded()),
+                                NoCardActions,
+                                onOpenSettings = {},
+                                snackbarHostState = SnackbarHostState(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val meal = rule.onNodeWithContentDescription("${string(Res.string.meals_breakfast)}: 1").getUnclippedBoundsInRoot()
+        return meal.right - meal.left
+    }
+
+    @Test
+    fun besideTheRailAPageTooNarrowForTwoColumnsHasOne() {
+        val width = widthOfAMeal(window = 610.dp)
+        assertTrue(width > 100.dp, "a meal is $width wide")
+    }
+
+    @Test
+    fun besideTheRailAPageWithRoomForTwoColumnsHasThem() {
+        val width = widthOfAMeal(window = 700.dp)
+        assertTrue(width < 100.dp, "a meal is $width wide")
+    }
+
+    /** A page wider than its body, with a cutout [left] or [right] of it that [taken] says a rail keeps clear of. */
+    private fun assertTitleIsInLineWithTheName(left: Int = 0, right: Int = 0, taken: WindowInsets = WindowInsets(0, 0, 0, 0)) {
+        val cutout = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(left, 0, right, 0)).build()
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(cutout)) {
+                CompositionLocalProvider(LocalPlatformServices provides platform) {
+                    MenzomatTheme {
+                        Box(Modifier.requiredSize(1000.dp, 500.dp).consumeWindowInsets(taken)) {
+                            CardScreen(
+                                CardUiState(isLoaded = true, content = decoded()),
+                                NoCardActions,
+                                onOpenSettings = {},
+                                snackbarHostState = SnackbarHostState(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val title = rule.onNodeWithText(string(Res.string.card_title)).getUnclippedBoundsInRoot()
+        val name = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+        assertEquals(name.left.value, title.left.value, absoluteTolerance = 1f)
+    }
+
+    @Test
+    fun theTitleIsInLineWithTheNameBesideARailAtTheCutout() = assertTitleIsInLineWithTheName(left = 120, taken = WindowInsets(left = 120))
+
+    @Test
+    fun theTitleIsInLineWithTheNameWithACutoutOnEitherSide() = assertTitleIsInLineWithTheName(left = 120, right = 60)
 
     @Test
     fun withoutASavedCardThereIsNothingToDelete() {
         show(CardUiState(isLoaded = true))
         rule.onNodeWithContentDescription(string(Res.string.action_delete_data)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCardThatIsNotSavedAsksToBeSaved() {
+        val actions = RecordingActions()
+        show(CardUiState(isLoaded = true, content = decoded(), saveOffer = SaveOffer.Notice), actions)
+
+        rule.onNodeWithText(string(Res.string.card_save_question)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(string(Res.string.card_save)).assertDoesNotExist()
+        rule.onNodeWithText(string(Res.string.card_save_confirm)).performClick()
+
+        assertEquals(listOf(dump.uid), actions.savedCard)
+        assertEquals(emptyList(), actions.dismissedSaveNotice)
+    }
+
+    @Test
+    fun withHistoryOnTheNoticeAsksAboutMealsTooAndCanBeClosed() {
+        val actions = RecordingActions()
+        show(CardUiState(isLoaded = true, content = decoded(), saveOffer = SaveOffer.Notice, isHistoryOn = true), actions)
+
+        rule.onNodeWithText(string(Res.string.card_save_question_meals)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(string(Res.string.error_dismiss)).performClick()
+
+        assertEquals(listOf(dump.uid), actions.dismissedSaveNotice)
+        assertEquals(emptyList(), actions.savedCard)
+    }
+
+    @Test
+    fun theBookmarkSavesACardWhoseNoticeWasClosed() {
+        val actions = RecordingActions()
+        show(CardUiState(isLoaded = true, content = decoded(), saveOffer = SaveOffer.Icon), actions)
+
+        rule.onNodeWithText(string(Res.string.card_save_question)).assertDoesNotExist()
+        rule.onNodeWithContentDescription(string(Res.string.card_save)).performClick()
+
+        assertEquals(listOf(dump.uid), actions.savedCard)
+    }
+
+    @Test
+    fun theNameOpensAMenuOfSavedCards() {
+        val actions = RecordingActions()
+        val choices = CardChoices(
+            listOf(
+                StudentOption(StudentOption.UNSAVED, "Ana Anić", Faculty(4, "ns-pmf"), "209/22", "Novi Sad"),
+                StudentOption(7, "Marko Marković", Faculty(4, "ns-pmf"), "15/23", "Novi Sad"),
+            ),
+            shownId = StudentOption.UNSAVED,
+        )
+        show(CardUiState(isLoaded = true, content = decoded(), cardChoices = choices), actions)
+        rule.onNodeWithText("Marko Marković").assertDoesNotExist()
+
+        rule.onNodeWithText("Ana Anić").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).performClick()
+        rule.onNode(isSelected()).assertTextEquals("Ana Anić", "209/22 · Novi Sad")
+        rule.onNodeWithText("Marko Marković").performClick()
+
+        assertEquals(listOf(7L), actions.opened)
+        rule.onNodeWithText("Marko Marković").assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnrecognizedCardCanBeLeftForASavedOne() {
+        val actions = RecordingActions()
+        val choices = CardChoices(
+            listOf(
+                StudentOption(StudentOption.UNSAVED, name = null, faculty = null, index = "", city = ""),
+                StudentOption(7, "Marko Marković", Faculty(4, "ns-pmf"), "15/23", "Novi Sad"),
+            ),
+            shownId = StudentOption.UNSAVED,
+        )
+        show(CardUiState(isLoaded = true, content = CardContent.Unrecognized(dump, candidates), cardChoices = choices), actions)
+
+        rule.onNodeWithText(string(Res.string.unrecognized_title)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.holder_unknown)).performClick()
+        rule.onNode(isSelected()).assertTextEquals(string(Res.string.holder_unknown))
+        rule.onNodeWithText("Marko Marković").performClick()
+
+        assertEquals(listOf(7L), actions.opened)
+    }
+
+    @Test
+    fun anUnrecognizedCardWithoutSavedOnesHasNoName() {
+        show(CardUiState(isLoaded = true, content = CardContent.Unrecognized(dump, candidates)))
+        rule.onNodeWithText(string(Res.string.holder_unknown)).assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutAnotherCardTheNameIsNotAButton() {
+        show(CardUiState(isLoaded = true, content = decoded()))
+        rule.onNodeWithText("Ana Anić").assertHasNoClickAction()
     }
 
     @Test
@@ -304,15 +564,13 @@ class CardScreenTest {
     @Test
     fun aCardThatExpiredEarlierSaysHowLongAgo() {
         show(CardUiState(isLoaded = true, content = decoded(card = validUntil(-5))))
-        val message = runBlocking { getPluralString(Res.plurals.expiry_ago, 5, 5) }
-        rule.onNodeWithText(message).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.expiry_ago_other, 5)).assertIsDisplayed()
     }
 
     @Test
     fun aCardAboutToExpireSaysHowSoon() {
         show(CardUiState(isLoaded = true, content = decoded(card = validUntil(10))))
-        val message = runBlocking { getPluralString(Res.plurals.expiry_soon, 10, 10) }
-        rule.onNodeWithText(message).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.expiry_soon_other, 10)).assertIsDisplayed()
     }
 
     @Test
@@ -439,7 +697,9 @@ class CardScreenTest {
         rule.onNodeWithText(string(Res.string.unrecognized_pick)).performScrollTo().performClick()
 
         val title = rule.onNodeWithText(string(Res.string.profile_picker_title)).getUnclippedBoundsInRoot()
-        val row = rule.onNodeWithText(string(Res.string.profile_auto), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        // The row is named after its text, so both have it, and only the text itself is laid out as one.
+        val isText = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
+        val row = rule.onNode(hasText(string(Res.string.profile_auto)) and isText, useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(row.left, title.left)
     }
 }

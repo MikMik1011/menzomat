@@ -79,6 +79,12 @@ interface DateFormatter {
 
     /** The month abbreviated, with as much of its year as [yearForm] asks for: "Dec 2026", "Dec '26" or "Dec". */
     fun shortMonth(month: YearMonth, yearForm: YearForm): String
+
+    /**
+     * The days from [first] to [last]: "14–17 Dec", "30 Nov – 2 Dec". Their years come only with a range over a year's
+     * end: "30 Dec 2026 – 2 Jan 2027".
+     */
+    fun dayRange(first: LocalDate, last: LocalDate): String
 }
 
 /** How much of the year a short month carries, for the space there is. */

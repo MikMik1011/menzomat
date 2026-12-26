@@ -4,10 +4,16 @@
     <!-- Card -->
     <string name="card_title">Menzomat</string>
     <string name="action_settings">Podešavanja</string>
-    <string name="action_delete_data">Obriši sačuvanu karticu</string>
-    <string name="delete_data_title">Obrisati sačuvanu karticu?</string>
+    <string name="action_delete_data">Obriši karticu</string>
+    <string name="delete_data_title">Obrisati ovu karticu?</string>
     <string name="delete_data_confirm">Obriši</string>
     <string name="delete_data_cancel">Otkaži</string>
+
+    <string name="card_save">Sačuvaj karticu</string>
+    <string name="card_save_question">Sačuvati karticu?</string>
+    <string name="card_save_question_meals">Sačuvati karticu i obroke?</string>
+    <string name="card_save_confirm">Sačuvaj</string>
+    <string name="card_choices_show">Prikaži sačuvane kartice</string>
 
     <string name="prompt_title">Prisloni karticu</string>
     <string name="reading_title">Čitanje kartice…</string>
@@ -38,16 +44,12 @@
     <string name="holder_unknown">Nepoznat korisnik</string>
     <string name="expiry_today">Kartica ističe danas</string>
     <string name="expiry_yesterday">Kartica je istekla juče</string>
-    <plurals name="expiry_ago">
-        <item quantity="one">Kartica je istekla pre %1$d dan</item>
-        <item quantity="few">Kartica je istekla pre %1$d dana</item>
-        <item quantity="other">Kartica je istekla pre %1$d dana</item>
-    </plurals>
-    <plurals name="expiry_soon">
-        <item quantity="one">Kartica ističe za %1$d dan</item>
-        <item quantity="few">Kartica ističe za %1$d dana</item>
-        <item quantity="other">Kartica ističe za %1$d dana</item>
-    </plurals>
+    <!-- The language of this file, which decides between the _one and _other texts: the phone's can be another one. -->
+    <string name="plural_rule">sr</string>
+    <string name="expiry_ago_one">Kartica je istekla pre %1$d dan</string>
+    <string name="expiry_ago_other">Kartica je istekla pre %1$d dana</string>
+    <string name="expiry_soon_one">Kartica ističe za %1$d dan</string>
+    <string name="expiry_soon_other">Kartica ističe za %1$d dana</string>
     <string name="study_year">%1$d. godina</string>
     <string name="study_year_postgraduate">%1$d. godina master/doktorskih</string>
 
@@ -168,4 +170,32 @@
     <string name="legal_privacy">Politika privatnosti</string>
     <string name="legal_terms">Uslovi korišćenja</string>
     <string name="legal_license">Licenca</string>
+
+    <!-- History -->
+    <string name="nav_card">Kartica</string>
+    <string name="nav_history">Istorija</string>
+    <string name="history_title">Istorija obroka</string>
+    <string name="history_about">Vidi šta jedeš po danima i mesecima.</string>
+    <string name="history_privacy">Sve ostaje na ovom telefonu. Ovo možeš da promeniš u svakom trenutku.</string>
+    <string name="history_turn_on">Uključi</string>
+    <string name="history_scan_every_meal">Prisloni karticu posle svakog obroka</string>
+    <string name="history_scan_every_meal_why">Inače neki obroci mogu da nedostaju ili da budu bez datuma.</string>
+    <string name="history_got_it">Razumem</string>
+    <string name="history_save_name">Sačuvati: %1$s?</string>
+    <string name="history_off">Istorija je isključena</string>
+    <string name="history_month">Mesec</string>
+    <string name="history_year">Godina</string>
+    <string name="history_earlier">Ranije</string>
+    <string name="history_later">Kasnije</string>
+    <string name="history_meals_one">obrok</string>
+    <string name="history_meals_other">obroka</string>
+    <string name="history_total">Ukupno</string>
+    <string name="history_no_meals">Nema obroka</string>
+    <string name="history_undated">Bez datuma, %1$s</string>
+    <string name="history_not_known">nije poznato</string>
+    <string name="history_description">%1$s: %2$s</string>
+    <string name="history_weekdays">P U S Č P S N</string>
+    <string name="history_months">J F M A M J J A S O N D</string>
+    <string name="history_delete">Obriši istoriju</string>
+    <string name="history_delete_title">Obrisati istoriju (%1$s)?</string>
 </resources>

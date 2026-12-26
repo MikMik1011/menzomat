@@ -21,6 +21,7 @@ import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.core.domain.desfire.FileType
 import st.misa.menzomat.core.domain.desfire.RawFile
 import st.misa.menzomat.core.domain.util.ByteCursor
+import st.misa.menzomat.core.domain.util.DecodeException
 import st.misa.menzomat.core.domain.util.MonthBase
 import st.misa.menzomat.core.domain.util.hex
 import st.misa.menzomat.core.domain.util.dateOrNull
@@ -41,6 +42,9 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
     override val applicationIds = StudentCenterLayout.applicationIds
     override val mealSchedule = center.mealSchedule
     override val carriesMealsOver = center.carriesMealsOver
+    override val hasTenDayPeriods = center.hasTenDayPeriods
+
+    override fun faculty(id: Int) = Faculty(id, center.facultyKeys[id])
 
     /** The layout decides how much this is the card; the city code in file 0x01 decides whose. Another city keeps half. */
     override fun score(dump: CardDump): Int {
@@ -147,11 +151,10 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
 
         val extras = buildList {
             if (medical != null) add(ExtraField("medical-check", "Last medical check-up", ExtraValue.Date(medical)))
-            app?.file(StudentCenterLayout.TRANSACTION_COUNTER)?.data?.let { data ->
-                runCatching { ByteCursor(data).u32le() }.getOrNull()?.let {
-                    add(ExtraField("transaction-counter", "Menza XP", ExtraValue.Text(it.toString())))
-                }
-            }
+        }
+
+        val counter = app?.file(StudentCenterLayout.TRANSACTION_COUNTER)?.data?.let { data ->
+            runCatching { ByteCursor(data).u32le() }.getOrNull()
         }
 
         // File 0x07 still holds the year from before the yearly renewal. The validated-until date in
@@ -164,7 +167,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
             cardNumber = cardFile?.number?.takeIf { it.isNotEmpty() },
             institution = Institution(
                 name = displayName,
-                faculty = studentFile?.let { Faculty(it.facultyId, center.facultyKeys[it.facultyId]) },
+                faculty = studentFile?.let { faculty(it.facultyId) },
                 studyYear = if (isPostgraduate) storedYear - StudentCenterLayout.FIRST_POSTGRADUATE_YEAR + 1 else storedYear,
                 studyLevel = if (isPostgraduate) StudyLevel.Postgraduate else StudyLevel.Undergraduate,
                 studentId = studentFile?.studentId?.takeIf { it.isNotEmpty() },
@@ -177,9 +180,48 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
             nextMonthMeals = balances?.nextMonth,
             cashBalanceRsd = cash,
             lastTransaction = transaction,
+            transactionCounter = counter,
             extras = extras,
             warnings = scope.warnings,
         )
+    }
+
+    /** The national id is the third text in file 0x00, so only the two names before it are kept. */
+    override fun withoutNationalId(dump: CardDump): CardDump = dump.copy(
+        apps = dump.apps.map { app ->
+            if (app.aid !in applicationIds) {
+                app
+            } else {
+                app.copy(files = app.files.map { if (it.id == StudentCenterLayout.HOLDER) it.withOnlyTheNames() else it })
+            }
+        },
+    )
+
+    /** The same file at the same size (which [score] looks at), zeroed after the names. */
+    private fun RawFile.withOnlyTheNames(): RawFile {
+        val data = data ?: return this
+        val kept = ByteArray(data.size)
+        data.copyInto(kept, endIndex = namesEnd(data))
+        return copy(dataHex = kept.toHexString())
+    }
+
+    /**
+     * Where the two names end, or 0 when they cannot be told apart from the rest. A damaged length can reach
+     * into the national id, so a name with a digit or a control byte (a length byte) in it is not trusted.
+     */
+    private fun namesEnd(data: ByteArray): Int {
+        val cursor = ByteCursor(data)
+        return try {
+            val names = List(2) { cursor.bytes(cursor.u8()) }
+            if (names.all { name -> name.none(::isNotOfAName) }) cursor.position else 0
+        } catch (e: DecodeException) {
+            0
+        }
+    }
+
+    private fun isNotOfAName(byte: Byte): Boolean {
+        val code = byte.toInt() and 0xFF
+        return code < ' '.code || code.toChar() in '0'..'9'
     }
 
     private fun findApplication(dump: CardDump): AppDump? =
