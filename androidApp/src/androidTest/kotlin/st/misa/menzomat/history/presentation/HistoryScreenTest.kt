@@ -1069,7 +1069,7 @@ class HistoryScreenTest {
 
         assertEquals("android.widget.EditText", told.first().className.toString())
         assertEquals("Bean soup", told.first().text.toString())
-        assertTrue(told.any { it.text?.toString() == name }, "$told")
+        assertTrue(told.any { it.text?.toString() == name && it.isVisibleToUser }, "$told")
     }
 
     @Test
@@ -2211,7 +2211,7 @@ class HistoryScreenTest {
         count(Res.string.meals_lunch, 5).assertIsDisplayed()
     }
 
-    /** As after a scan while the question is open. */
+    /** As after a scan while the question is open. A meal that nobody picked goes with the line. */
     @Test
     fun whatWasPickedStaysWhenTheNumbersChangeButNotOverTheMost() {
         fun with(line: UndatedLine) = state(summary = month(undated = listOf(line)))
@@ -2223,11 +2223,11 @@ class HistoryScreenTest {
 
         shown.value = with(laterLine(most = MealBalance(6, 4, 6), left = MealBalance(1, 1, 0)))
 
-        count(Res.string.meals_breakfast, 0).assertIsDisplayed()
+        count(Res.string.meals_breakfast, 1).assertIsDisplayed()
         count(Res.string.meals_lunch, 4).assertIsDisplayed()
         count(Res.string.meals_dinner, 1).assertIsDisplayed()
         save()
-        assertEquals(listOf("undated 1 $laterRange 0/4/1"), actions.calls)
+        assertEquals(listOf("undated 1 $laterRange 1/4/1"), actions.calls)
     }
 
     @Test

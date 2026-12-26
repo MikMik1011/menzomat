@@ -54,38 +54,39 @@ import st.misa.menzomat.ui.components.NoticeTextAction
 import st.misa.menzomat.ui.components.NoticeTone
 import st.misa.menzomat.ui.theme.spacing
 
-/** The open question about a line: whose it is, its [days], and what was picked so far. */
-internal data class UndatedQuestion(val studentId: Long, val days: LocalDateRange, val left: MealBalance) {
+/** The open question about a line: whose it is, its [days], and the numbers [picked] so far. */
+internal data class UndatedQuestion(val studentId: Long, val days: LocalDateRange, val picked: Map<Meal, Int> = emptyMap()) {
     /** The line it is about, or null once [month] has none with these days. */
     fun lineIn(month: MonthSummary): UndatedLine? = (month.undated + listOfNotNull(month.asked)).firstOrNull { it.days == days }
 
     /**
-     * What was picked, without what [line] has no room for since a scan. A number that nobody picked here can be over
-     * the most, as for someone who paid for others too, and stays.
+     * What was picked, without what [line] has no room for since a scan. A meal that nobody picked here goes with the
+     * line, or saving would change it too. Its number can be over the most, as for someone who paid for others too.
      */
-    fun leftOf(line: UndatedLine): MealBalance =
-        mealBalance { minOf(left[it], maxOf(line.most[it], line.left[it], line.suggested[it])) }
+    fun leftOf(line: UndatedLine): MealBalance = mealBalance { meal ->
+        picked[meal]?.let { minOf(it, maxOf(line.most[meal], line.left[meal], line.suggested[meal])) } ?: line.asked[meal]
+    }
+
+    /** With the meals of [left] that differ from what is shown for [line]. */
+    fun picking(line: UndatedLine, left: MealBalance): UndatedQuestion {
+        val shown = leftOf(line)
+        return copy(picked = picked + Meal.entries.filter { left[it] != shown[it] }.associateWith { left[it] })
+    }
 
     companion object {
         val Saver: Saver<UndatedQuestion?, Any> = listSaver(
             save = { question ->
                 question?.run {
-                    listOf(studentId, days.start.toString(), days.endInclusive.toString(), left.breakfast, left.lunch, left.dinner)
+                    listOf(studentId, days.start.toString(), days.endInclusive.toString()) + Meal.entries.map { picked[it] }
                 }.orEmpty()
             },
             restore = { saved ->
                 val (first, last) = saved.subList(1, 3).map { LocalDate.parse(it as String) }
-                val (breakfast, lunch, dinner) = saved.subList(3, 6).map { it as Int }
-                UndatedQuestion(saved[0] as Long, first..last, MealBalance(breakfast, lunch, dinner))
+                val picked = Meal.entries.zip(saved.drop(3)).mapNotNull { (meal, count) -> (count as Int?)?.let { meal to it } }
+                UndatedQuestion(saved[0] as Long, first..last, picked.toMap())
             },
         )
     }
-}
-
-/** The question for the student with [studentId], from the line's number, or from the suggestion while nobody gave one. */
-internal fun UndatedLine.questionFor(studentId: Long): UndatedQuestion {
-    val hasNumber = start == null || start.total != null
-    return UndatedQuestion(studentId, days, if (hasNumber) left else suggested)
 }
 
 /** Offers to enter the meals of [line], which were eaten before the month's first scan. */

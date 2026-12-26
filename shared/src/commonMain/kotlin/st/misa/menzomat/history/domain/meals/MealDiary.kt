@@ -33,6 +33,10 @@ data class UndatedLine(
     val onDays: MealBalance = MealBalance.NONE,
     /** What the app would leave without a day. */
     val suggested: MealBalance = left,
+    /** The student's number, or else the app's, before the meals [onDays] come out of it. None while neither counts. */
+    val number: MealBalance = left + onDays,
+    /** The app's number, before the meals [onDays] come out of it. */
+    val app: MealBalance = suggested + onDays,
     /** The most that can be left: two of a meal a day, less what those days have. */
     val most: MealBalance,
     val start: CountedStart? = null,
@@ -41,14 +45,31 @@ data class UndatedLine(
     /** A question still to be asked has no line, since the notice asks it. */
     val isShown: Boolean get() = !left.isEmpty || start?.isClosed == true || (isAnswered && onDays.isEmpty)
 
+    private val hasNumber: Boolean get() = start == null || start.total != null
+
+    /** What its question starts from: the suggestion while nobody gave a number. */
+    val asked: MealBalance get() = if (hasNumber) left else suggested
+
     operator fun contains(date: LocalDate): Boolean = date in days.start..until
 
-    /** The number to keep so that [left] stays without a day, or null when it is what the app counts. */
-    fun numberToKeep(left: MealBalance): MealBalance? = when {
-        // The answer to a month's start is its total, so it has the meals the last transaction shows too.
-        start != null -> left + onDays + start.start.shown
-        left == suggested -> null
-        else -> left + onDays
+    /**
+     * The number to keep so that [left] stays without a day, or null when it is what the app counts. A meal that was not
+     * changed keeps its number: [onDays] can have more of it, and a later scan can take those off the line.
+     */
+    fun numberToKeep(left: MealBalance): MealBalance? {
+        val kept = mealBalance {
+            when (left[it]) {
+                asked[it] -> if (hasNumber) number[it] else app[it]
+                suggested[it] -> app[it]
+                else -> left[it] + onDays[it]
+            }
+        }
+        return when {
+            // The answer to a month's start is its total, so it has the meals the last transaction shows too.
+            start != null -> kept + start.start.shown
+            kept == app -> null
+            else -> kept
+        }
     }
 }
 
@@ -125,6 +146,8 @@ private class OpenLine(
         left = mealBalance { maxOf(number[it] - onDays[it], 0) },
         onDays = onDays,
         suggested = mealBalance { maxOf(app[it] - onDays[it], 0) },
+        number = number,
+        app = app,
         most = mealBalance { meal -> (days.start..until).sumOf { maxOf(2 - (counted[it]?.total?.get(meal) ?: 0), 0) } },
         start = start,
         isAnswered = isAnswered,
@@ -155,7 +178,7 @@ private fun MealHistory.openLines(answers: List<UndatedAnswer>, changedDays: Set
         } else {
             // With one day to be from, the meals of the total are on it already.
             val onDay = mealBalance { maxOf((start.total?.get(it) ?: 0) - shown[it], 0) }
-            OpenLine(days, until, MealBalance.NONE, app, start, start.isAnswered, onDay)
+            OpenLine(days, until, onDay, app, start, start.isAnswered, onDay)
         }
     }.sortedBy { it.days.endInclusive }
 }

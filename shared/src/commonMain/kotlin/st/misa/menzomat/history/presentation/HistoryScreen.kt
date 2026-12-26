@@ -218,7 +218,7 @@ fun HistoryScreen(
                                 streakHalf = streakHalf,
                                 onShowStreak = { half -> shownStreak = if (studentId != null && half != null) ShownStreak(studentId, half) else null },
                                 onOpenMonth = openMonth,
-                                onAsk = { line -> if (studentId != null) undatedQuestion = line.questionFor(studentId) },
+                                onAsk = { line -> if (studentId != null) undatedQuestion = UndatedQuestion(studentId, line.days) },
                             ) { month ->
                                 val highlight = streakHalf?.let { state.streak?.get(it) }
                                 MonthCalendar(
@@ -268,7 +268,7 @@ fun HistoryScreen(
             UndatedDialog(
                 line = line,
                 left = left,
-                onChange = { undatedQuestion = question.copy(left = it) },
+                onChange = { undatedQuestion = question.picking(line, it) },
                 onSave = {
                     undatedQuestion = null
                     actions.onAnswerUndated(question.studentId, line, left)
