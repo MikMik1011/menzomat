@@ -1,0 +1,2 @@
+- Kartica sa obrocima sada pokazuje kada je studentska kartica poslednji put očitana.
+- Beograd: dodat Učiteljski fakultet.
