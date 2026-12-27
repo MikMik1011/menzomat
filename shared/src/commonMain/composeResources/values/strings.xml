@@ -108,6 +108,7 @@
     <string name="faculty_bg_stom">Stomatološki fakultet</string>
     <string name="faculty_bg_tmf">Tehnološko-metalurški fakultet</string>
     <string name="faculty_bg_farm">Farmaceutski fakultet</string>
+    <string name="faculty_bg_uf">Učiteljski fakultet</string>
     <string name="warning_truncated">podaci su prekratki</string>
     <string name="warning_missing">fajl nije pronađen</string>
     <string name="warning_invalid">neispravna vrednost: %1$s</string>

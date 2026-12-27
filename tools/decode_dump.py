@@ -62,6 +62,7 @@ CENTERS = [
         17: "Faculty of Organizational Sciences",
         19: "Faculty of Pharmacy",
         23: "Faculty of Forestry",
+        27: "Faculty of Education",
         29: "Faculty of Physics",
         32: "Faculty of Mathematics",
         42: "School of Electrical and Computer Engineering of Applied Studies",

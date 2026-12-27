@@ -106,6 +106,7 @@
     <string name="faculty_bg_stom">School of Dental Medicine</string>
     <string name="faculty_bg_tmf">Faculty of Technology and Metallurgy</string>
     <string name="faculty_bg_farm">Faculty of Pharmacy</string>
+    <string name="faculty_bg_uf">Faculty of Education</string>
     <string name="warning_truncated">data too short</string>
     <string name="warning_missing">file not found</string>
     <string name="warning_invalid">invalid value: %1$s</string>
