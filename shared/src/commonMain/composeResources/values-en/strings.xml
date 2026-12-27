@@ -61,6 +61,10 @@
     <string name="meals_next_month">For next month: %1$s</string>
     <string name="meals_carried_over">Meals carried over from last month</string>
     <string name="meals_expired">These meals have expired</string>
+    <!-- The space before the time does not break, so the time never stands alone on a line. -->
+    <string name="scanned_today">Scanned today at&#160;%1$s</string>
+    <string name="scanned_yesterday">Scanned yesterday at&#160;%1$s</string>
+    <string name="scanned_earlier">Scanned %1$s at&#160;%2$s</string>
 
     <string name="cash_label">Cash balance</string>
     <string name="cash_value">%1$d RSD</string>

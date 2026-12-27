@@ -61,6 +61,10 @@
     <string name="meals_next_month">Za sledeći mesec: %1$s</string>
     <string name="meals_carried_over">Obroci preneti iz prošlog meseca</string>
     <string name="meals_expired">Ovi obroci su istekli</string>
+    <!-- The space before the time does not break, so the time never stands alone on a line. -->
+    <string name="scanned_today">Očitano danas u&#160;%1$s</string>
+    <string name="scanned_yesterday">Očitano juče u&#160;%1$s</string>
+    <string name="scanned_earlier">Očitano %1$s u&#160;%2$s</string>
 
     <string name="cash_label">Novčano stanje</string>
     <string name="cash_value">%1$d RSD</string>

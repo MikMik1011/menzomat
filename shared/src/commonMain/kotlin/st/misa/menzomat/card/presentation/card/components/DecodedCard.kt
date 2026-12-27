@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import kotlinx.datetime.TimeZone
 import st.misa.menzomat.card.domain.model.asOf
 import st.misa.menzomat.card.domain.model.mealsToday
 import st.misa.menzomat.card.presentation.card.CardActions
 import st.misa.menzomat.card.presentation.card.CardContent
 import st.misa.menzomat.card.presentation.card.CardUiState
 import st.misa.menzomat.card.presentation.card.SaveOffer
+import st.misa.menzomat.card.presentation.card.scanTime
 import st.misa.menzomat.history.presentation.SaveCardNotice
 import st.misa.menzomat.ui.components.PairRow
 import st.misa.menzomat.ui.theme.spacing
@@ -21,6 +23,7 @@ internal fun DecodedCard(content: CardContent.Decoded, state: CardUiState, actio
     val today = rememberToday()
     val card = remember(content.card, today) { content.card.copy(validity = content.card.validity?.asOf(today)) }
     val meals = mealsToday(card, content.carriesMealsOver, today)
+    val scanTime = remember(content.dump, today) { scanTime(content.dump.readAtEpochMillis, today, TimeZone.currentSystemDefault()) }
     Column(verticalArrangement = Arrangement.spacedBy(spacing.medium)) {
         HolderHeader(card, state.cardChoices, actions::onOpenSavedCard)
         if (content.unknownFaculty != null) UnknownFacultyNotice(actions::onReportUnknownFaculty)
@@ -37,7 +40,7 @@ internal fun DecodedCard(content: CardContent.Decoded, state: CardUiState, actio
         if (isWide) {
             if (content.isLowConfidence) LowConfidenceNote(content.profile.name)
             PairRow(spacing.medium) {
-                MealsHero(card, meals)
+                MealsHero(card, meals, scanTime)
                 DetailsSection(card)
             }
             PairRow(spacing.medium) {
@@ -45,7 +48,7 @@ internal fun DecodedCard(content: CardContent.Decoded, state: CardUiState, actio
                 ExtrasSection(card)
             }
         } else {
-            MealsHero(card, meals)
+            MealsHero(card, meals, scanTime)
             AccountSection(card)
             if (content.isLowConfidence) LowConfidenceNote(content.profile.name)
             DetailsSection(card)

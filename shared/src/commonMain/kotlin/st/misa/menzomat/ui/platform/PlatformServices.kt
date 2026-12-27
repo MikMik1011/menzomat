@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.YearMonth
 import st.misa.menzomat.ui.theme.ContrastLevel
 
@@ -72,8 +73,11 @@ interface WidgetPinner {
     fun pin(widget: PinnableWidget): Boolean
 }
 
-/** Dates the way the phone's language and region write them. */
+/** Dates and times the way the phone's language and region write them. */
 interface DateFormatter {
+    /** Hours and minutes, on the 12 or 24 hour clock the phone is set to: "17:55" or "5:55 PM". */
+    fun time(time: LocalTime): String
+
     fun mediumDate(date: LocalDate): String
     fun monthAndYear(month: YearMonth): String
 
