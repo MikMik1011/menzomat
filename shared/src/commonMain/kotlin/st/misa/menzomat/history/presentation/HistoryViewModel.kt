@@ -175,7 +175,8 @@ class HistoryViewModel(
     override fun onDeleteStudent(id: Long) {
         // Whoever is shown next starts on the current month.
         pick { it.copy(month = null) }
-        viewModelScope.launch { history.deleteHistory(id) }
+        // After what is still being entered, which would otherwise end up in the history that starts anew.
+        viewModelScope.launch { entering.withLock { history.deleteHistory(id) } }
     }
 
     override fun onSelectMode(mode: PeriodMode) {

@@ -741,6 +741,23 @@ class HistoryViewModelTest {
         assertEquals(MealBalance(0, 1, 1), historyOf(ana).undatedAnswers.single().eaten)
     }
 
+    /** With its card saved, the student is still there after the delete, with a history that starts anew. */
+    @Test
+    fun `a meal still being added goes with its history`() = runTest {
+        histories(ana)
+        val startsAnew = object : HistoryRepository by history {
+            override suspend fun deleteHistory(studentId: Long) =
+                history.histories.update { listOf(History(ana, listOf(scan(today, today, startsEmpty = true)))) }
+        }
+        val viewModel = viewModel(history = startsAnew)
+        val day = state(viewModel).day(monday.day)
+
+        viewModel.onSetMeals(ana.id, day, Meal.Dinner, 1)
+        viewModel.onDeleteStudent(ana.id)
+
+        assertEquals(emptyList(), historyOf(ana).dayMeals)
+    }
+
     @Test
     fun `a day is not changed while its history cannot be read`() = runTest {
         historiesWithUndatedMeals(ana)
