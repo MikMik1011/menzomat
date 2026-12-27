@@ -60,7 +60,6 @@ import st.misa.menzomat.ui.theme.spacing
 private const val MOST_A_DAY = 2
 
 private val DOT_SIZE = 12.dp
-private val DOT_GAP = 12.dp
 private val HOLLOW_LINE = 1.5.dp
 
 /** The space around an arrow's icon, which reaches past the edge of the title. */
@@ -123,6 +122,7 @@ private fun MealRow(
     onNote: (String) -> Unit,
 ) {
     val spacing = MaterialTheme.spacing
+    val gap = spacing.small + spacing.extraSmall
     val name = mealName(meal)
     val eaten = day.meals[meal]
     val scanned = day.sources.scanned[meal]
@@ -132,7 +132,7 @@ private fun MealRow(
     Column(Modifier.fillMaxWidth().padding(start = spacing.medium + spacing.extraSmall, end = spacing.extraSmall, bottom = spacing.small)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             MealDot(meal, isHollow = eaten == 0)
-            Spacer(Modifier.width(DOT_GAP))
+            Spacer(Modifier.width(gap))
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                 Text(name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 sourceText(day, meal)?.let {
@@ -158,7 +158,7 @@ private fun MealRow(
             }
         }
         if (eaten > 0) {
-            Box(Modifier.padding(start = DOT_SIZE + DOT_GAP, end = spacing.medium)) {
+            Box(Modifier.padding(start = DOT_SIZE + gap, end = spacing.medium)) {
                 NoteField(day.notes[meal], name, draft, onNote)
             }
         }
