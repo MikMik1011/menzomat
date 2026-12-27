@@ -24,6 +24,9 @@ interface CardProfile {
     /** Whether meals left at the end of a month still count through the next one (see `mealsToday`). */
     val carriesMealsOver: Boolean get() = false
 
+    /** The day of the month from which next month's meals are sold; null when unknown or not sold ahead (see `nextMonthMeals`). */
+    val nextMonthOnSaleFrom: Int? get() = null
+
     /** 0 means "not this card"; higher is a more confident match (max 100). */
     fun score(dump: CardDump): Int
 
