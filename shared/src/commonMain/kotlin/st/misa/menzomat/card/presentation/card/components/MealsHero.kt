@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +32,7 @@ import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.MealsToday
 import st.misa.menzomat.card.domain.model.StudentCard
+import st.misa.menzomat.card.presentation.card.ScanTime
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.cash_label
 import st.misa.menzomat.shared.resources.cash_value
@@ -40,6 +42,9 @@ import st.misa.menzomat.shared.resources.meals_left_to_buy
 import st.misa.menzomat.shared.resources.meals_line
 import st.misa.menzomat.shared.resources.meals_lunch
 import st.misa.menzomat.shared.resources.meals_next_month
+import st.misa.menzomat.shared.resources.scanned_earlier
+import st.misa.menzomat.shared.resources.scanned_today
+import st.misa.menzomat.shared.resources.scanned_yesterday
 import st.misa.menzomat.ui.components.HeroSurface
 import st.misa.menzomat.ui.components.MealCounter
 import st.misa.menzomat.ui.platform.LocalPlatformServices
@@ -48,7 +53,7 @@ import st.misa.menzomat.ui.theme.mutedOnPrimaryContainer
 import st.misa.menzomat.ui.theme.spacing
 
 @Composable
-internal fun MealsHero(card: StudentCard, mealsToday: MealsToday?) {
+internal fun MealsHero(card: StudentCard, mealsToday: MealsToday?, scanTime: ScanTime) {
     if (mealsToday == null && card.cashBalanceRsd == null) return
     val dates = LocalPlatformServices.current.dateFormatter
     val spacing = MaterialTheme.spacing
@@ -82,15 +87,35 @@ internal fun MealsHero(card: StudentCard, mealsToday: MealsToday?) {
         }
         // What is left to buy and what was bought ahead belong to the card's own month: after it, the meals bought ahead
         // are already in the counts, and this month's purchases are not on the card yet.
-        if (mealsToday != null && mealsToday !is MealsToday.Current) return@HeroSurface
-        card.mealsLeftToBuy?.let {
-            MealRow(Icons.Rounded.AddShoppingCart, stringResource(Res.string.meals_left_to_buy, it.summary()), it)
+        if (mealsToday == null || mealsToday is MealsToday.Current) {
+            card.mealsLeftToBuy?.let {
+                MealRow(Icons.Rounded.AddShoppingCart, stringResource(Res.string.meals_left_to_buy, it.summary()), it)
+            }
+            card.nextMonthMeals?.takeIf { !it.isEmpty }?.let {
+                MealRow(Icons.Rounded.CalendarMonth, stringResource(Res.string.meals_next_month, it.summary()), it)
+            }
         }
-        card.nextMonthMeals?.takeIf { !it.isEmpty }?.let {
-            MealRow(Icons.Rounded.CalendarMonth, stringResource(Res.string.meals_next_month, it.summary()), it)
-        }
+        ScanTimeLine(scanTime)
     }
 }
+
+/** How fresh everything above it is. Small, so the counts stay the main thing; its icon is in line with theirs. */
+@Composable
+private fun ScanTimeLine(scanTime: ScanTime) {
+    val dates = LocalPlatformServices.current.dateFormatter
+    val time = dates.time(scanTime.time)
+    val text = when (scanTime) {
+        is ScanTime.Today -> stringResource(Res.string.scanned_today, time)
+        is ScanTime.Yesterday -> stringResource(Res.string.scanned_yesterday, time)
+        is ScanTime.Earlier -> stringResource(Res.string.scanned_earlier, dates.mediumDate(scanTime.date), time)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.Nfc, contentDescription = null, modifier = Modifier.size(RowIconSize))
+        Text(text, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+private val RowIconSize = 20.dp
 
 /** The cash balance in the brand Khaki, the same in every theme. Cash is a balance, so it has no month. */
 @Composable
@@ -125,7 +150,7 @@ private fun MealRow(icon: ImageVector, description: String, meals: MealBalance) 
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.CenterStart,
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, modifier = Modifier.size(RowIconSize))
         Row(Modifier.fillMaxWidth()) {
             listOf(meals.breakfast, meals.lunch, meals.dinner).forEach {
                 Text(

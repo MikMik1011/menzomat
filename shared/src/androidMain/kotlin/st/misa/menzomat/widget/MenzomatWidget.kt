@@ -76,7 +76,7 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val koin = KoinPlatform.getKoin()
         val inputs = widgetInputs(koin.get(), koin.get())
-        val dates = AndroidDateFormatter()
+        val dates = AndroidDateFormatter(context)
         val openApp = openAppAction(context)
         val textMeasure = PaintTextMeasure(context)
         val manager = AppWidgetManager.getInstance(context)
@@ -126,7 +126,7 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         val settings = KoinPlatform.getKoin().get<SettingsRepository>().settings.first()
         val strings = WidgetStrings.load()
-        val dates = AndroidDateFormatter()
+        val dates = AndroidDateFormatter(context)
         val now = localNow()
         val sample = MealsWidgetState.Meals(
             balanceMonth = now.date.yearMonth,
