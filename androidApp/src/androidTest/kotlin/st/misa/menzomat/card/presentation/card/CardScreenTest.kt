@@ -26,8 +26,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.todayIn
+import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
@@ -67,6 +70,7 @@ import st.misa.menzomat.shared.resources.meals_dinner
 import st.misa.menzomat.shared.resources.meals_left_to_buy
 import st.misa.menzomat.shared.resources.meals_line
 import st.misa.menzomat.shared.resources.meals_lunch
+import st.misa.menzomat.shared.resources.meals_next_month
 import st.misa.menzomat.shared.resources.nfc_disabled_action
 import st.misa.menzomat.shared.resources.nfc_disabled_title
 import st.misa.menzomat.shared.resources.profile_auto
@@ -78,6 +82,9 @@ import st.misa.menzomat.shared.resources.profile_picker_title
 import st.misa.menzomat.shared.resources.raw_save
 import st.misa.menzomat.shared.resources.prompt_title
 import st.misa.menzomat.shared.resources.reading_title
+import st.misa.menzomat.shared.resources.scanned_earlier
+import st.misa.menzomat.shared.resources.scanned_today
+import st.misa.menzomat.shared.resources.scanned_yesterday
 import st.misa.menzomat.shared.resources.unrecognized_pick
 import st.misa.menzomat.shared.resources.unrecognized_title
 import st.misa.menzomat.shared.resources.warning_line
@@ -177,6 +184,51 @@ class CardScreenTest {
 
         val summary = string(Res.string.meals_line, 31, 28, 21)
         rule.onNodeWithContentDescription(string(Res.string.meals_left_to_buy, summary)).assertIsDisplayed()
+    }
+
+    @Test
+    fun anEmptyNextMonthShowsOnceItsMealsAreOnSale() {
+        val state = decoded(card = card.copy(nextMonthMeals = MealBalance.NONE)).copy(nextMonthOnSaleFrom = 1)
+        show(CardUiState(isLoaded = true, content = state))
+
+        val summary = string(Res.string.meals_line, 0, 0, 0)
+        rule.onNodeWithContentDescription(string(Res.string.meals_next_month, summary)).assertIsDisplayed()
+    }
+
+    private fun scannedAt(daysAgo: Int, card: StudentCard = this.card): CardUiState {
+        val readAt = today.plus(DatePeriod(days = -daysAgo)).atTime(17, 55).toInstant(TimeZone.currentSystemDefault())
+        return CardUiState(isLoaded = true, content = decoded(card = card).copy(dump = dump.copy(readAtEpochMillis = readAt.toEpochMilliseconds())))
+    }
+
+    @Test
+    fun theScanTimeIsTheLastThingOnTheMealsCard() {
+        show(scannedAt(daysAgo = 0, card = card.copy(mealsLeftToBuy = MealBalance(31, 28, 21), nextMonthMeals = MealBalance(1, 2, 3))))
+
+        val line = rule.onNodeWithText(string(Res.string.scanned_today, "17:55")).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val nextMonth = string(Res.string.meals_next_month, string(Res.string.meals_line, 1, 2, 3))
+        assertTrue(line.top > rule.onNodeWithContentDescription(nextMonth).getUnclippedBoundsInRoot().bottom)
+    }
+
+    @Test
+    fun aCardScannedYesterdaySaysSo() {
+        show(scannedAt(daysAgo = 1))
+        rule.onNodeWithText(string(Res.string.scanned_yesterday, "17:55")).assertIsDisplayed()
+    }
+
+    @Test
+    fun aCardScannedEarlierSaysOnWhichDay() {
+        show(scannedAt(daysAgo = 12))
+        rule.onNodeWithText(string(Res.string.scanned_earlier, today.plus(DatePeriod(days = -12)).toString(), "17:55")).assertIsDisplayed()
+    }
+
+    @Test
+    fun theScanTimeStaysOnceTheRowsOfAPassedMonthAreGone() {
+        val lastMonth = today.plus(DatePeriod(months = -1)).yearMonth
+        val leftToBuy = MealBalance(31, 28, 21)
+        show(scannedAt(daysAgo = 0, card = card.copy(balanceMonth = lastMonth, mealsLeftToBuy = leftToBuy)))
+
+        rule.onNodeWithText(string(Res.string.scanned_today, "17:55")).assertIsDisplayed()
+        rule.onNodeWithContentDescription(string(Res.string.meals_left_to_buy, string(Res.string.meals_line, 31, 28, 21))).assertDoesNotExist()
     }
 
     @Test

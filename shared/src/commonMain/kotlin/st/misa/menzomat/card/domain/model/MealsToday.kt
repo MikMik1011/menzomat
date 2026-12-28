@@ -26,6 +26,17 @@ sealed interface MealsToday {
 }
 
 /**
+ * The meals bought ahead, as shown under [mealsToday], or null to show nothing. They belong to the card's own month:
+ * after it they are already in [mealsToday]. None bought says something only once next month's meals are on sale,
+ * [onSaleFrom] that day of the month.
+ */
+fun nextMonthMeals(card: StudentCard, mealsToday: MealsToday?, onSaleFrom: Int?, today: LocalDate): MealBalance? {
+    if (mealsToday != null && mealsToday !is MealsToday.Current) return null
+    val isOnSale = onSaleFrom != null && today.day >= onSaleFrom
+    return card.nextMonthMeals?.takeIf { !it.isEmpty || isOnSale }
+}
+
+/**
  * The card's meals on [today]. Any use of the card, eating or buying, rewrites its month to the current one. Where
  * meals [carriesOver], those left at the end of a month still count through the next one, together with any bought
  * ahead for it, and expire once a whole month passes without the card being used. Elsewhere they expire with their
