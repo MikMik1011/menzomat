@@ -1,6 +1,7 @@
 package st.misa.menzomat.widget
 
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -13,6 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * The sizes sent to the launcher until its grid is learned ([WidgetGrid]), one per layout at the smallest size it
@@ -64,10 +66,10 @@ internal fun layoutFor(size: DpSize): Layout = when {
 /**
  * Whether a large widget [height] tall shows the meals left to buy and for next month: only from 3 rows of the
  * launcher's grid ([rows]), so a 4×2 never does, however tall its rows. Until the rows are learned, from the height of
- * a 4×3 on a phone.
+ * a 4×3 on a phone. The lock screen has no such rows, and its slots are about a 4×3: there they show wherever they fit.
  */
-internal fun showsExtraRows(height: Dp, rows: GridAxis?): Boolean =
-    rows?.cellsOf(height.value)?.let { it >= 3 } ?: (height >= WidgetSizes.TallLarge.height)
+internal fun showsExtraRows(height: Dp, rows: GridAxis?, isOnLockScreen: Boolean): Boolean =
+    isOnLockScreen || rows?.cellsOf(height.value)?.let { it >= 3 } ?: (height >= WidgetSizes.TallLarge.height)
 
 /**
  * The one of [breakpoints] the launcher shows for a widget of [widgetSize]: of those that fit, the closest, or the smallest
@@ -81,18 +83,20 @@ internal fun breakpointShownAt(widgetSize: DpSize, breakpoints: Collection<DpSiz
  * The real size each of [breakpoints] was shown at, with the sizes the launcher shows now ([realSizes]) in place of those
  * [remembered] from before. Portrait and landscape can show the same one, so it is made to fit both. A remembered size
  * the launcher would not show there (after the sizes change in an update) is dropped. A size that is already a real
- * one ([exact], the spans of a learned grid) stays drawn for itself, though a landscape size may show it as well.
+ * one ([exact], the spans of a learned grid) stays drawn for itself, though a landscape size may show it as well. The
+ * lock screen has none of those spans, so there every size is drawn for the real one.
  */
 internal fun mergeRealSizes(
     remembered: Map<DpSize, DpSize>,
     realSizes: List<DpSize>,
     breakpoints: Collection<DpSize>,
     exact: Set<DpSize> = emptySet(),
+    isOnLockScreen: Boolean = false,
 ): Map<DpSize, DpSize> {
     val shownNow = realSizes.groupBy { breakpointShownAt(it, breakpoints) }
         .mapValues { (_, real) -> DpSize(real.minOf { it.width }, real.minOf { it.height }) }
     return (remembered.filter { (breakpoint, real) -> breakpoint in breakpoints && breakpointShownAt(real, breakpoints) == breakpoint } + shownNow)
-        .filterKeys { it !in exact }
+        .filterKeys { isOnLockScreen || it !in exact }
 }
 
 /**
@@ -141,6 +145,34 @@ private fun DpSize.squareDistanceTo(other: DpSize): Float {
     return dx * dx + dy * dy
 }
 
+/** How large the large layout writes the counts and the names under them. [Regular] is the home screen's one size. */
+internal enum class CounterStyle(val numberTextSize: TextUnit, val labelTextSize: TextUnit) {
+    Largest(72.sp, 18.sp),
+    Larger(64.sp, 16.sp),
+    Large(56.sp, 14.sp),
+    Medium(48.sp, 13.sp),
+    Regular(40.sp, 12.sp),
+}
+
+/** The least space on the lock screen between two counts or names, and above and below the counters. */
+private val LockScreenColumnGap = 12.dp
+private val LockScreenStackGap = 16.dp
+
+/**
+ * The largest counters that fit [room], the space under the header, over extra rows [extraRowsHeight] tall (null when
+ * there are none). Only for the lock screen, whose slots are larger than what the counters need. Over extra rows they
+ * stay a step smaller than on their own.
+ */
+internal fun TextMeasure.lockScreenCounters(room: DpSize, counts: List<String>, labels: List<String>, extraRowsHeight: Dp?): CounterStyle {
+    val columnWidth = room.width / counts.size - LockScreenColumnGap
+    return CounterStyle.entries.filter { extraRowsHeight == null || it != CounterStyle.Largest }.firstOrNull { style ->
+        val height = height(style.numberTextSize) + height(style.labelTextSize)
+        counts.all { width(it, style.numberTextSize, mediumWeight = true) <= columnWidth } &&
+            labels.all { width(it, style.labelTextSize, mediumWeight = false) <= columnWidth } &&
+            stackFits(room.height, listOf(0.dp, height, extraRowsHeight ?: 0.dp), LockScreenStackGap)
+    } ?: CounterStyle.Regular
+}
+
 /** How wide and tall the launcher draws a line of text, at the user's font size. */
 internal interface TextMeasure {
     fun width(text: String, size: TextUnit, mediumWeight: Boolean): Dp
@@ -168,6 +200,12 @@ internal class PaintTextMeasure(context: Context) : TextMeasure {
         typeface = if (mediumWeight) mediumTypeface else regularTypeface
     }
 }
+
+/** Where the widget is: a home screen, also when the host has not said, or the lock screen. */
+internal val Bundle.hostCategory: Int
+    get() = getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
+
+internal val Bundle.isOnLockScreen: Boolean get() = hostCategory == AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD
 
 /** The sizes the launcher shows the widget at, one per orientation (or per screen); empty when it has not said. */
 internal fun Bundle.realWidgetSizes(): List<DpSize> {

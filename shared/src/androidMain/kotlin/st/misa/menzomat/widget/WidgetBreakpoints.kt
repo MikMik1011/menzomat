@@ -77,8 +77,7 @@ internal object WidgetGridStore {
     fun learn(context: Context, appWidgetId: Int, options: Bundle): Boolean {
         load(context)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
-        val category = options.getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
-        if (category != AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN) return false
+        if (options.hostCategory != AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN) return false
         // The launcher reports a size per orientation; the grid is learned for the upright one, the tallest.
         val uprightSize = options.realWidgetSizes().minByOrNull { it.width.value / it.height.value } ?: return false
         val providerInfo = AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId) ?: return false

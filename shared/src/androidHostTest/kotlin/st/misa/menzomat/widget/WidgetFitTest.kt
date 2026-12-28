@@ -1,6 +1,8 @@
 package st.misa.menzomat.widget
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -146,13 +148,63 @@ class WidgetFitTest {
     @Test
     fun `a widget two rows tall on a launcher with tall rows shows no extra rows`() {
         val rows = GridAxis.Known(pitch = 150f, gap = 16f)
-        assertFalse(showsExtraRows(rows.size(2).dp, rows))
-        assertTrue(showsExtraRows(rows.size(3).dp, rows))
+        assertFalse(showsExtraRows(rows.size(2).dp, rows, isOnLockScreen = false))
+        assertTrue(showsExtraRows(rows.size(3).dp, rows, isOnLockScreen = false))
     }
 
     @Test
     fun `before the grid is learned the height decides the extra rows`() {
-        assertFalse(showsExtraRows(WidgetSizes.Large.height, null))
-        assertTrue(showsExtraRows(WidgetSizes.TallLarge.height, null))
+        assertFalse(showsExtraRows(WidgetSizes.Large.height, null, isOnLockScreen = false))
+        assertTrue(showsExtraRows(WidgetSizes.TallLarge.height, null, isOnLockScreen = false))
+    }
+
+    @Test
+    fun `the lock screen shows the extra rows whatever the rows of the launcher measure`() {
+        val rows = GridAxis.Known(pitch = 134f, gap = 15f)
+        assertEquals(2, rows.cellsOf(lockScreen.height.value))
+        assertTrue(showsExtraRows(lockScreen.height, rows, isOnLockScreen = true))
+        assertTrue(showsExtraRows(lockScreen.height, null, isOnLockScreen = true))
+    }
+
+    /** A lock screen slot on a phone, as reported, and the room for the counters and what is under them. */
+    private val lockScreen = DpSize(379.dp, 253.dp)
+    private val lockScreenRoom = DpSize(347.dp, 203.dp)
+    private val oneRow = 32.dp
+    private val twoRows = 72.dp
+
+    private fun lockScreenCounters(count: String, extraRows: Dp?, room: DpSize = lockScreenRoom, fontScale: Float = 1f) =
+        RobotoMeasure(fontScale).lockScreenCounters(room, counts = listOf("0", count, "1"), labels = listOf("Breakfast", "Lunch", "Dinner"), extraRows)
+
+    @Test
+    fun `counters alone on the lock screen are the largest`() {
+        assertEquals(CounterStyle.Largest, lockScreenCounters("24", extraRows = null))
+    }
+
+    @Test
+    fun `counters over rows on the lock screen shrink with every row`() {
+        assertEquals(CounterStyle.Larger, lockScreenCounters("24", oneRow))
+        assertEquals(CounterStyle.Large, lockScreenCounters("24", twoRows))
+    }
+
+    @Test
+    fun `counters on the lock screen keep clear of each other`() {
+        assertEquals(CounterStyle.Large, lockScreenCounters("124", extraRows = null))
+    }
+
+    @Test
+    fun `counters on a short or narrow lock screen widget stay as on the home screen`() {
+        assertEquals(CounterStyle.Regular, lockScreenCounters("24", extraRows = null, room = DpSize(347.dp, 80.dp)))
+        assertEquals(CounterStyle.Regular, lockScreenCounters("24", extraRows = null, room = DpSize(180.dp, 203.dp)))
+    }
+
+    @Test
+    fun `counters on the lock screen leave room for a large font size`() {
+        assertEquals(CounterStyle.Regular, lockScreenCounters("24", oneRow, fontScale = 1.8f))
+    }
+
+    /** About what Roboto measures: a digit is 0.57 of the text size wide, a line 1.33 tall. */
+    private class RobotoMeasure(private val fontScale: Float) : TextMeasure {
+        override fun width(text: String, size: TextUnit, mediumWeight: Boolean) = (text.length * 0.57f * size.value * fontScale).dp
+        override fun height(size: TextUnit) = (1.33f * size.value * fontScale).dp
     }
 }
