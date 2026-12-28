@@ -49,8 +49,8 @@ import st.misa.menzomat.shared.resources.history_day_remove
 import st.misa.menzomat.shared.resources.history_earlier
 import st.misa.menzomat.shared.resources.history_entered
 import st.misa.menzomat.shared.resources.history_later
+import st.misa.menzomat.shared.resources.history_scanned
 import st.misa.menzomat.shared.resources.history_undated_count
-import st.misa.menzomat.shared.resources.last_transaction_label
 import st.misa.menzomat.ui.components.SheetOrDialog
 import st.misa.menzomat.ui.platform.LocalPlatformServices
 import st.misa.menzomat.ui.theme.mealColors
@@ -174,7 +174,7 @@ private fun MealDot(meal: Meal, isHollow: Boolean) {
 }
 
 /**
- * Where the day of the meals comes from: "Last transaction · Entered by you". Without any, whether the student said so,
+ * Where the day of the meals comes from: "Scanned · Entered by you". Without any, whether the student said so,
  * and else how many undated ones can be from this day or that one may have been eaten; null when the scans rule it out.
  */
 @Composable
@@ -183,7 +183,7 @@ private fun sourceText(day: CalendarDay, meal: Meal): String? {
     val undated = day.undated[meal]
     return when {
         day.meals[meal] > 0 -> listOf(
-            Res.string.last_transaction_label to sources.scanned,
+            Res.string.history_scanned to sources.scanned,
             Res.string.history_calculated to sources.calculated,
             Res.string.history_entered to sources.entered,
         ).filter { (_, meals) -> meals[meal] > 0 }.map { (label, _) -> stringResource(label) }.joinToString(" · ")

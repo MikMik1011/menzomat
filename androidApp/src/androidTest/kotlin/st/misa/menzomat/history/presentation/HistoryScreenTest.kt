@@ -148,6 +148,7 @@ import st.misa.menzomat.shared.resources.history_off
 import st.misa.menzomat.shared.resources.history_privacy
 import st.misa.menzomat.shared.resources.history_save_name
 import st.misa.menzomat.shared.resources.history_scan_every_meal
+import st.misa.menzomat.shared.resources.history_scanned
 import st.misa.menzomat.shared.resources.history_start_change
 import st.misa.menzomat.shared.resources.history_start_enter
 import st.misa.menzomat.shared.resources.history_start_notice
@@ -161,7 +162,6 @@ import st.misa.menzomat.shared.resources.history_undated
 import st.misa.menzomat.shared.resources.history_undated_count
 import st.misa.menzomat.shared.resources.history_use_suggestion
 import st.misa.menzomat.shared.resources.history_year
-import st.misa.menzomat.shared.resources.last_transaction_label
 import st.misa.menzomat.shared.resources.meal_times
 import st.misa.menzomat.shared.resources.meals_breakfast
 import st.misa.menzomat.shared.resources.meals_dinner
@@ -951,7 +951,7 @@ class HistoryScreenTest {
         show(withDays())
 
         open(14)
-        sheetText("${string(Res.string.last_transaction_label)} · $entered").assertIsDisplayed()
+        sheetText("${string(Res.string.history_scanned)} · $entered").assertIsDisplayed()
         sheetText(string(Res.string.history_calculated)).assertIsDisplayed()
         sheetText(undated).assertDoesNotExist()
 

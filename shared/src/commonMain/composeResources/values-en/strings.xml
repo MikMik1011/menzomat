@@ -202,6 +202,7 @@
     <string name="history_not_known">not known</string>
     <string name="history_not_logged">Not logged: %1$s</string>
     <string name="history_entered">Entered by you</string>
+    <string name="history_scanned">Scanned</string>
     <string name="history_not_scanned">Not scanned</string>
     <string name="history_calculated">Calculated</string>
     <string name="history_undated_count">%1$d undated</string>

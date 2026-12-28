@@ -457,7 +457,7 @@ How it behaves:
 | Test | Checks |
 | --- | --- |
 | `aTapOpensTheDay` | its `weekdayDate` is the title; also in a month without any meal, where + reports 1 |
-| `aDaySaysWhereItsMealsComeFrom` | “Last transaction · Entered by you”, “Calculated”; “1 undated” on 15, “Entered by you” on 16 |
+| `aDaySaysWhereItsMealsComeFrom` | “Scanned · Entered by you”, “Calculated”; “1 undated” on 15, “Entered by you” on 16 |
 | `scannedMealsCanNotBeTakenOff` | on 14, lunch has + off, and − works once and is then off |
 | `twoQuickTapsAddTwo` | with a state that doesn’t change, + twice on 16 reports 1 and 2 |
 | `aNoteIsOnlyThereWithAMeal` | “Add note” on 14, none on 16, and a stored note of 16 isn’t shown |
