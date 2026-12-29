@@ -37,6 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.MealsToday
 import st.misa.menzomat.card.domain.model.StudentCard
+import st.misa.menzomat.card.domain.model.mealsLeftToBuy
 import st.misa.menzomat.card.presentation.card.ScanTime
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.cash_label
@@ -90,11 +91,8 @@ internal fun MealsHero(card: StudentCard, mealsToday: MealsToday?, nextMonth: Me
                 MealCounter(stringResource(Res.string.meals_dinner), meals.dinner, Modifier.weight(1f), countColor)
             }
         }
-        // What is left to buy belongs to the card's own month: after it, this month's purchases are not on the card yet.
-        if (mealsToday == null || mealsToday is MealsToday.Current) {
-            card.mealsLeftToBuy?.let {
-                MealRow(Icons.Rounded.AddShoppingCart, stringResource(Res.string.meals_left_to_buy, it.summary()), it)
-            }
+        mealsLeftToBuy(card, mealsToday)?.let {
+            MealRow(Icons.Rounded.AddShoppingCart, stringResource(Res.string.meals_left_to_buy, it.summary()), it)
         }
         nextMonth?.let {
             MealRow(Icons.Rounded.CalendarMonth, stringResource(Res.string.meals_next_month, it.summary()), it)

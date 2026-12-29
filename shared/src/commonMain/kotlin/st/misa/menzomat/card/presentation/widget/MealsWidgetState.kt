@@ -13,6 +13,7 @@ import kotlinx.datetime.plusMonth
 import kotlinx.datetime.yearMonth
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.MealsToday
+import st.misa.menzomat.card.domain.model.mealsLeftToBuy
 import st.misa.menzomat.card.domain.model.mealsToday
 import st.misa.menzomat.card.domain.model.nextMonthMeals
 import st.misa.menzomat.card.domain.model.MealSchedule
@@ -58,7 +59,6 @@ fun mealsWidgetState(decoded: DecodedDump?, now: LocalDateTime): MealsWidgetStat
         if (meals == null) {
             MealsWidgetState.Unrecognized
         } else {
-            val isCurrent = meals is MealsToday.Current
             fun nextMonthOn(day: LocalDate) = nextMonthMeals(card, meals, profile.nextMonthOnSaleFrom, day)
             val nextMonth = nextMonthOn(now.date)
             MealsWidgetState.Meals(
@@ -67,7 +67,7 @@ fun mealsWidgetState(decoded: DecodedDump?, now: LocalDateTime): MealsWidgetStat
                 cashRsd = card.cashBalanceRsd,
                 isExpired = meals is MealsToday.Expired,
                 nextMeal = nextMeal(profile.mealSchedule ?: MealSchedule.DEFAULT, now),
-                mealsLeftToBuy = card.mealsLeftToBuy?.takeIf { isCurrent },
+                mealsLeftToBuy = mealsLeftToBuy(card, meals),
                 nextMonthMeals = nextMonth,
                 // A short month may not have the day at all.
                 nextMonthShownAt = now.date.yearMonth.days.firstOrNull { it.day == profile.nextMonthOnSaleFrom }
