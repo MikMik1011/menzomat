@@ -25,13 +25,23 @@ sealed interface MealsToday {
     data class Expired(override val month: YearMonth, override val meals: MealBalance) : MealsToday
 }
 
+/** Whether the card's own month is still the one shown; a card without meals says nothing of its month having passed. */
+private val MealsToday?.isCardsOwnMonth: Boolean get() = this == null || this is MealsToday.Current
+
+/**
+ * What is left to buy, as shown under [mealsToday], or null to show nothing. It belongs to the card's own month: after
+ * it, this month's purchases are not on the card yet.
+ */
+fun mealsLeftToBuy(card: StudentCard, mealsToday: MealsToday?): MealBalance? =
+    card.mealsLeftToBuy?.takeIf { mealsToday.isCardsOwnMonth }
+
 /**
  * The meals bought ahead, as shown under [mealsToday], or null to show nothing. They belong to the card's own month:
  * after it they are already in [mealsToday]. None bought says something only once next month's meals are on sale,
  * [onSaleFrom] that day of the month.
  */
 fun nextMonthMeals(card: StudentCard, mealsToday: MealsToday?, onSaleFrom: Int?, today: LocalDate): MealBalance? {
-    if (mealsToday != null && mealsToday !is MealsToday.Current) return null
+    if (!mealsToday.isCardsOwnMonth) return null
     val isOnSale = onSaleFrom != null && today.day >= onSaleFrom
     return card.nextMonthMeals?.takeIf { !it.isEmpty || isOnSale }
 }
