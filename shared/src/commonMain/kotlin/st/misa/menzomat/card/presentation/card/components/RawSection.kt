@@ -168,7 +168,7 @@ private fun RawBytes(file: RawFile, layout: RawLayout, modifier: Modifier = Modi
 
 @Composable
 private fun RawAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+    OutlinedButton(onClick = onClick, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
         Spacer(Modifier.size(ButtonDefaults.IconSpacing))
         Text(label)

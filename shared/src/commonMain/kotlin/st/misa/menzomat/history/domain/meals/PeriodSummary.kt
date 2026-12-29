@@ -17,7 +17,7 @@ sealed interface PeriodSummary {
 data class CalendarDay(
     val date: LocalDate,
     val meals: MealBalance,
-    /** Shown as gray dots: missing from [meals] and not possible that day. Empty on a day without meals. */
+    /** Shown as hollow gray dots: missing from [meals] and not possible that day. Empty on a day without meals. */
     val notEaten: Set<Meal>,
     /** Part of an undated range, so it carries the band. */
     val isUndated: Boolean,

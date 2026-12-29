@@ -110,7 +110,9 @@ class ContrastTest {
     fun `meal colors stand out on the cards of both schemes`() {
         listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
             val colors = mealColors(scheme)
-            listOf("breakfast" to colors.breakfast, "lunch" to colors.lunch, "dinner" to colors.dinner).forEach { (meal, color) ->
+            listOf(
+                "breakfast" to colors.breakfast, "lunch" to colors.lunch, "dinner" to colors.dinner, "not eaten" to colors.notEaten,
+            ).forEach { (meal, color) ->
                 val ratio = contrast(scheme.surfaceContainerLow, color)
                 assertTrue(ratio >= COMPONENT, "$name $meal contrast $ratio")
             }
@@ -203,6 +205,17 @@ class ContrastTest {
         listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
             val ratio = contrast(scheme.onPrimaryContainer, mutedOnPrimaryContainer(scheme))
             assertTrue(ratio >= DISTINCT, "$name muted against normal text $ratio")
+        }
+    }
+
+    @Test
+    fun `the flame stands out on its badge in both schemes`() {
+        listOf("light" to MenzomatLightColors, "dark" to MenzomatDarkColors).forEach { (name, scheme) ->
+            val lit = flameColors(scheme, isLit = true)
+            assertTrue(contrast(lit.badge, lit.outer) >= COMPONENT, "$name flame")
+            assertTrue(contrast(lit.outer, lit.inner) >= 2.5, "$name inner flame")
+            val out = flameColors(scheme, isLit = false)
+            assertTrue(contrast(out.badge, out.outer) >= COMPONENT, "$name flame at zero")
         }
     }
 
