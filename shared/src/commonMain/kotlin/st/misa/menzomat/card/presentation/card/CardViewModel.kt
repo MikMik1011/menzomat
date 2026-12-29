@@ -24,7 +24,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import st.misa.menzomat.card.domain.model.CardReadError
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ScanEvent
-import st.misa.menzomat.card.domain.profile.CardProfile
 import st.misa.menzomat.card.domain.profile.DecodedDump
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.profile.ProfileResolver
@@ -292,11 +291,11 @@ class CardViewModel(
         name = displayName(card.holder?.firstName, card.holder?.lastName),
         faculty = card.institution?.faculty,
         index = card.institution?.studentId.orEmpty(),
-        city = (candidates.firstOrNull()?.profile ?: profile).name,
+        city = candidates.firstOrNull()?.profile ?: profile,
     )
 
     /** A card no profile recognizes says nothing of whose it is. */
-    private fun unknownOption(id: Long) = StudentOption(id, name = null, faculty = null, index = "", city = "")
+    private fun unknownOption(id: Long) = StudentOption(id, name = null, faculty = null, index = "", city = null)
 
     private fun CardUiState.withoutKeptSuggestion(kept: Set<Pair<String, String>>): CardUiState {
         val decoded = content as? CardContent.Decoded ?: return this
@@ -305,8 +304,6 @@ class CardViewModel(
     }
 
     private fun Scored.toCandidate() = ProfileCandidate(profile.toInfo(), score)
-
-    private fun CardProfile.toInfo() = ProfileInfo(id, displayName, shortName)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

@@ -34,7 +34,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
+import st.misa.menzomat.card.presentation.card.ProfileInfo
 import st.misa.menzomat.card.presentation.card.displayName
+import st.misa.menzomat.card.presentation.card.toInfo
+import st.misa.menzomat.card.presentation.profileName
 import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.holder_unknown
@@ -42,9 +45,11 @@ import st.misa.menzomat.ui.theme.ScreenInsets
 import st.misa.menzomat.ui.theme.spacing
 
 /** [id] is [UNSAVED] for the card on screen when it is not saved. */
-data class StudentOption(val id: Long, val name: String?, val faculty: Faculty?, val index: String, val city: String) {
+data class StudentOption(val id: Long, val name: String?, val faculty: Faculty?, val index: String, val city: ProfileInfo?) {
     /** "index · city". */
-    internal val details: String get() = listOf(index, city).filter { it.isNotBlank() }.joinToString(" · ")
+    @Composable
+    internal fun details(): String =
+        listOf(index, city?.let { profileName(it.id, it.name) }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
 
     companion object {
         /** The database counts from 1. */
@@ -60,7 +65,7 @@ internal fun SavedStudent.toOption(profiles: ProfileRegistry): StudentOption {
         name = displayName(details.firstName, details.lastName),
         faculty = profile?.faculty(key.facultyId) ?: Faculty(key.facultyId),
         index = key.index,
-        city = profile?.displayName.orEmpty(),
+        city = profile?.toInfo(),
     )
 }
 
@@ -164,9 +169,10 @@ private fun StudentRow(option: StudentOption, selected: Boolean, onClick: () -> 
             style = MaterialTheme.typography.titleMedium,
             color = if (selected) colors.onSecondaryContainer else colors.onSurface,
         )
-        if (option.details.isNotEmpty()) {
+        val details = option.details()
+        if (details.isNotEmpty()) {
             Text(
-                option.details,
+                details,
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
             )

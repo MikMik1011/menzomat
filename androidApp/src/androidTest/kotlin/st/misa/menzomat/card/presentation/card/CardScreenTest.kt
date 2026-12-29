@@ -507,8 +507,8 @@ class CardScreenTest {
         val actions = RecordingActions()
         val choices = CardChoices(
             listOf(
-                StudentOption(StudentOption.UNSAVED, "Ana Anić", Faculty(4, "ns-pmf"), "209/22", "Novi Sad"),
-                StudentOption(7, "Marko Marković", Faculty(4, "ns-pmf"), "15/23", "Novi Sad"),
+                StudentOption(StudentOption.UNSAVED, "Ana Anić", Faculty(4, "ns-pmf"), "209/22", ns),
+                StudentOption(7, "Marko Marković", Faculty(4, "ns-pmf"), "15/23", ns),
             ),
             shownId = StudentOption.UNSAVED,
         )
@@ -528,8 +528,8 @@ class CardScreenTest {
         val actions = RecordingActions()
         val choices = CardChoices(
             listOf(
-                StudentOption(StudentOption.UNSAVED, name = null, faculty = null, index = "", city = ""),
-                StudentOption(7, "Marko Marković", Faculty(4, "ns-pmf"), "15/23", "Novi Sad"),
+                StudentOption(StudentOption.UNSAVED, name = null, faculty = null, index = "", city = null),
+                StudentOption(7, "Marko Marković", Faculty(4, "ns-pmf"), "15/23", ns),
             ),
             shownId = StudentOption.UNSAVED,
         )

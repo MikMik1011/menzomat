@@ -266,7 +266,7 @@ private fun Body(
     }
     StudentHeader(
         name = selected.name,
-        lines = listOfNotNull(selected.faculty?.let { facultyName(it) }, selected.details),
+        lines = listOfNotNull(selected.faculty?.let { facultyName(it) }, selected.details()),
         options = state.students.takeIf { it.size > 1 }.orEmpty(),
         selectedId = selected.id,
         onSelect = actions::onSelectStudent,

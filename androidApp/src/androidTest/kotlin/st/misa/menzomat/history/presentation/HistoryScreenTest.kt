@@ -68,6 +68,7 @@ import st.misa.menzomat.assertNoWordIsBroken
 import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.NfcStatus
+import st.misa.menzomat.card.presentation.card.ProfileInfo
 import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.MealRecord
 import st.misa.menzomat.history.domain.meals.MonthSummary
@@ -103,6 +104,7 @@ import st.misa.menzomat.shared.resources.meals_lunch
 import st.misa.menzomat.shared.resources.nav_history
 import st.misa.menzomat.shared.resources.nfc_disabled_action
 import st.misa.menzomat.shared.resources.nfc_disabled_title
+import st.misa.menzomat.shared.resources.profile_ns
 import st.misa.menzomat.shared.resources.prompt_title
 import st.misa.menzomat.testPlatform
 import st.misa.menzomat.ui.platform.LocalPlatformServices
@@ -116,8 +118,9 @@ class HistoryScreenTest {
 
     private fun string(res: StringResource, vararg args: Any): String = runBlocking { getString(res, *args) }
 
-    private val ana = StudentOption(1, "Ana Anić", Faculty(4, "ns-pmf"), "209/22", "Novi Sad")
-    private val marko = StudentOption(2, "Marko Marković", Faculty(4, "ns-pmf"), "15/23", "Beograd")
+    private val ns = ProfileInfo("ns", "Novi Sad", "NS")
+    private val ana = StudentOption(1, "Ana Anić", Faculty(4, "ns-pmf"), "209/22", ns)
+    private val marko = StudentOption(2, "Marko Marković", Faculty(4, "ns-pmf"), "15/23", ProfileInfo("bg", "Beograd", "BG"))
     private val today = LocalDate(2026, 12, 22)
     private val december = YearMonth(2026, 12)
 
@@ -413,6 +416,14 @@ class HistoryScreenTest {
     }
 
     @Test
+    fun theCityIsNamedByTheAppAndNotByTheProfile() {
+        showAtFixedSize { state().copy(selected = ana.copy(city = ns.copy(name = "Named by the profile"))) }
+
+        val details = "209/22 · ${string(Res.string.profile_ns)}"
+        rule.onNodeWithText("Ana Anić").assertTextEquals("Ana Anić", string(Res.string.faculty_ns_pmf), details)
+    }
+
+    @Test
     fun monthAndYearHaveTheSameGapAsTheCards() {
         showAtFixedSize { state() }
 
@@ -444,7 +455,7 @@ class HistoryScreenTest {
 
     @Test
     fun aLongNameIsNotBrokenInsideAWord() {
-        val long = StudentOption(3, "Aleksandra Stojadinović-Petrović", Faculty(4, "ns-pmf"), "1234/2022", "Novi Sad")
+        val long = StudentOption(3, "Aleksandra Stojadinović-Petrović", Faculty(4, "ns-pmf"), "1234/2022", ns)
         rule.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
                 CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
