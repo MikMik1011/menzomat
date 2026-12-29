@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import kotlinx.datetime.TimeZone
 import st.misa.menzomat.card.domain.model.asOf
 import st.misa.menzomat.card.domain.model.mealsToday
 import st.misa.menzomat.card.presentation.card.CardActions
@@ -17,10 +16,10 @@ import st.misa.menzomat.ui.theme.spacing
 @Composable
 internal fun DecodedCard(content: CardContent.Decoded, actions: CardActions, isWide: Boolean) {
     val spacing = MaterialTheme.spacing
-    val today = rememberToday()
+    val (today, zone) = rememberToday()
     val card = remember(content.card, today) { content.card.copy(validity = content.card.validity?.asOf(today)) }
     val meals = mealsToday(card, content.carriesMealsOver, today)
-    val scanTime = remember(content.dump, today) { scanTime(content.dump.readAtEpochMillis, today, TimeZone.currentSystemDefault()) }
+    val scanTime = remember(content.dump, today, zone) { scanTime(content.dump.readAtEpochMillis, today, zone) }
     Column(verticalArrangement = Arrangement.spacedBy(spacing.medium)) {
         HolderHeader(card)
         if (content.unknownFaculty != null) UnknownFacultyNotice(actions::onReportUnknownFaculty)
