@@ -1,6 +1,6 @@
-- Ispod obroka sada piše kad je kartica očitana, pa znaš koliko je stanje sveže.
+- Ispod obroka sada piše i kada je poslednji put kartica očitana.
 - Vidžeti preko cele širine i na zaključanom ekranu su čitljiviji i pokazuju koliko obroka još možeš da kupiš i koliko imaš za sledeći mesec.
-- Ako ti je telefon na ćirilici, sada je i Menzomat, pa i tvoje ime.
-- Od Androida 13 u podešavanjima telefona biraš jezik i pismo samo za Menzomat.
-- Beograd: od 27. u mesecu vidiš obroke za sledeći mesec i kad još nemaš nijedan.
+- Ako ti je telefon na ćirilici, sada je i Menzomat.
+- Od Androida 13 u podešavanjima telefona možeš izabrati jezik i pismo samo za Menzomat.
+- Beograd: od 27. u mesecu možeš videti obroke za sledeći mesec, čak i dok nemaš još nijedan.
 - Beograd: dodat Učiteljski fakultet.
