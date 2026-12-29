@@ -77,6 +77,16 @@ class WidgetGridTest {
     }
 
     @Test
+    fun `on the lock screen a span of a known grid is drawn for the real size`() {
+        val breakpoints = WidgetGrid(columns, rows).breakpoints(maxSize)!!
+        val exact = breakpoints - WidgetSizes.compact
+        val lockScreen = DpSize(379.dp, 253.dp)
+        assertEquals(realSize(4, 2), breakpointShownAt(lockScreen, breakpoints))
+        val realSizeByBreakpoint = mergeRealSizes(emptyMap(), listOf(lockScreen), breakpoints, exact, isOnLockScreen = true)
+        assertEquals(lockScreen, designSize(realSize(4, 2), realSizeByBreakpoint))
+    }
+
+    @Test
     fun `a launcher with small cells gets no more than sixteen sizes and keeps the tiny one`() {
         val breakpoints = WidgetGrid(GridAxis.Known(60f, 8f), GridAxis.Known(60f, 8f)).breakpoints(maxSize)!!
         assertTrue(breakpoints.size <= 16)

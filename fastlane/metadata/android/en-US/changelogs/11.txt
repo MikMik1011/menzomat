@@ -1,3 +1,4 @@
 - The meals card now shows when the card was last scanned.
+- The 4×2 widget and the one on the lock screen have larger numbers, and show meals left to buy and for next month.
 - Belgrade: from the 27th, meals for next month are always shown, even when none are bought yet.
 - Belgrade: added the Faculty of Education.

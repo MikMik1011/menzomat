@@ -88,7 +88,7 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
                 val options = manager.getAppWidgetOptions(appWidgetId)
                 // A running session draws the new sizes by itself; the other widgets may need a session for them.
                 if (WidgetGridStore.learn(context, appWidgetId, options)) MenzomatWidgets.redrawAll(context)
-                sizeMemory.rememberRealSizes(appWidgetId, options.realWidgetSizes())
+                sizeMemory.rememberRealSizes(appWidgetId, options.realWidgetSizes(), options.isOnLockScreen)
             }
             .flowOn(Dispatchers.IO)
         // The words are loaded again when the time is read again, which a language change also asks for.
