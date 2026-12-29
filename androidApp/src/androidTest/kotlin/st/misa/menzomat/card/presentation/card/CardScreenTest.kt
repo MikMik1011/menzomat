@@ -113,7 +113,8 @@ class CardScreenTest {
     private val candidates = listOf(ProfileCandidate(ns, 100), ProfileCandidate(other, 0))
 
     private val card = StudentCard(
-        holder = Holder("Ana", "Anić"),
+        // A name that stays in Latin with the phone in Cyrillic too.
+        holder = Holder("Alex", "Anić"),
         cardNumber = "212503034",
         institution = Institution("Novi Sad", studyYear = 3, studentId = "209/22"),
         meals = MealBalance(breakfast = 1, lunch = 0, dinner = 2),
@@ -176,7 +177,7 @@ class CardScreenTest {
         rule.onNodeWithContentDescription("${string(Res.string.meals_breakfast)}: 1").assertIsDisplayed()
         rule.onNodeWithContentDescription("${string(Res.string.meals_lunch)}: 0").assertIsDisplayed()
         rule.onNodeWithContentDescription("${string(Res.string.meals_dinner)}: 2").assertIsDisplayed()
-        rule.onNodeWithText("Ana Anić").assertIsDisplayed()
+        rule.onNodeWithText("Alex Anić").assertIsDisplayed()
     }
 
     @Test
@@ -478,11 +479,11 @@ class CardScreenTest {
                 }
             }
         }
-        val before = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+        val before = rule.onNodeWithText("Alex Anić").getUnclippedBoundsInRoot()
 
         state.value = state.value.copy(isReading = true)
 
-        assertEquals(before, rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot())
+        assertEquals(before, rule.onNodeWithText("Alex Anić").getUnclippedBoundsInRoot())
         rule.onNodeWithContentDescription("${string(Res.string.meals_dinner)}: 2").performScrollTo()
         rule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
     }
