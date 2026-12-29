@@ -37,7 +37,7 @@ internal class WidgetStrings(
         Meal.Dinner -> dinner
     }
 
-    /** "1250 RSD", as the app writes it. */
+    /** "1250 din.", as the app writes it. */
     fun cashValue(rsd: Int): String = cashTemplate.replace(AMOUNT, rsd.toString())
 
     /** What a screen reader says for the pill, always with the currency. */
