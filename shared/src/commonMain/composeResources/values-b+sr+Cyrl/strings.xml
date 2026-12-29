@@ -81,7 +81,7 @@
     <string name="warnings_collapse">Сакриј поља</string>
     <string name="warning_line">%1$s: %2$s</string>
     <string name="extra_medical_check">Последњи систематски преглед</string>
-    <string name="extra_transaction_counter">Менза XP</string>
+    <string name="extra_transaction_counter">Menza XP</string>
     <string name="faculty_number">Факултет %1$d</string>
     <string name="faculty_unknown">Непознат факултет</string>
     <string name="faculty_report">Пријави</string>

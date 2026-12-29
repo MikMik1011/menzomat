@@ -92,8 +92,8 @@ class StringResourcesParityTest {
         const val CYRILLIC = "values-b+sr+Cyrl"
         val translations = listOf(CYRILLIC, "values-en")
 
-        /** Phone makers write NFC like this in Cyrillic too; B is bytes, in the raw data. */
-        val LATIN_NAMES = setOf("NFC", "MIFARE", "DESFire", "XP", "B")
+        /** Phone makers write NFC like this in Cyrillic too; B is bytes, in the raw data. "Menza XP" is Latin as a whole. */
+        val LATIN_NAMES = setOf("NFC", "MIFARE", "DESFire", "Menza", "XP", "B")
 
         val LATIN = "абвгдђежзијклљмнњопрстћуфхцчџш".toList()
             .zip("a b v g d đ e ž z i j k l lj m n nj o p r s t ć u f h c č dž š".split(' '))
