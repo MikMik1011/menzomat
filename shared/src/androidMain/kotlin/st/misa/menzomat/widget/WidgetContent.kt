@@ -505,7 +505,7 @@ private enum class PillStyle(
     val horizontalPadding: Dp,
     val verticalPadding: Dp,
     val iconGap: Dp,
-    /** The narrow sizes drop "RSD". */
+    /** The narrow sizes drop the currency. */
     val withCurrency: Boolean,
 ) {
     Small(11.sp, 12.dp, 6.dp, 1.dp, 2.dp, withCurrency = false),

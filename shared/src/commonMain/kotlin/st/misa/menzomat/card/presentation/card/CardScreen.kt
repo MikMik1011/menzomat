@@ -48,6 +48,7 @@ import st.misa.menzomat.card.presentation.card.components.NfcDisabledCard
 import st.misa.menzomat.card.presentation.card.components.NfcUnavailableCard
 import st.misa.menzomat.card.presentation.card.components.ProfilePicker
 import st.misa.menzomat.card.presentation.card.components.UnrecognizedCard
+import st.misa.menzomat.card.presentation.profileName
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.action_delete_data
 import st.misa.menzomat.shared.resources.action_settings
@@ -139,7 +140,7 @@ fun CardScreen(
     // Settings, open on top, is where the profile is changed: the question waits until it is closed.
     (state.content as? CardContent.Decoded)?.betterMatch?.takeUnless { isCovered }?.let { match ->
         BetterMatchDialog(
-            profileName = match.profile.name,
+            profileName = profileName(match.profile.id, match.profile.name),
             onSwitch = { actions.onSelectProfile(ProfileSelection.Auto) },
             onKeep = actions::onKeepProfile,
         )

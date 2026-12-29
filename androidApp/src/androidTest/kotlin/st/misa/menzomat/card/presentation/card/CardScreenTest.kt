@@ -77,7 +77,9 @@ import st.misa.menzomat.shared.resources.profile_auto
 import st.misa.menzomat.shared.resources.profile_better_keep
 import st.misa.menzomat.shared.resources.profile_better_switch
 import st.misa.menzomat.shared.resources.profile_better_title
+import st.misa.menzomat.shared.resources.profile_bg
 import st.misa.menzomat.shared.resources.profile_low_confidence
+import st.misa.menzomat.shared.resources.profile_ns
 import st.misa.menzomat.shared.resources.profile_picker_title
 import st.misa.menzomat.shared.resources.raw_save
 import st.misa.menzomat.shared.resources.prompt_title
@@ -111,7 +113,8 @@ class CardScreenTest {
     private val candidates = listOf(ProfileCandidate(ns, 100), ProfileCandidate(other, 0))
 
     private val card = StudentCard(
-        holder = Holder("Ana", "Anić"),
+        // A name that stays in Latin with the phone in Cyrillic too.
+        holder = Holder("Alex", "Anić"),
         cardNumber = "212503034",
         institution = Institution("Novi Sad", studyYear = 3, studentId = "209/22"),
         meals = MealBalance(breakfast = 1, lunch = 0, dinner = 2),
@@ -174,7 +177,7 @@ class CardScreenTest {
         rule.onNodeWithContentDescription("${string(Res.string.meals_breakfast)}: 1").assertIsDisplayed()
         rule.onNodeWithContentDescription("${string(Res.string.meals_lunch)}: 0").assertIsDisplayed()
         rule.onNodeWithContentDescription("${string(Res.string.meals_dinner)}: 2").assertIsDisplayed()
-        rule.onNodeWithText("Ana Anić").assertIsDisplayed()
+        rule.onNodeWithText("Alex Anić").assertIsDisplayed()
     }
 
     @Test
@@ -250,7 +253,7 @@ class CardScreenTest {
         show(CardUiState(isLoaded = true, content = CardContent.Unrecognized(dump, candidates)), actions)
 
         rule.onNodeWithText(string(Res.string.unrecognized_pick)).performScrollTo().performClick()
-        rule.onNodeWithText(other.name).performClick()
+        rule.onNodeWithText(string(Res.string.profile_bg)).performClick()
 
         assertEquals(listOf<ProfileSelection>(ProfileSelection.Manual("bg")), actions.selections)
     }
@@ -271,7 +274,7 @@ class CardScreenTest {
         val actions = RecordingActions()
         show(CardUiState(isLoaded = true, content = decoded(isAuto = false, betterMatch = ProfileCandidate(ns, 100))), actions)
 
-        rule.onNodeWithText(string(Res.string.profile_better_title, ns.name)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.profile_better_title, string(Res.string.profile_ns))).assertIsDisplayed()
         rule.onNodeWithText(string(Res.string.profile_better_switch)).performClick()
 
         assertEquals(listOf<ProfileSelection>(ProfileSelection.Auto), actions.selections)
@@ -297,7 +300,7 @@ class CardScreenTest {
     @Test
     fun forcedProfileThatDoesNotMatchIsFlagged() {
         show(CardUiState(isLoaded = true, content = decoded(isLowConfidence = true)))
-        rule.onNodeWithText(string(Res.string.profile_low_confidence, ns.name)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.profile_low_confidence, string(Res.string.profile_ns))).assertIsDisplayed()
     }
 
     @Test
@@ -476,11 +479,11 @@ class CardScreenTest {
                 }
             }
         }
-        val before = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+        val before = rule.onNodeWithText("Alex Anić").getUnclippedBoundsInRoot()
 
         state.value = state.value.copy(isReading = true)
 
-        assertEquals(before, rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot())
+        assertEquals(before, rule.onNodeWithText("Alex Anić").getUnclippedBoundsInRoot())
         rule.onNodeWithContentDescription("${string(Res.string.meals_dinner)}: 2").performScrollTo()
         rule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
     }

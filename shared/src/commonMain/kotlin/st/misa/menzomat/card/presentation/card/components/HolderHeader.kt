@@ -8,12 +8,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.intl.Locale
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.StudentCard
 import st.misa.menzomat.card.domain.model.StudyLevel
+import st.misa.menzomat.card.presentation.card.cyrillicName
 import st.misa.menzomat.card.presentation.card.displayName
+import st.misa.menzomat.card.presentation.card.isSerbianCyrillic
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.faculty_bg_arh
 import st.misa.menzomat.shared.resources.faculty_bg_bio
@@ -88,7 +91,9 @@ internal fun knownFacultyName(key: String): StringResource? = when (key) {
 
 @Composable
 internal fun HolderHeader(card: StudentCard) {
+    val locale = Locale.current
     val name = displayName(listOfNotNull(card.holder?.firstName, card.holder?.lastName).joinToString(" "))
+        .let { if (isSerbianCyrillic(locale.language, locale.script)) cyrillicName(it) else it }
         .ifBlank { stringResource(Res.string.holder_unknown) }
     val institution = card.institution
     val faculty = institution?.faculty?.let { facultyName(it) }
