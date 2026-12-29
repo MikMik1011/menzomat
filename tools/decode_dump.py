@@ -8,6 +8,8 @@
 A port of StudentCenterProfile (shared/src/commonMain/.../card/data/profile/studentcenter/), in English.
 When the profile changes, change this too. The holder's national id is never decoded, as in the app.
 """
+from __future__ import annotations  # `int | None` below, on Python 3.9 and older
+
 import argparse
 import json
 import sys
