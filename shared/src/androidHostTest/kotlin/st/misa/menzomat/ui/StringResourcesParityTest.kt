@@ -3,7 +3,6 @@ package st.misa.menzomat.ui
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 
 /**
@@ -63,11 +62,12 @@ class StringResourcesParityTest {
         }
     }
 
+    // Also finds a Latin letter inside a Cyrillic word, where it only looks right.
     @Test
-    fun `no cyrillic word has a latin letter that only looks right`() {
-        val mixed = Regex("""\p{IsLatin}\p{IsCyrillic}|\p{IsCyrillic}\p{IsLatin}""")
+    fun `cyrillic keeps only technical names in latin letters`() {
         listOf(resources, appResources).flatMap { texts(CYRILLIC, it) }.forEach { (name, text) ->
-            assertFalse(mixed.containsMatchIn(text), "$name: $text")
+            val words = Regex("""\p{IsLatin}+""").findAll(text.replace(Regex("""%\d+\$[sd]|0x"""), "")).map { it.value }
+            assertEquals(emptyList(), words.filterNot { it in LATIN_NAMES }.toList(), "$name: $text")
         }
     }
 
@@ -91,6 +91,9 @@ class StringResourcesParityTest {
     private companion object {
         const val CYRILLIC = "values-b+sr+Cyrl"
         val translations = listOf(CYRILLIC, "values-en")
+
+        /** Phone makers write NFC like this in Cyrillic too; B is bytes, in the raw data. */
+        val LATIN_NAMES = setOf("NFC", "MIFARE", "DESFire", "XP", "B")
 
         val LATIN = "абвгдђежзијклљмнњопрстћуфхцчџш".toList()
             .zip("a b v g d đ e ž z i j k l lj m n nj o p r s t ć u f h c č dž š".split(' '))

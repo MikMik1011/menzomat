@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Menzomat</string>
+    <string name="app_name">Menzomat</string>
 
     <!-- Widget picker entries. The manifest cannot read the Compose resources, so these are Android strings. -->
     <string name="widget_next_meal">Sledeći obrok</string>

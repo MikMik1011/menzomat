@@ -58,5 +58,5 @@ sealed interface CardEffect {
     data class ShareText(val text: String) : CardEffect
     data class CopyText(val text: String) : CardEffect
     data class SaveText(val fileName: String, val text: String) : CardEffect
-    data class ReportUnknownFaculty(val university: String, val facultyId: Int, val attachment: TextAttachment) : CardEffect
+    data class ReportUnknownFaculty(val profile: ProfileInfo, val facultyId: Int, val attachment: TextAttachment) : CardEffect
 }

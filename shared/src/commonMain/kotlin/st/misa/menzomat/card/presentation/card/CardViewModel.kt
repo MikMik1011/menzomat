@@ -124,7 +124,7 @@ class CardViewModel(
     override fun onReportUnknownFaculty() {
         val decoded = uiState.value.content as? CardContent.Decoded ?: return
         val faculty = decoded.unknownFaculty ?: return
-        _effects.trySend(CardEffect.ReportUnknownFaculty(decoded.profile.name, faculty.id, decoded.dump.toAttachment()))
+        _effects.trySend(CardEffect.ReportUnknownFaculty(decoded.profile, faculty.id, decoded.dump.toAttachment()))
     }
 
     private fun currentDump(): CardDump? = when (val content = uiState.value.content) {

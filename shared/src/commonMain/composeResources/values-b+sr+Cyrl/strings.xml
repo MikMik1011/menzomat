@@ -2,7 +2,7 @@
 <resources>
 
     <!-- Card -->
-    <string name="card_title">Menzomat</string>
+    <string name="card_title">Мензомат</string>
     <string name="action_settings">Подешавања</string>
     <string name="action_delete_data">Обриши сачувану картицу</string>
     <string name="delete_data_title">Обрисати сачувану картицу?</string>
@@ -135,7 +135,7 @@
     <string name="dump_copied">Копирано</string>
     <string name="dump_saved">Сачувано</string>
     <string name="dump_save_failed">Чување није успело</string>
-    <string name="report_subject">Menzomat пријава грешке %1$s</string>
+    <string name="report_subject">Мензомат пријава грешке %1$s</string>
     <string name="report_university">Универзитет</string>
     <string name="report_faculty">Факултет</string>
     <string name="report_description">Опис грешке</string>

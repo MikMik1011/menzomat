@@ -352,7 +352,7 @@ class CardViewModelTest {
 
         vm.onReportUnknownFaculty()
         val effect = assertIs<CardEffect.ReportUnknownFaculty>(vm.effects.first())
-        assertEquals("University ns", effect.university)
+        assertEquals("ns", effect.profile.id)
         assertEquals(7, effect.facultyId)
         assertEquals(dumpFileName(dump), effect.attachment.fileName)
         assertEquals("application/json", effect.attachment.mimeType)
