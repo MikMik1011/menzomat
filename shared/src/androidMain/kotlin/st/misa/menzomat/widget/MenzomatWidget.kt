@@ -83,13 +83,12 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val sizeMemory = WidgetSizeMemory(context)
         WidgetGridStore.load(context)
-        val placementUpdates = WidgetResizes.count
+        val realSizeUpdates = WidgetResizes.count
             .map {
                 val options = manager.getAppWidgetOptions(appWidgetId)
                 // A running session draws the new sizes by itself; the other widgets may need a session for them.
                 if (WidgetGridStore.learn(context, appWidgetId, options)) MenzomatWidgets.redrawAll(context)
-                val isOnLockScreen = options.isOnLockScreen
-                Placement(sizeMemory.rememberRealSizes(appWidgetId, options.realWidgetSizes(), isOnLockScreen), isOnLockScreen)
+                sizeMemory.rememberRealSizes(appWidgetId, options.realWidgetSizes(), options.isOnLockScreen)
             }
             .flowOn(Dispatchers.IO)
         // The words are loaded again when the time is read again, which a language change also asks for.
@@ -111,15 +110,15 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
         coroutineScope {
             // Shared by the composition for every size, which Glance composes once per size: the card is decoded, the
             // time read and the launcher's report read once for all of them.
-            val placements = placementUpdates.stateIn(this)
+            val realSizes = realSizeUpdates.stateIn(this)
             val shown = shownUpdates.stateIn(this)
             provideContent {
                 val current by shown.collectAsState()
-                val placement by placements.collectAsState()
+                val realSizeByBreakpoint by realSizes.collectAsState()
                 val input = current.input
                 WidgetContent(
                     current.state, widgetColors(context, input.themeMode, input.useDynamicColor), current.strings, current.dates, textMeasure,
-                    placement, openApp,
+                    realSizeByBreakpoint, openApp,
                 )
             }
         }
@@ -141,20 +140,12 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
         )
         val colors = widgetColors(context, settings.themeMode, settings.useDynamicColor)
         val textMeasure = PaintTextMeasure(context)
-        provideContent { WidgetContent(sample, colors, strings, dates, textMeasure, Placement.Preview, openApp = null) }
+        provideContent { WidgetContent(sample, colors, strings, dates, textMeasure, realSizeByBreakpoint = emptyMap(), openApp = null) }
     }
 }
 
 /** What a session shows, for every size: worked out from [input] at the time read last, in the words loaded last. */
 private class Shown(val input: WidgetInput, val state: MealsWidgetState, val strings: WidgetStrings, val dates: DateFormatter)
-
-/** Where a widget is and the real size it was last shown at for each size sent to the launcher. */
-internal data class Placement(val realSizeByBreakpoint: Map<DpSize, DpSize>, val isOnLockScreen: Boolean) {
-    companion object {
-        /** In the picker: drawn as on a home screen, at the preview's own size. */
-        val Preview = Placement(emptyMap(), isOnLockScreen = false)
-    }
-}
 
 /** Like the launcher icon: brings an open app to the front. The app reads a card only while it is open. */
 private fun openAppAction(context: Context): Action? =
