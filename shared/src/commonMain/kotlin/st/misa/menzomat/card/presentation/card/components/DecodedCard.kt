@@ -12,6 +12,7 @@ import st.misa.menzomat.card.presentation.card.CardActions
 import st.misa.menzomat.card.presentation.card.CardContent
 import st.misa.menzomat.card.presentation.card.scanTime
 import st.misa.menzomat.ui.components.PairRow
+import st.misa.menzomat.ui.platform.rememberToday
 import st.misa.menzomat.ui.theme.spacing
 
 @Composable
