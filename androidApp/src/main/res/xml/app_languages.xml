@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The languages Android 13 and later offers for this app alone, in the phone's settings. AppLanguagesTest checks them
+     against the string resources. The script is part of the Serbian tag: "sr-RS" is Cyrillic, in the list and in the
+     month names. With a country in the tag, Android 14 and later does not ask for one. No android:defaultLocale: with it
+     Android 15 drops languages that are not listed, so a phone in Serbian Cyrillic with English second would get the app
+     in English. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="sr-Latn-RS" />
+    <locale android:name="en-US" />
+</locale-config>

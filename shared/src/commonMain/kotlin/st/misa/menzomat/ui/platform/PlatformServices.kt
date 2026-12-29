@@ -73,7 +73,7 @@ interface WidgetPinner {
     fun pin(widget: PinnableWidget): Boolean
 }
 
-/** Dates and times the way the phone's language and region write them. */
+/** Dates and times the way the app's language and region write them. */
 interface DateFormatter {
     /** Hours and minutes, on the 12 or 24 hour clock the phone is set to: "17:55" or "5:55 PM". */
     fun time(time: LocalTime): String
