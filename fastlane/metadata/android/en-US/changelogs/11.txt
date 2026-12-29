@@ -1,0 +1,2 @@
+- The meals card now shows when the card was last scanned.
+- Belgrade: added the Faculty of Education.
