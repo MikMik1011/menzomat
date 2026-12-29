@@ -5,6 +5,7 @@ import st.misa.menzomat.card.domain.model.AppSettings
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ThemeMode
 
+/** A setting that cannot be written, as when the phone's storage is full, stays as it was; no setter throws for it. */
 interface SettingsRepository {
     val settings: Flow<AppSettings>
     suspend fun setSelection(selection: ProfileSelection)

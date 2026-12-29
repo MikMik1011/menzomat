@@ -5,7 +5,7 @@ Imaš pola sata pauze između predavanja. Umireš od gladi. U menzi je red ispre
 • Stanje novca i poslednju transakciju
 • Ime, fakultet, godinu studija, broj indeksa i broj kartice
 • Datum izdavanja i datum do kog kartica mora da se overi, uz upozorenje ako je taj datum prošao ili je u narednih 30 dana
-• Datum poslednjeg sistematskog pregleda (Novi Sad)
+• Datum poslednjeg sistematskog pregleda
 • Sirove podatke sa kartice, da ih kopiraš, podeliš ili sačuvaš
 
 VIDŽETI ZA POČETNI EKRAN

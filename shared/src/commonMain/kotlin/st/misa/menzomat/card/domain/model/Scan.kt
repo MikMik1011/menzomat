@@ -8,6 +8,9 @@ sealed interface CardReadError {
     data object TagLost : CardReadError
     data object NotDesfire : CardReadError
     data object NoApplications : CardReadError
+
+    /** Read fine, but the phone could not store it, as when its storage is full. */
+    data object NotStored : CardReadError
     data class Communication(val detail: String?) : CardReadError
 }
 

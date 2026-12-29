@@ -26,14 +26,15 @@ import st.misa.menzomat.ui.theme.spatialSpec
 
 /**
  * One big number with a caption. Reads as a single unit: "Ručak: 2". In a space too narrow for them, both are made
- * smaller instead of breaking.
+ * smaller instead of breaking. [countColor] dims the number alone: the small caption would not be readable in a fainter
+ * color.
  */
 @Composable
 fun MealCounter(
     label: String,
     count: Int,
     modifier: Modifier = Modifier,
-    contentColor: Color = LocalContentColor.current,
+    countColor: Color = LocalContentColor.current,
 ) {
     val reducedMotion = LocalReducedMotion.current
     val slideSpec = spatialSpec<IntOffset>()
@@ -53,11 +54,11 @@ fun MealCounter(
             },
             label = "meal count",
         ) { value ->
-            CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.displayLarge.copy(color = contentColor)) {
+            CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.displayLarge.copy(color = countColor)) {
                 ButtonLabel(value.toString(), smallestShare = 0.3f)
             }
         }
-        CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.labelLarge.copy(color = contentColor)) {
+        CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.labelLarge) {
             ButtonLabel(label)
         }
     }

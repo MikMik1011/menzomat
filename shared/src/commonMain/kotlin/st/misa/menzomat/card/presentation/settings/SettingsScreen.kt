@@ -1,7 +1,6 @@
 package st.misa.menzomat.card.presentation.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -56,19 +58,20 @@ import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ThemeMode
 import st.misa.menzomat.card.presentation.rememberBugReportDraft
 import st.misa.menzomat.shared.resources.Res
-import st.misa.menzomat.shared.resources.about_license
-import st.misa.menzomat.shared.resources.about_privacy
 import st.misa.menzomat.shared.resources.about_report
 import st.misa.menzomat.shared.resources.about_source
-import st.misa.menzomat.shared.resources.about_terms
 import st.misa.menzomat.shared.resources.about_tip
 import st.misa.menzomat.shared.resources.about_version
 import st.misa.menzomat.shared.resources.history_title
+import st.misa.menzomat.shared.resources.legal_license
+import st.misa.menzomat.shared.resources.legal_privacy
+import st.misa.menzomat.shared.resources.legal_terms
 import st.misa.menzomat.shared.resources.nav_history
 import st.misa.menzomat.shared.resources.report_failed
 import st.misa.menzomat.shared.resources.settings_about_section
 import st.misa.menzomat.shared.resources.settings_back
 import st.misa.menzomat.shared.resources.settings_dynamic_color
+import st.misa.menzomat.shared.resources.settings_legal_section
 import st.misa.menzomat.shared.resources.settings_open_on_tap
 import st.misa.menzomat.shared.resources.settings_profile_auto
 import st.misa.menzomat.shared.resources.settings_profile_section
@@ -89,10 +92,13 @@ import st.misa.menzomat.ui.components.MenuRow
 import st.misa.menzomat.ui.components.SectionHeader
 import st.misa.menzomat.ui.components.SwitchRow
 import st.misa.menzomat.ui.platform.LocalPlatformServices
+import st.misa.menzomat.ui.theme.MeasuredPage
 import st.misa.menzomat.ui.theme.ScreenInsets
+import st.misa.menzomat.ui.theme.centeredContentInset
 import st.misa.menzomat.ui.theme.contentMaxWidth
 import st.misa.menzomat.ui.theme.screenMargin
 import st.misa.menzomat.ui.theme.spacing
+import st.misa.menzomat.ui.theme.titleAfterIconStartingAt
 import st.misa.menzomat.ui.theme.withoutBottom
 
 @Composable
@@ -132,38 +138,51 @@ fun SettingsScreen(
 ) {
     // Material's colors, not the hero's teal, so the bar never merges with the hero; it tints once content scrolls under it.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentWindowInsets = ScreenInsets.scaffold,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(Res.string.settings_title)) },
-                windowInsets = ScreenInsets.topBar,
-                navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.settings_back))
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { innerPadding ->
-        Box(Modifier.fillMaxSize().padding(innerPadding.withoutBottom()), contentAlignment = Alignment.TopCenter) {
+    val title = stringResource(Res.string.settings_title)
+    val margin = screenMargin()
+    // Measured, so the title lines up with the centered body at the width the screen really has. It opens on top of
+    // another screen, so a screen reader is told its name.
+    MeasuredPage(modifier.semantics { paneTitle = title }) { pageWidth ->
+        val titleInset = centeredContentInset(pageWidth)
+        Scaffold(
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentWindowInsets = ScreenInsets.scaffold,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(title, Modifier.titleAfterIconStartingAt(titleInset + margin + MaterialTheme.spacing.medium).semantics { heading() })
+                    },
+                    windowInsets = ScreenInsets.topBar,
+                    navigationIcon = {
+                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.settings_back))
+                        }
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+            },
+        ) { innerPadding ->
+            // As wide as the page, so the margins beside a centered body scroll it too.
             Column(
-                modifier = Modifier
-                    .contentMaxWidth()
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = screenMargin())
-                    .padding(top = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.medium + innerPadding.calculateBottomPadding()),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+                modifier = Modifier.fillMaxSize().padding(innerPadding.withoutBottom()).verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ProfileSection(state, actions)
-                HistorySection(state, actions)
-                QuickAccessSection(snackbarHostState)
-                ThemeSection(state, actions)
-                AboutSection(actions)
+                Column(
+                    modifier = Modifier
+                        .contentMaxWidth()
+                        .fillMaxWidth()
+                        .padding(horizontal = margin)
+                        .padding(top = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.medium + innerPadding.calculateBottomPadding()),
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+                ) {
+                    ProfileSection(state, actions)
+                    HistorySection(state, actions)
+                    QuickAccessSection(snackbarHostState)
+                    ThemeSection(state, actions)
+                    AboutSection(actions)
+                    LegalSection()
+                }
             }
         }
     }
@@ -274,17 +293,31 @@ private fun ThemeSection(state: SettingsUiState, actions: SettingsActions) {
 private fun AboutSection(actions: SettingsActions) {
     SectionTitle(stringResource(Res.string.settings_about_section))
     val version = LocalPlatformServices.current.appInfo.versionName
-    val uriHandler = LocalUriHandler.current
-    val openUrl = { url: String -> { runCatching { uriHandler.openUri(url) }; Unit } }
+    val openUrl = urlOpener()
     InfoCard(rowGap = MaterialTheme.spacing.small) {
         if (version.isNotBlank()) InfoRow(stringResource(Res.string.about_version), version, icon = Icons.Rounded.Info)
         LinkRow(stringResource(Res.string.about_source), Icons.Rounded.Code, openUrl(SOURCE_URL))
         LinkRow(stringResource(Res.string.about_tip), Icons.Rounded.LunchDining, openUrl(TIP_URL))
         LinkRow(stringResource(Res.string.about_report), Icons.Rounded.BugReport, actions::onReportBug)
-        LinkRow(stringResource(Res.string.about_privacy), Icons.Rounded.PrivacyTip, openUrl(PRIVACY_URL))
-        LinkRow(stringResource(Res.string.about_terms), Icons.Rounded.Description, openUrl(TERMS_URL))
-        LinkRow(stringResource(Res.string.about_license), Icons.Rounded.Gavel, openUrl(LICENSE_URL))
     }
+}
+
+@Composable
+private fun LegalSection() {
+    SectionTitle(stringResource(Res.string.settings_legal_section))
+    val openUrl = urlOpener()
+    InfoCard(rowGap = MaterialTheme.spacing.small) {
+        LinkRow(stringResource(Res.string.legal_privacy), Icons.Rounded.PrivacyTip, openUrl(PRIVACY_URL))
+        LinkRow(stringResource(Res.string.legal_terms), Icons.Rounded.Description, openUrl(TERMS_URL))
+        LinkRow(stringResource(Res.string.legal_license), Icons.Rounded.Gavel, openUrl(LICENSE_URL))
+    }
+}
+
+/** What a row does to open its link; nothing happens on a phone without a browser. */
+@Composable
+private fun urlOpener(): (String) -> () -> Unit {
+    val uriHandler = LocalUriHandler.current
+    return { url -> { runCatching { uriHandler.openUri(url) } } }
 }
 
 private const val SOURCE_URL = "https://github.com/MikMik1011/menzomat"

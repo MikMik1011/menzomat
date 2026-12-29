@@ -35,6 +35,6 @@ internal object StudentCenterLayout {
     /** A card is replaced this many years after the year it was issued in. */
     const val CARD_YEARS = 2
 
-    /** The study year in file 0x07 counts master's years from 10, so the first year of a master's is stored as 10. */
-    const val FIRST_MASTER_YEAR = 10
+    /** The study year in file 0x07 counts both master's and doctoral years from 10, so the first year of either is stored as 10. */
+    const val FIRST_POSTGRADUATE_YEAR = 10
 }

@@ -124,7 +124,7 @@ class AndroidNfcReader(context: Context) : NfcReader {
             }
             if (opensOnTap) ignoreCardStillThere()
         }
-        adapter?.disableReaderMode(activity)
+        ifNfcServiceDied(Unit) { adapter?.disableReaderMode(activity) }
     }
 
     /** A card Android found while the app was not listening, to be read like any other. */
@@ -183,7 +183,7 @@ class AndroidNfcReader(context: Context) : NfcReader {
         val adapter = adapter
         return when {
             adapter == null -> NfcStatus.Unavailable
-            !adapter.isEnabled -> NfcStatus.Disabled
+            !ifNfcServiceDied(false) { adapter.isEnabled } -> NfcStatus.Disabled
             else -> NfcStatus.Ready
         }
     }

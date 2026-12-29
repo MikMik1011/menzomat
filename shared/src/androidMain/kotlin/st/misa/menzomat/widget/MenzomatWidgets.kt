@@ -20,12 +20,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import org.koin.mp.KoinPlatform
+import st.misa.menzomat.card.presentation.widget.notShownYet
 import st.misa.menzomat.card.presentation.widget.widgetInputs
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -43,9 +43,9 @@ object MenzomatWidgets {
     )
 
     /**
-     * Call once per process, on the main thread, after Koin has started. Redraws placed widgets whenever the stored
-     * card, the profile selection, the theme settings or the system's look ([WidgetLook]) change, and on Android 15
-     * and later gives the picker previews drawn from the real layout.
+     * Call once per process, on the main thread, after Koin has started. Redraws placed widgets whenever their card,
+     * the profile selection, the theme settings or the system's look ([WidgetLook]) change, and on Android 15 and later
+     * gives the picker previews drawn from the real layout.
      *
      * @param refreshReceiver declared in the manifest; its `onReceive` calls [refresh].
      * @param pickerReceivers the widget's receivers, one per picker entry.
@@ -55,20 +55,21 @@ object MenzomatWidgets {
         refreshReceiver: Class<out BroadcastReceiver>,
         pickerReceivers: List<Class<out GlanceAppWidgetReceiver>>,
     ) {
+        val startedAt = System.currentTimeMillis()
         val app = context.applicationContext
         WidgetRefresh.receiverClass = refreshReceiver
         val koin = KoinPlatform.getKoin()
         // Widgets placed before an update that disabled the receiver until one is placed still need it.
         scope.launch { WidgetRefresh.setReceiverEnabled(app, anyPlaced(app)) }
         scope.launch {
-            val inputs = widgetInputs(koin.get(), koin.get())
+            val inputs = widgetInputs(koin.get(), koin.get(), koin.get(), koin.get())
             // Placed widgets show the first value already, unless this version has not drawn them yet or a redraw was
             // missed. Redrawing them anyway would hold up a widget just placed from the picker, which is often what
             // started this process.
             val version = InstalledVersion(app)
             val missedRefresh = WidgetRefresh.restore(app)
             val lookChanged = WidgetLook.changedSinceDrawn(app)
-            (if (version.isDone(DRAWN) && !missedRefresh && !lookChanged) inputs.drop(1) else inputs).collect {
+            (if (version.isDone(DRAWN) && !missedRefresh && !lookChanged) inputs.notShownYet(startedAt) else inputs).collect {
                 // A failed redraw is logged; the next change still redraws.
                 if (redrawLogged(app)) version.markDone(DRAWN)
             }

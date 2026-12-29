@@ -54,8 +54,8 @@ class MealHistoryTest {
         startsEmpty = startsEmpty,
     )
 
-    private fun historyOf(vararg scans: SavedScan, carriesOver: Boolean = true) =
-        assertNotNull(mealHistory(scans.toList(), carriesOver))
+    private fun historyOf(vararg scans: SavedScan, carriesOver: Boolean = true, hasTenDayPeriods: Boolean = false) =
+        assertNotNull(mealHistory(scans.toList(), carriesOver, hasTenDayPeriods))
 
     private fun on(date: LocalDate, meals: MealBalance) = MealRecord(date..date, meals)
 
@@ -66,7 +66,7 @@ class MealHistoryTest {
 
     @Test
     fun `there is no history without scans`() {
-        assertNull(mealHistory(emptyList(), carriesOver = true))
+        assertNull(mealHistory(emptyList(), carriesOver = true, hasTenDayPeriods = false))
     }
 
     @Test
@@ -328,6 +328,25 @@ class MealHistoryTest {
 
         assertEquals(listOf(before, forgotten, after), historyOf(*scans, carriesOver = true).records)
         assertEquals(listOf(before, after), historyOf(*scans, carriesOver = false).records)
+    }
+
+    /** Someone in Belgrade who buys ten lunches in each ten-day period, eats one a day and scans every one. */
+    @Test
+    fun `a month of lunches in ten-day periods has only lunches`() {
+        val scans = (1..31).map { day ->
+            val period = minOf((day - 1) / 10, 2)
+            val start = 31 - 10 * period
+            scan(
+                december(day),
+                m(0, 1, 0),
+                counter = 100 + 2 * day + 3 * period,
+                balance = m(0, 10 * (period + 1) + (if (day == 31) 1 else 0) - day, 0),
+                left = m(start, start - 10 - (if (day == 31) 1 else 0), start),
+            )
+        }
+        val history = historyOf(*scans.toTypedArray(), carriesOver = false, hasTenDayPeriods = true)
+
+        assertEquals((1..31).map { on(december(it), m(0, 1, 0)) }, history.records)
     }
 
     @Test

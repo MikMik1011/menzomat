@@ -1,6 +1,8 @@
 package st.misa.menzomat.card.data
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +35,7 @@ import st.misa.menzomat.core.domain.desfire.DesfireError
 import st.misa.menzomat.fake.FakeDesfireCard
 import st.misa.menzomat.fake.FakeNfcReader
 import st.misa.menzomat.fake.FakeTag
+import st.misa.menzomat.fake.FullStorage
 import st.misa.menzomat.fake.StubProfile
 import st.misa.menzomat.fake.tempFilePath
 import st.misa.menzomat.fake.canteenAid
@@ -41,6 +44,7 @@ import okio.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -56,11 +60,12 @@ class DefaultCardRepositoryTest {
         private val scope: TestScope,
         isListening: Boolean = true,
         storageDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(scope.testScheduler),
+        preferences: DataStore<Preferences>? = null,
     ) {
         private val background = scope.backgroundScope.coroutineContext
         val reader = FakeNfcReader()
         val store = LastDumpStore(
-            PreferenceDataStoreFactory.createWithPath(
+            preferences ?: PreferenceDataStoreFactory.createWithPath(
                 scope = scope.backgroundScope,
                 produceFile = { tempFilePath("last.preferences_pb") },
             ),
@@ -425,6 +430,21 @@ class DefaultCardRepositoryTest {
         assertEquals(3, h.events.size)
         assertEquals(listOf<ScanEvent>(ScanEvent.Started, ScanEvent.Started), h.events.take(2))
         assertIs<ScanEvent.Completed>(h.events.last())
+    }
+
+    @Test
+    fun `a card that cannot be stored is not blamed on the connection`() = runTest {
+        val h = Harness(this, preferences = FullStorage())
+        h.tap(FakeTag.withCard(canteenCard()))
+        assertEquals(ScanEvent.Failed(CardReadError.NotStored), h.events.last())
+        assertTrue(h.passedOn.isEmpty())
+    }
+
+    @Test
+    fun `replacing the last dump survives storage that cannot be written`() = runTest {
+        val h = Harness(this, preferences = FullStorage())
+        val dump = CardDump("04DDEEFF", readAtEpochMillis = 1_000, apps = emptyList())
+        assertFalse(h.repository.replaceLastDump(shown = null, by = dump))
     }
 
     private fun canteenTag(uid: String): FakeTag {

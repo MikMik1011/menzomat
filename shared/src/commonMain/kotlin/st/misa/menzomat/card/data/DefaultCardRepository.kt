@@ -100,7 +100,12 @@ internal class DefaultCardRepository(
         return stored.uid == uid && stored.apps.any { it.aid in knownApplications }
     }
 
-    override suspend fun replaceLastDump(shown: CardDump?, by: CardDump?): Boolean = lastDumpStore.replace(shown, by)
+    override suspend fun replaceLastDump(shown: CardDump?, by: CardDump?): Boolean = try {
+        lastDumpStore.replace(shown, by)
+    } catch (_: IOException) {
+        // The card is still stored, so it stays on screen.
+        false
+    }
 
     /**
      * Apart from the read: a slow or stuck listener must not keep the next card from being read, and the next card must
@@ -124,11 +129,7 @@ internal class DefaultCardRepository(
         when {
             card == null -> null
             card.apps.isEmpty() -> ScanEvent.Failed(CardReadError.NoApplications)
-            else -> {
-                lastDumpStore.save(card)
-                passOn(card)
-                ScanEvent.Completed(card)
-            }
+            else -> store(card)
         }
     } catch (e: CancellationException) {
         throw e
@@ -142,5 +143,14 @@ internal class DefaultCardRepository(
         ScanEvent.Failed(CardReadError.Communication(e.message))
     } catch (e: IOException) {
         ScanEvent.Failed(CardReadError.Communication(e.message))
+    }
+
+    /** Apart from the read, whose [IOException] means the card and not the phone's storage. */
+    private suspend fun store(card: CardDump): ScanEvent = try {
+        lastDumpStore.save(card)
+        passOn(card)
+        ScanEvent.Completed(card)
+    } catch (e: IOException) {
+        ScanEvent.Failed(CardReadError.NotStored)
     }
 }

@@ -147,8 +147,8 @@ class HistoryDaoTest {
             return dao.studentsWithCard().first().single().let { it.studyYear to it.studyLevel }
         }
 
-        assertEquals(1 to "Master", yearAfter(1, "Master"))
-        assertEquals(1 to "Master", yearAfter(null, "Undergraduate")) // the level is only known with the year
+        assertEquals(1 to "Postgraduate", yearAfter(1, "Postgraduate"))
+        assertEquals(1 to "Postgraduate", yearAfter(null, "Undergraduate")) // the level is only known with the year
         assertEquals(2 to "Undergraduate", yearAfter(2, "Undergraduate"))
     }
 

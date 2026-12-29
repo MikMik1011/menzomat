@@ -43,7 +43,7 @@ fun PickerSheet(title: String, onDismiss: () -> Unit, rows: @Composable ColumnSc
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.small),
+                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
                 )
                 rows()
             }

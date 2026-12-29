@@ -22,7 +22,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
-import okio.IOException
 import st.misa.menzomat.card.domain.model.AppSettings
 import st.misa.menzomat.card.domain.model.CardReadError
 import st.misa.menzomat.card.domain.model.Faculty
@@ -72,10 +71,8 @@ class CardViewModelTest {
         override val lastDump: Flow<CardDump?> = dump
         override suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit) = Unit
         var isStorageFull = false
-        override suspend fun replaceLastDump(shown: CardDump?, by: CardDump?): Boolean {
-            if (isStorageFull) throw IOException("No space left on device")
-            return dump.compareAndSet(shown, by)
-        }
+        override suspend fun replaceLastDump(shown: CardDump?, by: CardDump?): Boolean =
+            !isStorageFull && dump.compareAndSet(shown, by)
     }
 
     private class FakeSettings : SettingsRepository {

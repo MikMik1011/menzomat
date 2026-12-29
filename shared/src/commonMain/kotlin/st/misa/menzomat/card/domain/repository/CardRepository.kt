@@ -33,7 +33,7 @@ interface CardRepository {
     /**
      * Puts [by], or nothing, in the place of [shown] as the last card read, without a scan: no event, nothing for a
      * [CardReadListener]. False when [shown] is not that card any more, not even an earlier read of it: a card read
-     * meanwhile stays.
+     * meanwhile stays. False too when the phone cannot store the change, as when its storage is full: [shown] stays.
      */
     suspend fun replaceLastDump(shown: CardDump?, by: CardDump?): Boolean
 }

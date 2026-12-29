@@ -17,6 +17,7 @@ import st.misa.menzomat.shared.resources.faculty_bg_ekof
 import st.misa.menzomat.shared.resources.faculty_bg_etf
 import st.misa.menzomat.shared.resources.faculty_bg_farm
 import st.misa.menzomat.shared.resources.faculty_bg_fb
+import st.misa.menzomat.shared.resources.faculty_bg_fiz
 import st.misa.menzomat.shared.resources.faculty_bg_fon
 import st.misa.menzomat.shared.resources.faculty_bg_grf
 import st.misa.menzomat.shared.resources.faculty_bg_mas
@@ -41,7 +42,7 @@ import st.misa.menzomat.shared.resources.faculty_ns_tf
 import st.misa.menzomat.shared.resources.faculty_ns_vts
 import st.misa.menzomat.shared.resources.faculty_number
 import st.misa.menzomat.shared.resources.study_year
-import st.misa.menzomat.shared.resources.study_year_master
+import st.misa.menzomat.shared.resources.study_year_postgraduate
 
 /** The name of a faculty the app knows, in the user's language. Any other faculty shows as "Faculty N". */
 internal fun knownFacultyName(key: String): StringResource? = when (key) {
@@ -70,6 +71,7 @@ internal fun knownFacultyName(key: String): StringResource? = when (key) {
     "bg-fon" -> Res.string.faculty_bg_fon
     "bg-farm" -> Res.string.faculty_bg_farm
     "bg-sum" -> Res.string.faculty_bg_sum
+    "bg-fiz" -> Res.string.faculty_bg_fiz
     "bg-matf" -> Res.string.faculty_bg_matf
     "bg-viser" -> Res.string.faculty_bg_viser
     "bg-bio" -> Res.string.faculty_bg_bio
@@ -83,7 +85,7 @@ internal fun HolderHeader(card: StudentCard, choices: CardChoices, onOpenCard: (
     val faculty = institution?.faculty?.let { facultyName(it) }
     val studies = listOfNotNull(
         institution?.studyYear?.let {
-            val words = if (institution.studyLevel == StudyLevel.Master) Res.string.study_year_master else Res.string.study_year
+            val words = if (institution.studyLevel == StudyLevel.Postgraduate) Res.string.study_year_postgraduate else Res.string.study_year
             stringResource(words, it)
         },
         institution?.studentId,

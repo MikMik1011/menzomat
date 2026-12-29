@@ -68,7 +68,7 @@ class MealStreakTest {
     private val tuesday = scanOn(december(22), numbers(22, m(0, 1, 0), counter = 103, balance = m(10, 19, 15)))
 
     private fun streakOf(vararg scans: SavedScan, today: LocalDate = thursday) =
-        assertNotNull(mealHistory(scans.toList(), carriesOver = true)).streakOn(today)
+        assertNotNull(mealHistory(scans.toList(), carriesOver = true, hasTenDayPeriods = false)).streakOn(today)
 
     @Test fun `a late scan brings the streak back`() {
         assertEquals(MealStreak(null, days(21..22)), streakOf(monday, tuesday))

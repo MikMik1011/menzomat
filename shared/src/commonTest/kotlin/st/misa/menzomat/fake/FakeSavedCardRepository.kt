@@ -28,6 +28,10 @@ class FakeSavedCardRepository : SavedCardRepository {
         copies.values.sortedByDescending { it.readAtEpochMillis }.map { owners.getValue(it.uid) }
     }
 
+    override val lastRead: Flow<CardDump?> = copies.map { copies ->
+        copies.filterKeys { it !in damaged }.values.maxByOrNull { it.readAtEpochMillis }
+    }
+
     override fun statusOf(dump: CardDump): Flow<CardStatus> = combine(copies, dismissed) { copies, dismissed ->
         val owner = owners[dump.uid].takeIf { dump !in notEligible }
         when {

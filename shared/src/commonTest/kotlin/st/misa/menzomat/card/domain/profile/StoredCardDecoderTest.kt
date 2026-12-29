@@ -24,7 +24,7 @@ class StoredCardDecoderTest {
     private val settings = FakeSettingsRepository()
 
     private fun decoder(vararg profiles: CardProfile) =
-        StoredCardDecoder(repository, settings, ProfileResolver(ProfileRegistry(profiles.toList())))
+        StoredCardDecoder(repository.lastDump, settings, ProfileResolver(ProfileRegistry(profiles.toList())))
 
     @Test
     fun `nothing is decoded before a card is stored`() = runTest {

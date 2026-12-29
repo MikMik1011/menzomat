@@ -25,6 +25,12 @@ interface CardProfile {
     /** Whether meals left at the end of a month still count through the next one (see `mealsToday`). */
     val carriesMealsOver: Boolean get() = false
 
+    /**
+     * Whether what was not bought in time expires every ten days: from the 11th and the 21st, left to buy is at most
+     * the days from then to the end of the month.
+     */
+    val hasTenDayPeriods: Boolean get() = false
+
     /** The faculty with this number on the card, with its key when it is a known one. */
     fun faculty(id: Int): Faculty = Faculty(id)
 

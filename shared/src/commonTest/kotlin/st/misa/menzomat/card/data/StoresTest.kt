@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
-import okio.IOException
 import st.misa.menzomat.card.data.local.LastDumpStore
 import st.misa.menzomat.card.data.preferences.DataStoreSettingsRepository
 import st.misa.menzomat.card.data.preferences.decodeSelection
@@ -24,6 +23,7 @@ import st.misa.menzomat.core.domain.desfire.AppDump
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.core.domain.desfire.FileType
 import st.misa.menzomat.core.domain.desfire.RawFile
+import st.misa.menzomat.fake.FullStorage
 import st.misa.menzomat.fake.tempFilePath
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,11 +54,6 @@ class StoresTest {
             scope = backgroundScope,
             produceFile = { path },
         )
-
-    private class FullStorage(store: DataStore<Preferences>) : DataStore<Preferences> by store {
-        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
-            throw IOException("No space left on device")
-    }
 
     @Test
     fun `a stored dump survives a round trip`() = runTest {
@@ -199,7 +194,7 @@ class StoresTest {
     fun `with full storage dismissing the history reminder leaves it due`() = runTest {
         val prefs = preferences()
         DataStoreSettingsRepository(prefs).setHistoryOn(true)
-        val repo = DataStoreSettingsRepository(FullStorage(prefs))
+        val repo = DataStoreSettingsRepository(FullStorage(prefs.data))
 
         repo.dismissHistoryReminder()
 
@@ -226,5 +221,15 @@ class StoresTest {
         assertEquals(ProfileSelection.Auto, decodeSelection("manual:"))
         assertEquals(ProfileSelection.Auto, decodeSelection("whatever"))
         assertEquals(ProfileSelection.Manual("bg"), decodeSelection(encodeSelection(ProfileSelection.Manual("bg"))))
+    }
+
+    @Test
+    fun `settings that cannot be written stay as they were`() = runTest {
+        val repo = DataStoreSettingsRepository(FullStorage())
+        repo.setSelection(ProfileSelection.Manual("ns"))
+        repo.setThemeMode(ThemeMode.Dark)
+        repo.setUseDynamicColor(true)
+        repo.setHistoryOn(true)
+        assertEquals(AppSettings(), repo.settings.first())
     }
 }

@@ -8,6 +8,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.plusMonth
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.yearMonth
 import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.get
@@ -46,11 +47,17 @@ internal data class DatedMeals(
 /**
  * Null when a last transaction or its date is missing: such a scan is left out. [carriesOver] is the city's
  * `CardProfile.carriesMealsOver`: there the balance goes on in a new month, so it still tells what was eaten.
+ * [hasTenDayPeriods] is its `CardProfile.hasTenDayPeriods`: there left to buy also falls without a purchase.
  *
  * The transaction counter only says whether the card was used, never how much: two dinners paid at once raise it as
  * much as one.
  */
-internal fun newMeals(before: ScanNumbers, after: ScanNumbers, carriesOver: Boolean): NewMeals? {
+internal fun newMeals(
+    before: ScanNumbers,
+    after: ScanNumbers,
+    carriesOver: Boolean,
+    hasTenDayPeriods: Boolean,
+): NewMeals? {
     val dateBefore = before.lastTransactionDate ?: return null
     val mealsBefore = before.lastTransactionMeals ?: return null
     val date = after.lastTransactionDate ?: return null
@@ -59,9 +66,16 @@ internal fun newMeals(before: ScanNumbers, after: ScanNumbers, carriesOver: Bool
 
     val growth = meals - mealsBefore
     val proven = if (date == dateBefore && Meal.entries.all { growth[it] >= 0 }) growth else meals
-    val bought = boughtByBalances(before, after, carriesOver) ?: return onlyShown(proven, isComplete = false)
-    val eaten = before.balance - after.balance + bought
-    if (Meal.entries.any { eaten[it] < proven[it] }) return onlyShown(proven, isComplete = false)
+    val left = after.leftToBuy ?: return onlyShown(proven, isComplete = false)
+    fun boughtFrom(start: MealBalance) = start - left
+    fun eatenFrom(start: MealBalance) = before.balance - after.balance + boughtFrom(start)
+
+    // Buying a meal raises the balance and lowers left to buy.
+    val start = leftToBuyAtStart(before, after, carriesOver, hasTenDayPeriods).firstOrNull { start ->
+        Meal.entries.all { boughtFrom(start)[it] >= 0 && eatenFrom(start)[it] >= proven[it] }
+    } ?: return onlyShown(proven, isComplete = false)
+    val bought = boughtFrom(start)
+    val eaten = eatenFrom(start)
 
     val shown = mealBalance { minOf(eaten[it], meals[it]) }
     return NewMeals(
@@ -69,8 +83,8 @@ internal fun newMeals(before: ScanNumbers, after: ScanNumbers, carriesOver: Bool
         hidden = eaten - shown,
         // One that bought nothing for this month shows in the cash, in the next month's meals, or in having no meals after it.
         hadTopUp = !bought.isEmpty || after.cashRsd != before.cashRsd || after.nextMonth != before.nextMonth || meals.isEmpty,
-        // Meals bought and eaten before a new month leave no trace in the balances.
-        isComplete = before.balanceMonth == after.balanceMonth,
+        // Meals bought and eaten before left to buy started over leave no trace in the balances.
+        isComplete = before.balanceMonth == after.balanceMonth && start == before.leftToBuy,
     )
 }
 
@@ -78,20 +92,36 @@ private fun onlyShown(shown: MealBalance, isComplete: Boolean) =
     NewMeals(shown, hidden = MealBalance.NONE, hadTopUp = false, isComplete = isComplete)
 
 /**
- * Buying a meal raises the balance and lowers left to buy. Null when the two scans cannot be compared that way: left to
- * buy starts over with every month, at one of each meal a day.
+ * What left to buy can have been before anything was bought that still shows in [after], the least first. Empty when the
+ * two scans cannot be compared that way: it starts over with every month, at one of each meal a day.
  */
-private fun boughtByBalances(before: ScanNumbers, after: ScanNumbers, carriesOver: Boolean): MealBalance? {
-    val monthBefore = before.balanceMonth ?: return null
-    val month = after.balanceMonth ?: return null
-    val leftBefore = when {
+private fun leftToBuyAtStart(
+    before: ScanNumbers,
+    after: ScanNumbers,
+    carriesOver: Boolean,
+    hasTenDayPeriods: Boolean,
+): List<MealBalance> {
+    val monthBefore = before.balanceMonth ?: return emptyList()
+    val month = after.balanceMonth ?: return emptyList()
+    val left = when {
         month == monthBefore -> before.leftToBuy
         carriesOver && month == monthBefore.plusMonth() -> mealBalance { month.numberOfDays }
         else -> null
-    } ?: return null
-    val bought = leftBefore - (after.leftToBuy ?: return null)
-    return bought.takeIf { Meal.entries.all { meal -> it[meal] >= 0 } }
+    } ?: return emptyList()
+    if (!hasTenDayPeriods) return listOf(left)
+
+    // Each period leaves at most its own days and those after it. A real card had the numbers of the next one two days
+    // early, so a later period is possible too, and comes first: that never counts a meal that may only have expired.
+    val day = after.lastTransactionDate?.takeIf { it.yearMonth == month }?.day ?: 1
+    val current = PERIOD_STARTS.last { it <= day }
+    return PERIOD_STARTS.filter { it >= current }.sortedDescending().map { start ->
+        val most = month.numberOfDays - start + 1
+        mealBalance { minOf(left[it], most) }
+    }
 }
+
+/** The days on which a ten-day period starts. The last one goes on to the end of the month. */
+private val PERIOD_STARTS = listOf(1, 11, 21)
 
 /**
  * [countedOn] is what the history already has for a day. Asked for the day from which [before] was last seen, it can

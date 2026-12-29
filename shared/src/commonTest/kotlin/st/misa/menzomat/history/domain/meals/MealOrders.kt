@@ -17,7 +17,8 @@ internal class MealOrder(val before: SavedScan, val after: SavedScan, val eaten:
 /**
  * Every way to use a card from a scan on [firstDay] to a scan up to [lastDay]: each meal eaten up to [helpings]
  * times or skipped, up to [topUps] top-ups at any point, each buying [bought] of one meal or adding cash, and both scans at
- * any point of their day. Meals carry over, as in Novi Sad. The phone's clock is [daysAhead] at the first scan.
+ * any point of their day. Meals carry over, as in Novi Sad. The phone's clock is [daysAhead] at the first scan. With
+ * [hasTenDayPeriods], as in Belgrade, left to buy starts at the days of the month and falls with every new period.
  */
 internal class MealOrders(
     private val firstDay: LocalDate,
@@ -26,6 +27,7 @@ internal class MealOrders(
     private val helpings: Int = 1,
     private val bought: Int = 1,
     private val daysAhead: Int = 0,
+    private val hasTenDayPeriods: Boolean = false,
 ) {
     /** Points of a day, one before each helping of each meal and one after the last. */
     private val endOfDay = Meal.entries.size * helpings
@@ -34,7 +36,8 @@ internal class MealOrders(
     /** Returns how many orders there were. */
     fun forEach(check: (MealOrder) -> Unit): Int {
         tried = 0
-        val morning = numbers(1, MealBalance.NONE, balance = m(30, 30, 30), left = m(9, 9, 9))
+        val left = if (hasTenDayPeriods) m(31, 21, 11) else m(9, 9, 9)
+        val morning = numbers(1, MealBalance.NONE, balance = m(30, 30, 30), left = left)
         val dayBefore = firstDay.plus(-1, DateTimeUnit.DAY)
         fun startAt(point: Int, meals: MealBalance) {
             val last = if (meals.isEmpty) dayBefore to m(0, 1, 0) else firstDay to meals
@@ -95,10 +98,12 @@ internal class MealOrders(
         )
     }
 
-    /** The first use in a new month starts left to buy over. */
+    /** The first use in a new month starts left to buy over, and one in a new ten-day period lowers it. */
     private fun ScanNumbers.usedOn(day: LocalDate): ScanNumbers {
         val month = day.yearMonth
-        val left = if (month == balanceMonth) leftToBuy else month.numberOfDays.let { m(it, it, it) }
+        val started = if (month == balanceMonth) leftToBuy!! else month.numberOfDays.let { m(it, it, it) }
+        val most = month.numberOfDays - minOf((day.day - 1) / 10, 2) * 10
+        val left = if (hasTenDayPeriods) started.run { m(minOf(breakfast, most), minOf(lunch, most), minOf(dinner, most)) } else started
         return copy(balanceMonth = month, leftToBuy = left, lastTransactionDate = day)
     }
 }
