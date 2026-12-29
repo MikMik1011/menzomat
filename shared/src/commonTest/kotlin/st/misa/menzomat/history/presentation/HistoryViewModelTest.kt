@@ -29,6 +29,7 @@ import st.misa.menzomat.card.domain.model.ScanEvent
 import st.misa.menzomat.card.domain.model.StudyLevel
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.repository.CardRepository
+import st.misa.menzomat.card.presentation.card.ProfileInfo
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.fake.FakeCardRepository
 import st.misa.menzomat.fake.FakeHistoryRepository
@@ -102,7 +103,8 @@ class HistoryViewModelTest {
 
         val state = state(viewModel())
 
-        assertEquals(StudentOption(2, "Petar Petrović", Faculty(petar.key.facultyId), "2/24", "University bg"), state.selected)
+        val bg = ProfileInfo("bg", "University bg", "BG")
+        assertEquals(StudentOption(2, "Petar Petrović", Faculty(petar.key.facultyId), "2/24", bg), state.selected)
         assertEquals(listOf(1L, 2L), state.students.map { it.id })
     }
 
