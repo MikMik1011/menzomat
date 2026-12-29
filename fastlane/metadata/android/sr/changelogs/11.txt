@@ -1,5 +1,5 @@
 - Kartica sa obrocima sada pokazuje kada je studentska kartica poslednji put očitana.
-- Vidžet na zaključanom ekranu ima veće brojeve i prikazuje i obroke koji su ostali za kupovinu i one za sledeći mesec.
+- Vidžet 4×2 i onaj na zaključanom ekranu imaju veće brojeve i prikazuju obroke preostale za kupovinu i za sledeći mesec.
 - Od Androida 13 u podešavanjima telefona može da se izabere jezik aplikacije, bez promene jezika telefona.
 - Beograd: od 27. u mesecu obroci za sledeći mesec se uvek prikazuju, i kad nijedan još nije kupljen.
 - Beograd: dodat Učiteljski fakultet.
