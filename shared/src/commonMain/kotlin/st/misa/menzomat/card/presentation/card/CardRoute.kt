@@ -11,12 +11,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.launch
 import okio.IOException
 import org.koin.compose.viewmodel.koinViewModel
-import st.misa.menzomat.card.presentation.knownProfileName
+import st.misa.menzomat.card.presentation.getProfileName
 import st.misa.menzomat.card.presentation.rememberBugReportDraft
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.dump_copied
@@ -63,7 +62,7 @@ fun CardRoute(
                         message?.let { snackbarHostState.showSnackbar(it) }
                     }
                     is CardEffect.ReportUnknownFaculty -> {
-                        val university = knownProfileName(effect.profile.id)?.let { getString(it) } ?: effect.profile.name
+                        val university = getProfileName(effect.profile.id, effect.profile.name)
                         if (!reportDraft.open(effect.attachment, university, effect.facultyId)) {
                             snackbarHostState.showSnackbar(reportFailedMessage)
                         }

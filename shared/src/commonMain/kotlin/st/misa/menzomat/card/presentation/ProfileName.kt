@@ -2,6 +2,7 @@ package st.misa.menzomat.card.presentation
 
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.profile_bg
@@ -16,3 +17,6 @@ internal fun knownProfileName(id: String): StringResource? = when (id) {
 
 @Composable
 internal fun profileName(id: String, fallback: String): String = knownProfileName(id)?.let { stringResource(it) } ?: fallback
+
+/** The same name outside a composition. */
+internal suspend fun getProfileName(id: String, fallback: String): String = knownProfileName(id)?.let { getString(it) } ?: fallback
