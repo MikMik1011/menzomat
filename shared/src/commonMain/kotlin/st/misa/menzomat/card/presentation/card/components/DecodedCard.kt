@@ -11,6 +11,7 @@ import st.misa.menzomat.card.domain.model.nextMonthMeals
 import st.misa.menzomat.card.presentation.card.CardActions
 import st.misa.menzomat.card.presentation.card.CardContent
 import st.misa.menzomat.card.presentation.card.scanTime
+import st.misa.menzomat.card.presentation.profileName
 import st.misa.menzomat.ui.components.PairRow
 import st.misa.menzomat.ui.theme.spacing
 
@@ -28,7 +29,7 @@ internal fun DecodedCard(content: CardContent.Decoded, actions: CardActions, isW
         ExpiryBanner(card.validity, today)
         meals?.let { MealsNotice(it) }
         if (isWide) {
-            if (content.isLowConfidence) LowConfidenceNote(content.profile.name)
+            if (content.isLowConfidence) LowConfidenceNote(profileName(content.profile.id, content.profile.name))
             PairRow(spacing.medium) {
                 MealsHero(card, meals, nextMonth, scanTime)
                 DetailsSection(card)
@@ -40,7 +41,7 @@ internal fun DecodedCard(content: CardContent.Decoded, actions: CardActions, isW
         } else {
             MealsHero(card, meals, nextMonth, scanTime)
             AccountSection(card)
-            if (content.isLowConfidence) LowConfidenceNote(content.profile.name)
+            if (content.isLowConfidence) LowConfidenceNote(profileName(content.profile.id, content.profile.name))
             DetailsSection(card)
             ExtrasSection(card)
         }

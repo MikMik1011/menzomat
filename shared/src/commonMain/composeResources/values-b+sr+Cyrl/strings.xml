@@ -26,6 +26,8 @@
 
     <string name="profile_picker_title">Профил картице</string>
     <string name="profile_auto">Аутоматски</string>
+    <string name="profile_bg">Београд</string>
+    <string name="profile_ns">Нови Сад</string>
     <string name="profile_better_title">Пребацити на %1$s?</string>
     <string name="profile_better_switch">Пребаци</string>
     <string name="profile_better_keep">Задржи</string>

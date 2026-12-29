@@ -77,7 +77,9 @@ import st.misa.menzomat.shared.resources.profile_auto
 import st.misa.menzomat.shared.resources.profile_better_keep
 import st.misa.menzomat.shared.resources.profile_better_switch
 import st.misa.menzomat.shared.resources.profile_better_title
+import st.misa.menzomat.shared.resources.profile_bg
 import st.misa.menzomat.shared.resources.profile_low_confidence
+import st.misa.menzomat.shared.resources.profile_ns
 import st.misa.menzomat.shared.resources.profile_picker_title
 import st.misa.menzomat.shared.resources.raw_save
 import st.misa.menzomat.shared.resources.prompt_title
@@ -250,7 +252,7 @@ class CardScreenTest {
         show(CardUiState(isLoaded = true, content = CardContent.Unrecognized(dump, candidates)), actions)
 
         rule.onNodeWithText(string(Res.string.unrecognized_pick)).performScrollTo().performClick()
-        rule.onNodeWithText(other.name).performClick()
+        rule.onNodeWithText(string(Res.string.profile_bg)).performClick()
 
         assertEquals(listOf<ProfileSelection>(ProfileSelection.Manual("bg")), actions.selections)
     }
@@ -271,7 +273,7 @@ class CardScreenTest {
         val actions = RecordingActions()
         show(CardUiState(isLoaded = true, content = decoded(isAuto = false, betterMatch = ProfileCandidate(ns, 100))), actions)
 
-        rule.onNodeWithText(string(Res.string.profile_better_title, ns.name)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.profile_better_title, string(Res.string.profile_ns))).assertIsDisplayed()
         rule.onNodeWithText(string(Res.string.profile_better_switch)).performClick()
 
         assertEquals(listOf<ProfileSelection>(ProfileSelection.Auto), actions.selections)
@@ -297,7 +299,7 @@ class CardScreenTest {
     @Test
     fun forcedProfileThatDoesNotMatchIsFlagged() {
         show(CardUiState(isLoaded = true, content = decoded(isLowConfidence = true)))
-        rule.onNodeWithText(string(Res.string.profile_low_confidence, ns.name)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.profile_low_confidence, string(Res.string.profile_ns))).assertIsDisplayed()
     }
 
     @Test
