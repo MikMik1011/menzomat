@@ -51,10 +51,10 @@ internal fun WidgetContent(
     strings: WidgetStrings,
     dates: DateFormatter,
     textMeasure: TextMeasure,
-    placement: Placement,
+    realSizeByBreakpoint: Map<DpSize, DpSize>,
     openApp: Action?,
 ) {
-    val size = designSize(LocalSize.current, placement.realSizeByBreakpoint)
+    val size = designSize(LocalSize.current, realSizeByBreakpoint)
     val layout = layoutFor(size)
     var root = GlanceModifier.fillMaxSize().appWidgetBackground().widgetBackground(colors.background)
     if (openApp != null) root = root.clickable(openApp)
@@ -81,8 +81,8 @@ internal fun WidgetContent(
                         state, colors, strings, textMeasure.headerMonth(longMonthNames, size, HeaderStyle.Wide, cashRsd, strings).takeIf { showHeader }, HeaderStyle.Wide,
                     )
                     Layout.Large -> {
-                        val extraRows = textMeasure.extraRows(state, size, strings, placement.isOnLockScreen)
-                        val counterStyle = if (placement.isOnLockScreen) textMeasure.lockScreenCounters(state, size, strings, extraRows) else CounterStyle.Regular
+                        val extraRows = textMeasure.extraRows(state, size, strings)
+                        val counterStyle = if (isFullWidth(size)) textMeasure.fittingCounters(state, size, strings, extraRows) else CounterStyle.Regular
                         LargeCounters(
                             state, colors, strings, textMeasure.headerMonth(longMonthNames, size, HeaderStyle.Large, cashRsd, strings), extraRows, counterStyle,
                         )
@@ -350,7 +350,7 @@ private fun HeaderAndCounters(
     }
 }
 
-/** 3×2 and larger: the header on top, the counters large in the space under it, and from 3 rows on the rows under them. */
+/** 3×2 and larger: the header on top, the counters large in the space under it, and the rows under them where they show. */
 @Composable
 private fun LargeCounters(
     state: MealsWidgetState.Meals,
@@ -405,11 +405,11 @@ private val ExtraRowGap = 8.dp
 private val ExtraRowIconGap = 4.dp
 
 /**
- * Left to buy, and next month when it is shown, from 3 rows on or on the lock screen ([showsExtraRows]). A row that
- * would crowd the counters (at a large font size) is left out, next month first.
+ * Left to buy, and next month when it is shown, where the widget is large enough for them ([showsExtraRows]). A row that
+ * would crowd the counters (on a short widget or at a large font size) is left out, next month first.
  */
-private fun TextMeasure.extraRows(state: MealsWidgetState.Meals, size: DpSize, strings: WidgetStrings, isOnLockScreen: Boolean): ExtraRows? {
-    if (!showsExtraRows(size.height, WidgetBreakpoints.rows, isOnLockScreen)) return null
+private fun TextMeasure.extraRows(state: MealsWidgetState.Meals, size: DpSize, strings: WidgetStrings): ExtraRows? {
+    if (!showsExtraRows(size, WidgetBreakpoints.rows)) return null
     val rows = listOfNotNull(
         state.mealsLeftToBuy?.let { ExtraRow(R.drawable.widget_ic_cart, it, strings.leftToBuyDescription(it)) },
         state.nextMonthMeals?.let { ExtraRow(R.drawable.widget_ic_calendar, it, strings.nextMonthDescription(it)) },
@@ -435,12 +435,12 @@ private fun TextMeasure.headerHeight(style: HeaderStyle): Dp = max(height(style.
 
 private fun TextMeasure.extraRowHeight(style: ExtraRowStyle): Dp = max(style.iconSize, height(style.textSize))
 
-/** The counters for the room a lock screen slot leaves under the header and over [extraRows]. */
-private fun TextMeasure.lockScreenCounters(state: MealsWidgetState.Meals, size: DpSize, strings: WidgetStrings, extraRows: ExtraRows?): CounterStyle {
+/** The counters for the room a full-width widget leaves under the header and over [extraRows]. */
+private fun TextMeasure.fittingCounters(state: MealsWidgetState.Meals, size: DpSize, strings: WidgetStrings, extraRows: ExtraRows?): CounterStyle {
     val style = HeaderStyle.Large
     val room = DpSize(size.width - style.horizontalPadding * 2, size.height - style.verticalPadding * 2 - headerHeight(style))
     val extraRowsHeight = extraRows?.let { extraRowHeight(it.style) * it.rows.size + ExtraRowGap * (it.rows.size - 1) }
-    return lockScreenCounters(room, Meal.entries.map { state.meals[it].toString() }, Meal.entries.map(strings::mealName), extraRowsHeight)
+    return fittingCounters(room, Meal.entries.map { state.meals[it].toString() }, Meal.entries.map(strings::mealName), extraRowsHeight)
 }
 
 @Composable

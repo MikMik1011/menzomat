@@ -64,12 +64,22 @@ internal fun layoutFor(size: DpSize): Layout = when {
 }
 
 /**
- * Whether a large widget [height] tall shows the meals left to buy and for next month: only from 3 rows of the
- * launcher's grid ([rows]), so a 4×2 never does, however tall its rows. Until the rows are learned, from the height of
- * a 4×3 on a phone. The lock screen has no such rows, and its slots are about a 4×3: there they show wherever they fit.
+ * Whether a large widget is about as wide as a phone's screen: a 4×2 or a 4×3 on the home screen, or a slot on the lock
+ * screen, which measures about the same and is drawn the same. The extra rows show wherever they fit in it, and the
+ * counters are [fittingCounters].
  */
-internal fun showsExtraRows(height: Dp, rows: GridAxis?, isOnLockScreen: Boolean): Boolean =
-    isOnLockScreen || rows?.cellsOf(height.value)?.let { it >= 3 } ?: (height >= WidgetSizes.TallLarge.height)
+internal fun isFullWidth(size: DpSize): Boolean = size.width >= FullWidth
+
+/** On a launcher with 4 columns, all four measure more than this from a 360dp wide screen on, and three less on any phone. */
+private val FullWidth = 320.dp
+
+/**
+ * Whether a large widget may show the meals left to buy and for next month: always at full width ([isFullWidth]), and
+ * otherwise only from 3 rows of the launcher's grid ([rows]), so a 3×2 never does, however tall its rows. Until the rows
+ * are learned, from the height of three on a phone.
+ */
+internal fun showsExtraRows(size: DpSize, rows: GridAxis?): Boolean =
+    isFullWidth(size) || rows?.cellsOf(size.height.value)?.let { it >= 3 } ?: (size.height >= WidgetSizes.TallLarge.height)
 
 /**
  * The one of [breakpoints] the launcher shows for a widget of [widgetSize]: of those that fit, the closest, or the smallest
@@ -145,31 +155,28 @@ private fun DpSize.squareDistanceTo(other: DpSize): Float {
     return dx * dx + dy * dy
 }
 
-/** How large the large layout writes the counts and the names under them. [Regular] is the home screen's one size. */
+/** How large the large layout writes the counts and the names under them. [Regular] is the one size of a widget that is not full width. */
 internal enum class CounterStyle(val numberTextSize: TextUnit, val labelTextSize: TextUnit) {
-    Largest(72.sp, 18.sp),
-    Larger(64.sp, 16.sp),
-    Large(56.sp, 14.sp),
-    Medium(48.sp, 13.sp),
+    Largest(56.sp, 14.sp),
+    Large(48.sp, 13.sp),
     Regular(40.sp, 12.sp),
 }
 
-/** The least space on the lock screen between two counts or names, and above and below the counters. */
-private val LockScreenColumnGap = 12.dp
-private val LockScreenStackGap = 16.dp
+/** The least space between two counts or names, and above and below the counters, for more than [CounterStyle.Regular]. */
+private val CounterColumnGap = 12.dp
+private val CounterStackGap = 16.dp
 
 /**
- * The largest counters that fit [room], the space under the header, over extra rows [extraRowsHeight] tall (null when
- * there are none). Only for the lock screen, whose slots are larger than what the counters need. Over extra rows they
- * stay a step smaller than on their own.
+ * The largest counters that fit [room], the space under the header of a full-width widget, over extra rows
+ * [extraRowsHeight] tall (null when there are none). Over extra rows they stay a step smaller than on their own.
  */
-internal fun TextMeasure.lockScreenCounters(room: DpSize, counts: List<String>, labels: List<String>, extraRowsHeight: Dp?): CounterStyle {
-    val columnWidth = room.width / counts.size - LockScreenColumnGap
+internal fun TextMeasure.fittingCounters(room: DpSize, counts: List<String>, labels: List<String>, extraRowsHeight: Dp?): CounterStyle {
+    val columnWidth = room.width / counts.size - CounterColumnGap
     return CounterStyle.entries.filter { extraRowsHeight == null || it != CounterStyle.Largest }.firstOrNull { style ->
         val height = height(style.numberTextSize) + height(style.labelTextSize)
         counts.all { width(it, style.numberTextSize, mediumWeight = true) <= columnWidth } &&
             labels.all { width(it, style.labelTextSize, mediumWeight = false) <= columnWidth } &&
-            stackFits(room.height, listOf(0.dp, height, extraRowsHeight ?: 0.dp), LockScreenStackGap)
+            stackFits(room.height, listOf(0.dp, height, extraRowsHeight ?: 0.dp), CounterStackGap)
     } ?: CounterStyle.Regular
 }
 
