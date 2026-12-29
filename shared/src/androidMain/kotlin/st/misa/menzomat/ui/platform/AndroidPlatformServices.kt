@@ -232,7 +232,7 @@ internal fun shortMonthText(month: java.time.YearMonth, locale: Locale, yearForm
     return DateTimeFormatter.ofPattern(pattern, locale).format(month).replaceFirstChar { it.titlecase(locale) }
 }
 
-/** Reads the phone's locale when created, so create one per screen or widget update. */
+/** Reads the app's locale when created, so create one per screen or widget update. */
 internal class AndroidDateFormatter(private val context: Context) : DateFormatter {
     private val locale = Locale.getDefault()
     private val medium = mediumDateFormatter(locale)

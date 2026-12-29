@@ -16,7 +16,7 @@ import st.misa.menzomat.shared.resources.prompt_title
 import st.misa.menzomat.shared.resources.unrecognized_title
 
 /**
- * The app's strings in the phone's language. Loaded before the widget is composed: the composable `stringResource`
+ * The app's strings in the app's language. Loaded before the widget is composed: the composable `stringResource`
  * is not safe inside Glance.
  */
 internal class WidgetStrings(

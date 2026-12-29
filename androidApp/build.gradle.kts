@@ -90,6 +90,14 @@ android {
     dependenciesInfo {
         includeInApk = false
     }
+
+    // Google Play installs only the phone's languages otherwise. Android goes by what is installed, so Serbian chosen
+    // for the app alone on a phone in English would leave it in English.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 }
 
 // The code that runs at start, on the card screen and in Settings, compiled ahead of time on install instead of
