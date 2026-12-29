@@ -5,11 +5,14 @@ import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.StudentCard
+import st.misa.menzomat.card.domain.profile.CardProfile
 import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.history.presentation.StudentOption
 import st.misa.menzomat.ui.platform.TextAttachment
 
 data class ProfileInfo(val id: String, val name: String, val shortName: String)
+
+internal fun CardProfile.toInfo() = ProfileInfo(id, displayName, shortName)
 
 data class ProfileCandidate(val profile: ProfileInfo, val score: Int)
 

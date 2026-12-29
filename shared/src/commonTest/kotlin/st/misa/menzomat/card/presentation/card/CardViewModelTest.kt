@@ -614,8 +614,9 @@ class CardViewModelTest {
         val vm = viewModel(StubProfile("ns", 100, holder = Holder("MARKO", "TEST"), studentId = "2/23", faculty = Faculty(2)))
         val seen = states(vm)
 
-        val friendsOption = StudentOption(StudentOption.UNSAVED, "Marko Test", Faculty(2), "2/23", "University ns")
-        val ownOption = StudentOption(own.id, "Ana Test", Faculty(1), "1/23", "University ns")
+        val ns = ProfileInfo("ns", "University ns", "NS")
+        val friendsOption = StudentOption(StudentOption.UNSAVED, "Marko Test", Faculty(2), "2/23", ns)
+        val ownOption = StudentOption(own.id, "Ana Test", Faculty(1), "1/23", ns)
         assertEquals(CardChoices(listOf(friendsOption, ownOption), StudentOption.UNSAVED), seen.last().cardChoices)
 
         vm.onOpenSavedCard(own.id)
@@ -676,7 +677,7 @@ class CardViewModelTest {
         val vm = viewModel(onlyThirteen)
         val seen = states(vm)
         assertIs<CardContent.Unrecognized>(seen.last().content)
-        val unknownOption = StudentOption(StudentOption.UNSAVED, name = null, faculty = null, index = "", city = "")
+        val unknownOption = StudentOption(StudentOption.UNSAVED, name = null, faculty = null, index = "", city = null)
         assertEquals(unknownOption, seen.last().cardChoices.options.first())
         assertEquals(listOf(StudentOption.UNSAVED, own.id), seen.last().cardChoices.options.map { it.id })
 
