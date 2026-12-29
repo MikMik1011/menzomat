@@ -1,5 +1,6 @@
 - Kartica sa obrocima sada pokazuje kada je studentska kartica poslednji put očitana.
-- Vidžet na zaključanom ekranu ima veće brojeve i prikazuje i obroke koji su ostali za kupovinu i one za sledeći mesec.
-- Od Androida 13 u podešavanjima telefona može da se izabere jezik aplikacije, bez promene jezika telefona.
-- Beograd: od 27. u mesecu obroci za sledeći mesec se uvek prikazuju, i kad nijedan još nije kupljen.
+- Vidžet na zaključanom ekranu ima veće brojeve i prikazuje i obroke preostale za kupovinu i one za sledeći mesec.
+- Dodata je ćirilica, i za ime studenta. Novac je sada u din. umesto u RSD.
+- Od Androida 13 jezik aplikacije može da se izabere u podešavanjima telefona.
+- Beograd: od 27. u mesecu obroci za sledeći mesec se uvek prikazuju, i kad nijedan nije kupljen.
 - Beograd: dodat Učiteljski fakultet.
