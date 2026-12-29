@@ -131,8 +131,12 @@ object MenzomatWidgets {
         WidgetGridStore.forget(context, appWidgetIds)
     }
 
-    /** Redraws every placed widget, as when the sizes sent to the launcher change. */
+    /**
+     * Redraws every placed widget after the sizes sent to the launcher changed. A running session also reads its
+     * widget's real size again, which it knows only by the sizes sent before.
+     */
     internal fun redrawAll(context: Context) {
+        WidgetResizes.count.update { it + 1 }
         val app = context.applicationContext
         scope.launch { MenzomatWidget().updateAll(app) }
     }
@@ -170,8 +174,9 @@ object MenzomatWidgets {
 }
 
 /**
- * Counts resizes. Glance reads a widget's size only when its session starts, so a running session reads it again
- * when this changes; [MenzomatWidgets.onResized] starts one when none runs.
+ * Counts resizes, and changes of the sizes sent to the launcher. Glance reads a widget's size only when its session
+ * starts, so a running session reads it again when this changes; [MenzomatWidgets.onResized] and
+ * [MenzomatWidgets.redrawAll] start one when none runs.
  */
 internal object WidgetResizes {
     val count = MutableStateFlow(0)
