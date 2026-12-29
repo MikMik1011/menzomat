@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget picker entries. The manifest cannot read the Compose resources, so these are Android strings. -->
+    <string name="widget_next_meal">Следећи оброк</string>
+    <string name="widget_meals">Оброци</string>
+
+    <!-- Sample data for the widget previews before Android 15. -->
+    <string name="widget_preview_month">Децембар 2026</string>
+    <string name="widget_preview_month_short">Дец 2026</string>
+    <string name="widget_preview_breakfast">Доручак</string>
+    <string name="widget_preview_lunch">Ручак</string>
+    <string name="widget_preview_dinner">Вечера</string>
+    <string name="widget_preview_cash">1250 RSD</string>
+</resources>

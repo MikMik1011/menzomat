@@ -26,7 +26,7 @@ You can read more about the app, the card and the development process at **[misa
 
 Home screen widgets show the next meal, the meals left and the cash balance, and never your name or card number. The app can also open by itself when you tap your card; that is off until you turn it on in the settings.
 
-Serbian and English (from Android 13 you can choose the language for this app alone in the phone's settings), light and dark theme, and optionally the colors of your wallpaper.
+Serbian, in Latin or Cyrillic, and English (from Android 13 you can choose the language for this app alone in the phone's settings), light and dark theme, and optionally the colors of your wallpaper.
 
 ## How it works
 

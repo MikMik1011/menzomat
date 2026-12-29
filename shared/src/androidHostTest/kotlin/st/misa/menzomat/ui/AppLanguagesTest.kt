@@ -22,7 +22,7 @@ class AppLanguagesTest {
             .map { it.name }
             .filter { it == "values" || it.startsWith("values-") }
             // The default strings are Serbian in Latin script.
-            .map { if (it == "values") "sr-Latn" else it.removePrefix("values-") }
+            .map { if (it == "values") "sr-Latn" else it.removePrefix("values-").removePrefix("b+").replace('+', '-') }
         assertEquals(translations.sorted(), offered.map { it.substringBeforeLast('-') }.sorted())
         assertTrue("""android:localeConfig="@xml/app_languages"""" in File(main, "AndroidManifest.xml").readText())
     }
@@ -30,8 +30,8 @@ class AppLanguagesTest {
     @Test
     fun `dates are written in the chosen language`() {
         val months = offered.associateWith { monthYearText(YearMonth.of(2026, 10), Locale.forLanguageTag(it)) }
-        assertEquals(mapOf("sr-Latn-RS" to "Oktobar 2026", "en-US" to "October 2026"), months)
+        assertEquals(mapOf("sr-Latn-RS" to "Oktobar 2026", "sr-Cyrl-RS" to "Октобар 2026", "en-US" to "October 2026"), months)
         val dates = offered.associateWith { mediumDateFormatter(Locale.forLanguageTag(it)).format(LocalDate.of(2026, 10, 5)) }
-        assertEquals(mapOf("sr-Latn-RS" to "5.10.2026.", "en-US" to "Oct 5, 2026"), dates)
+        assertEquals(mapOf("sr-Latn-RS" to "5.10.2026.", "sr-Cyrl-RS" to "5.10.2026.", "en-US" to "Oct 5, 2026"), dates)
     }
 }

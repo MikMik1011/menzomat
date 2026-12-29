@@ -20,7 +20,7 @@ internal class StudentCenter(
      * Faculty id (first byte of file 0x07) to the key the app words in each language. The ids are per city:
      * 6 is Agriculture in Novi Sad and Electrical Engineering in Belgrade, so every key starts with [profileId]
      * and a dash (`bg-etf`). Other ids show as "Faculty N".
-     * Add the name in both string files and in `knownFacultyName` when adding one here.
+     * Add the name in every strings file and in `knownFacultyName` when adding one here.
      */
     val facultyKeys: Map<Int, String>,
     val mealSchedule: MealSchedule,
