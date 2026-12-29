@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.YearMonth
@@ -12,7 +13,9 @@ import kotlinx.datetime.plusMonth
 import kotlinx.datetime.yearMonth
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.MealsToday
+import st.misa.menzomat.card.domain.model.mealsLeftToBuy
 import st.misa.menzomat.card.domain.model.mealsToday
+import st.misa.menzomat.card.domain.model.nextMonthMeals
 import st.misa.menzomat.card.domain.model.MealSchedule
 import st.misa.menzomat.card.domain.model.ThemeMode
 import st.misa.menzomat.card.domain.model.UpcomingMeal
@@ -38,8 +41,10 @@ sealed interface MealsWidgetState {
         val nextMeal: UpcomingMeal?,
         /** Null outside the card's own month, as in the app. */
         val mealsLeftToBuy: MealBalance? = null,
-        /** Null when there are none or outside the card's own month, as in the app. */
+        /** Null when there is nothing to show, as in the app. */
         val nextMonthMeals: MealBalance? = null,
+        /** When [nextMonthMeals] appears later this month without the card changing; null when it does not. */
+        val nextMonthShownAt: LocalDateTime? = null,
     ) : MealsWidgetState
 }
 
@@ -54,28 +59,33 @@ fun mealsWidgetState(decoded: DecodedDump?, now: LocalDateTime): MealsWidgetStat
         if (meals == null) {
             MealsWidgetState.Unrecognized
         } else {
-            val isCurrent = meals is MealsToday.Current
+            fun nextMonthOn(day: LocalDate) = nextMonthMeals(card, meals, profile.nextMonthOnSaleFrom, day)
+            val nextMonth = nextMonthOn(now.date)
             MealsWidgetState.Meals(
                 balanceMonth = meals.month,
                 meals = meals.meals,
                 cashRsd = card.cashBalanceRsd,
                 isExpired = meals is MealsToday.Expired,
                 nextMeal = nextMeal(profile.mealSchedule ?: MealSchedule.DEFAULT, now),
-                mealsLeftToBuy = card.mealsLeftToBuy?.takeIf { isCurrent },
-                nextMonthMeals = card.nextMonthMeals?.takeIf { isCurrent && !it.isEmpty },
+                mealsLeftToBuy = mealsLeftToBuy(card, meals),
+                nextMonthMeals = nextMonth,
+                // A short month may not have the day at all.
+                nextMonthShownAt = now.date.yearMonth.days.firstOrNull { it.day == profile.nextMonthOnSaleFrom }
+                    ?.takeIf { nextMonth == null && it > now.date && nextMonthOn(it) != null }
+                    ?.atTime(LocalTime(0, 0)),
             )
         }
     }
 }
 
 /**
- * When the widget changes with nothing else changing: the shown meal is no longer served, or a new month starts and
- * the meals may carry over or expire. Null when nothing on it depends on the clock.
+ * When the widget changes with nothing else changing: the shown meal is no longer served, next month's meals go on
+ * sale, or a new month starts and the meals may carry over or expire. Null when nothing on it depends on the clock.
  */
 fun MealsWidgetState.refreshAt(now: LocalDateTime): LocalDateTime? = when (this) {
     is MealsWidgetState.Meals -> {
         val nextMonthStart = now.date.yearMonth.plusMonth().firstDay.atTime(LocalTime(0, 0))
-        listOfNotNull(nextMeal?.endsAt, nextMonthStart).min()
+        listOfNotNull(nextMeal?.endsAt, nextMonthShownAt, nextMonthStart).min()
     }
     MealsWidgetState.NoCard, MealsWidgetState.Unrecognized -> null
 }

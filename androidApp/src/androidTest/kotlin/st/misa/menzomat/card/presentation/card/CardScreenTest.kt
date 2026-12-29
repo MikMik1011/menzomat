@@ -186,6 +186,15 @@ class CardScreenTest {
         rule.onNodeWithContentDescription(string(Res.string.meals_left_to_buy, summary)).assertIsDisplayed()
     }
 
+    @Test
+    fun anEmptyNextMonthShowsOnceItsMealsAreOnSale() {
+        val state = decoded(card = card.copy(nextMonthMeals = MealBalance.NONE)).copy(nextMonthOnSaleFrom = 1)
+        show(CardUiState(isLoaded = true, content = state))
+
+        val summary = string(Res.string.meals_line, 0, 0, 0)
+        rule.onNodeWithContentDescription(string(Res.string.meals_next_month, summary)).assertIsDisplayed()
+    }
+
     private fun scannedAt(daysAgo: Int, card: StudentCard = this.card): CardUiState {
         val readAt = today.plus(DatePeriod(days = -daysAgo)).atTime(17, 55).toInstant(TimeZone.currentSystemDefault())
         return CardUiState(isLoaded = true, content = decoded(card = card).copy(dump = dump.copy(readAtEpochMillis = readAt.toEpochMilliseconds())))

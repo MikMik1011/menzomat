@@ -27,6 +27,8 @@ sealed interface CardContent {
         val betterMatch: ProfileCandidate? = null,
         /** Whether this card's meals still count through the month after their own. */
         val carriesMealsOver: Boolean = false,
+        /** The day of the month from which this card can hold next month's meals; null when unknown. */
+        val nextMonthOnSaleFrom: Int? = null,
     ) : CardContent {
         /**
          * The card's faculty when the app has no name for it. Null under a forced profile that another one beats:

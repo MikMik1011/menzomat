@@ -37,6 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.MealsToday
 import st.misa.menzomat.card.domain.model.StudentCard
+import st.misa.menzomat.card.domain.model.mealsLeftToBuy
 import st.misa.menzomat.card.presentation.card.ScanTime
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.cash_label
@@ -58,7 +59,7 @@ import st.misa.menzomat.ui.theme.mutedOnPrimaryContainer
 import st.misa.menzomat.ui.theme.spacing
 
 @Composable
-internal fun MealsHero(card: StudentCard, mealsToday: MealsToday?, scanTime: ScanTime) {
+internal fun MealsHero(card: StudentCard, mealsToday: MealsToday?, nextMonth: MealBalance?, scanTime: ScanTime) {
     if (mealsToday == null && card.cashBalanceRsd == null) return
     val dates = LocalPlatformServices.current.dateFormatter
     val spacing = MaterialTheme.spacing
@@ -90,15 +91,11 @@ internal fun MealsHero(card: StudentCard, mealsToday: MealsToday?, scanTime: Sca
                 MealCounter(stringResource(Res.string.meals_dinner), meals.dinner, Modifier.weight(1f), countColor)
             }
         }
-        // What is left to buy and what was bought ahead belong to the card's own month: after it, the meals bought ahead
-        // are already in the counts, and this month's purchases are not on the card yet.
-        if (mealsToday == null || mealsToday is MealsToday.Current) {
-            card.mealsLeftToBuy?.let {
-                MealRow(Icons.Rounded.AddShoppingCart, stringResource(Res.string.meals_left_to_buy, it.summary()), it)
-            }
-            card.nextMonthMeals?.takeIf { !it.isEmpty }?.let {
-                MealRow(Icons.Rounded.CalendarMonth, stringResource(Res.string.meals_next_month, it.summary()), it)
-            }
+        mealsLeftToBuy(card, mealsToday)?.let {
+            MealRow(Icons.Rounded.AddShoppingCart, stringResource(Res.string.meals_left_to_buy, it.summary()), it)
+        }
+        nextMonth?.let {
+            MealRow(Icons.Rounded.CalendarMonth, stringResource(Res.string.meals_next_month, it.summary()), it)
         }
         ScanTimeLine(scanTime)
     }

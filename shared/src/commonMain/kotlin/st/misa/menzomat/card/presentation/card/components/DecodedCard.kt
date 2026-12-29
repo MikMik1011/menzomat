@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import st.misa.menzomat.card.domain.model.asOf
 import st.misa.menzomat.card.domain.model.mealsToday
+import st.misa.menzomat.card.domain.model.nextMonthMeals
 import st.misa.menzomat.card.presentation.card.CardActions
 import st.misa.menzomat.card.presentation.card.CardContent
 import st.misa.menzomat.card.presentation.card.scanTime
@@ -20,6 +21,7 @@ internal fun DecodedCard(content: CardContent.Decoded, actions: CardActions, isW
     val (today, zone) = rememberToday()
     val card = remember(content.card, today) { content.card.copy(validity = content.card.validity?.asOf(today)) }
     val meals = mealsToday(card, content.carriesMealsOver, today)
+    val nextMonth = nextMonthMeals(card, meals, content.nextMonthOnSaleFrom, today)
     val scanTime = remember(content.dump, today, zone) { scanTime(content.dump.readAtEpochMillis, today, zone) }
     Column(verticalArrangement = Arrangement.spacedBy(spacing.medium)) {
         HolderHeader(card)
@@ -29,7 +31,7 @@ internal fun DecodedCard(content: CardContent.Decoded, actions: CardActions, isW
         if (isWide) {
             if (content.isLowConfidence) LowConfidenceNote(content.profile.name)
             PairRow(spacing.medium) {
-                MealsHero(card, meals, scanTime)
+                MealsHero(card, meals, nextMonth, scanTime)
                 DetailsSection(card)
             }
             PairRow(spacing.medium) {
@@ -37,7 +39,7 @@ internal fun DecodedCard(content: CardContent.Decoded, actions: CardActions, isW
                 ExtrasSection(card)
             }
         } else {
-            MealsHero(card, meals, scanTime)
+            MealsHero(card, meals, nextMonth, scanTime)
             AccountSection(card)
             if (content.isLowConfidence) LowConfidenceNote(content.profile.name)
             DetailsSection(card)

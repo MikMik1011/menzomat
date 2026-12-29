@@ -64,6 +64,7 @@ class CardViewModelTest {
         override val id: String,
         private val score: Int,
         override val carriesMealsOver: Boolean = false,
+        override val nextMonthOnSaleFrom: Int? = null,
         private val faculty: Faculty? = null,
     ) : CardProfile {
         override val displayName = "University $id"
@@ -120,6 +121,14 @@ class CardViewModelTest {
         val seen = states(viewModel(StubProfile("ns", 100, carriesMealsOver = true)))
 
         assertTrue(assertIs<CardContent.Decoded>(seen.last().content).carriesMealsOver)
+    }
+
+    @Test
+    fun `the decoded card says when its profile sells the next month`() = runTest {
+        repository.dump.value = dump
+        val seen = states(viewModel(StubProfile("bg", 100, nextMonthOnSaleFrom = 27)))
+
+        assertEquals(27, assertIs<CardContent.Decoded>(seen.last().content).nextMonthOnSaleFrom)
     }
 
     @Test
