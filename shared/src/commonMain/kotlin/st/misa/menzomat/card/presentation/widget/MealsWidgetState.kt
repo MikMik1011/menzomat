@@ -69,8 +69,8 @@ fun mealsWidgetState(decoded: DecodedDump?, now: LocalDateTime): MealsWidgetStat
                 nextMeal = nextMeal(profile.mealSchedule ?: MealSchedule.DEFAULT, now),
                 mealsLeftToBuy = card.mealsLeftToBuy?.takeIf { isCurrent },
                 nextMonthMeals = nextMonth,
-                nextMonthShownAt = profile.nextMonthOnSaleFrom
-                    ?.let { LocalDate(now.year, now.month, it) }
+                // A short month may not have the day at all.
+                nextMonthShownAt = now.date.yearMonth.days.firstOrNull { it.day == profile.nextMonthOnSaleFrom }
                     ?.takeIf { nextMonth == null && it > now.date && nextMonthOn(it) != null }
                     ?.atTime(LocalTime(0, 0)),
             )

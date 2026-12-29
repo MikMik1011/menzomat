@@ -19,6 +19,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -28,6 +32,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.MealsToday
@@ -102,7 +107,12 @@ internal fun MealsHero(card: StudentCard, mealsToday: MealsToday?, nextMonth: Me
 @Composable
 private fun ScanTimeLine(scanTime: ScanTime) {
     val dates = LocalPlatformServices.current.dateFormatter
-    val time = dates.time(scanTime.time)
+    var time by remember(dates, scanTime) { mutableStateOf(dates.time(scanTime.time)) }
+    // The phone's 12 or 24 hour setting can change while the app is in the background.
+    LifecycleResumeEffect(dates, scanTime) {
+        time = dates.time(scanTime.time)
+        onPauseOrDispose {}
+    }
     val text = when (scanTime) {
         is ScanTime.Today -> stringResource(Res.string.scanned_today, time)
         is ScanTime.Yesterday -> stringResource(Res.string.scanned_yesterday, time)

@@ -129,7 +129,7 @@ private val ExtraLineIconGap = 2.dp
 private val ExtraLineGap = 6.dp
 private val ExtraLineTopGap = 2.dp
 
-/** Under a meal's name in a 1×3 or a 2×3: the meals left to buy and, when there are any, those for next month. */
+/** Under a meal's name in a 1×3 or a 2×3: the meals left to buy and, when they are shown, those for next month. */
 private class ExtraLine(val mealsLeftToBuy: MealBalance, val nextMonthMeals: MealBalance?)
 
 /** The extra lines to try, the fullest first: with next month, then left to buy alone. */
@@ -405,8 +405,8 @@ private val ExtraRowGap = 8.dp
 private val ExtraRowIconGap = 4.dp
 
 /**
- * Left to buy, and next month when there are meals for it, from 3 rows on or on the lock screen ([showsExtraRows]). A
- * row that would crowd the counters (at a large font size) is left out, next month first.
+ * Left to buy, and next month when it is shown, from 3 rows on or on the lock screen ([showsExtraRows]). A row that
+ * would crowd the counters (at a large font size) is left out, next month first.
  */
 private fun TextMeasure.extraRows(state: MealsWidgetState.Meals, size: DpSize, strings: WidgetStrings, isOnLockScreen: Boolean): ExtraRows? {
     if (!showsExtraRows(size.height, WidgetBreakpoints.rows, isOnLockScreen)) return null

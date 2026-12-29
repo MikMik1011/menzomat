@@ -111,6 +111,13 @@ class MealsWidgetStateTest {
     }
 
     @Test
+    fun `the widget does not wait for a sale on a day the month does not have`() {
+        val evening = LocalDateTime(2027, 2, 10, 21, 0)
+        val empty = card.copy(balanceMonth = YearMonth(2027, 2), nextMonthMeals = MealBalance.NONE)
+        assertEquals(state(empty, evening).refreshAt(evening), state(empty, evening, nextMonthOnSaleFrom = 30).refreshAt(evening))
+    }
+
+    @Test
     fun `the next meal follows the profile hours`() {
         val lateLunch = ServingWindow(LocalTime(11, 0), LocalTime(16, 0))
         val schedule = MealSchedule.DEFAULT.copy(lunch = lateLunch)

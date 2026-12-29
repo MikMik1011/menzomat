@@ -39,6 +39,7 @@ import st.misa.menzomat.card.presentation.widget.mealsWidgetState
 import st.misa.menzomat.card.presentation.widget.refreshAt
 import st.misa.menzomat.card.presentation.widget.widgetInputs
 import st.misa.menzomat.ui.platform.AndroidDateFormatter
+import st.misa.menzomat.ui.platform.DateFormatter
 import kotlin.time.Clock
 
 /** The widget picker's entries, one receiver each: the span a widget starts at, and the size its preview is drawn for. */
@@ -76,7 +77,6 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val koin = KoinPlatform.getKoin()
         val inputs = widgetInputs(koin.get(), koin.get())
-        val dates = AndroidDateFormatter(context)
         val openApp = openAppAction(context)
         val textMeasure = PaintTextMeasure(context)
         val manager = AppWidgetManager.getInstance(context)
@@ -95,10 +95,12 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
         // The words are loaded again when the time is read again, which a language change also asks for.
         val inputsAndWords = combine(inputs, WidgetClock.changes.map { WidgetStrings.load() }, ::Pair)
         val shownUpdates = inputsAndWords.transformLatest { (input, strings) ->
+            // Made together with the words, since it reads the language only then.
+            val dates = AndroidDateFormatter(context)
             while (true) {
                 val now = localNow()
                 val state = mealsWidgetState(input.stored.decoded, now)
-                emit(Shown(input, state, strings))
+                emit(Shown(input, state, strings, dates))
                 val refreshAt = state.refreshAt(now)
                 // The alarm redraws the widget once this session is over; while it lasts, so does this.
                 WidgetRefresh.schedule(context, refreshAt)
@@ -116,7 +118,7 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
                 val placement by placements.collectAsState()
                 val input = current.input
                 WidgetContent(
-                    current.state, widgetColors(context, input.themeMode, input.useDynamicColor), current.strings, dates, textMeasure,
+                    current.state, widgetColors(context, input.themeMode, input.useDynamicColor), current.strings, current.dates, textMeasure,
                     placement, openApp,
                 )
             }
@@ -144,7 +146,7 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
 }
 
 /** What a session shows, for every size: worked out from [input] at the time read last, in the words loaded last. */
-private class Shown(val input: WidgetInput, val state: MealsWidgetState, val strings: WidgetStrings)
+private class Shown(val input: WidgetInput, val state: MealsWidgetState, val strings: WidgetStrings, val dates: DateFormatter)
 
 /** Where a widget is and the real size it was last shown at for each size sent to the launcher. */
 internal data class Placement(val realSizeByBreakpoint: Map<DpSize, DpSize>, val isOnLockScreen: Boolean) {

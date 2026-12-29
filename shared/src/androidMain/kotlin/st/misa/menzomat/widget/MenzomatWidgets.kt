@@ -84,8 +84,8 @@ object MenzomatWidgets {
     }
 
     /**
-     * A meal stopped being served or a month began, or the phone's clock, time zone or language changed: redraws every
-     * placed widget for the time now, in the language now. For the refresh receiver.
+     * A meal stopped being served, next month's meals went on sale or a month began, or the phone's clock, time zone or
+     * language changed: redraws every placed widget for the time now, in the language now. For the refresh receiver.
      */
     fun refresh(receiver: BroadcastReceiver, context: Context) {
         WidgetClock.changes.update { it + 1 }
