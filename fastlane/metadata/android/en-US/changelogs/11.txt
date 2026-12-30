@@ -1,0 +1,6 @@
+- Under your meals, it now also says when the card was last scanned.
+- Full-width and lock screen widgets are easier to read, and show how many meals you can still buy and how many you have for next month.
+- If your phone is in Serbian Cyrillic, Menzomat now is too.
+- From Android 13, you can choose a language just for Menzomat in the phone's settings.
+- Belgrade: from the 27th, you can see next month's meals even while you have none yet.
+- Belgrade: added the Faculty of Education.

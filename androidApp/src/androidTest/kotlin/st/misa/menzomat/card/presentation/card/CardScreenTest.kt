@@ -44,8 +44,11 @@ import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.todayIn
+import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.junit.Rule
@@ -92,17 +95,23 @@ import st.misa.menzomat.shared.resources.meals_dinner
 import st.misa.menzomat.shared.resources.meals_left_to_buy
 import st.misa.menzomat.shared.resources.meals_line
 import st.misa.menzomat.shared.resources.meals_lunch
+import st.misa.menzomat.shared.resources.meals_next_month
 import st.misa.menzomat.shared.resources.nfc_disabled_action
 import st.misa.menzomat.shared.resources.nfc_disabled_title
 import st.misa.menzomat.shared.resources.profile_auto
 import st.misa.menzomat.shared.resources.profile_better_keep
 import st.misa.menzomat.shared.resources.profile_better_switch
 import st.misa.menzomat.shared.resources.profile_better_title
+import st.misa.menzomat.shared.resources.profile_bg
 import st.misa.menzomat.shared.resources.profile_low_confidence
+import st.misa.menzomat.shared.resources.profile_ns
 import st.misa.menzomat.shared.resources.profile_picker_title
 import st.misa.menzomat.shared.resources.raw_save
 import st.misa.menzomat.shared.resources.prompt_title
 import st.misa.menzomat.shared.resources.reading_title
+import st.misa.menzomat.shared.resources.scanned_earlier
+import st.misa.menzomat.shared.resources.scanned_today
+import st.misa.menzomat.shared.resources.scanned_yesterday
 import st.misa.menzomat.shared.resources.unrecognized_pick
 import st.misa.menzomat.shared.resources.unrecognized_title
 import st.misa.menzomat.shared.resources.warning_line
@@ -130,7 +139,8 @@ class CardScreenTest {
     private val candidates = listOf(ProfileCandidate(ns, 100), ProfileCandidate(other, 0))
 
     private val card = StudentCard(
-        holder = Holder("Ana", "Anić"),
+        // A name that stays in Latin with the phone in Cyrillic too.
+        holder = Holder("Alex", "Anić"),
         cardNumber = "212503034",
         institution = Institution("Novi Sad", studyYear = 3, studentId = "209/22"),
         meals = MealBalance(breakfast = 1, lunch = 0, dinner = 2),
@@ -199,7 +209,7 @@ class CardScreenTest {
         rule.onNodeWithContentDescription("${string(Res.string.meals_breakfast)}: 1").assertIsDisplayed()
         rule.onNodeWithContentDescription("${string(Res.string.meals_lunch)}: 0").assertIsDisplayed()
         rule.onNodeWithContentDescription("${string(Res.string.meals_dinner)}: 2").assertIsDisplayed()
-        rule.onNodeWithText("Ana Anić").assertIsDisplayed()
+        rule.onNodeWithText("Alex Anić").assertIsDisplayed()
     }
 
     @Test
@@ -209,6 +219,51 @@ class CardScreenTest {
 
         val summary = string(Res.string.meals_line, 31, 28, 21)
         rule.onNodeWithContentDescription(string(Res.string.meals_left_to_buy, summary)).assertIsDisplayed()
+    }
+
+    @Test
+    fun anEmptyNextMonthShowsOnceItsMealsAreOnSale() {
+        val state = decoded(card = card.copy(nextMonthMeals = MealBalance.NONE)).copy(nextMonthOnSaleFrom = 1)
+        show(CardUiState(isLoaded = true, content = state))
+
+        val summary = string(Res.string.meals_line, 0, 0, 0)
+        rule.onNodeWithContentDescription(string(Res.string.meals_next_month, summary)).assertIsDisplayed()
+    }
+
+    private fun scannedAt(daysAgo: Int, card: StudentCard = this.card): CardUiState {
+        val readAt = today.plus(DatePeriod(days = -daysAgo)).atTime(17, 55).toInstant(TimeZone.currentSystemDefault())
+        return CardUiState(isLoaded = true, content = decoded(card = card).copy(dump = dump.copy(readAtEpochMillis = readAt.toEpochMilliseconds())))
+    }
+
+    @Test
+    fun theScanTimeIsTheLastThingOnTheMealsCard() {
+        show(scannedAt(daysAgo = 0, card = card.copy(mealsLeftToBuy = MealBalance(31, 28, 21), nextMonthMeals = MealBalance(1, 2, 3))))
+
+        val line = rule.onNodeWithText(string(Res.string.scanned_today, "17:55")).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val nextMonth = string(Res.string.meals_next_month, string(Res.string.meals_line, 1, 2, 3))
+        assertTrue(line.top > rule.onNodeWithContentDescription(nextMonth).getUnclippedBoundsInRoot().bottom)
+    }
+
+    @Test
+    fun aCardScannedYesterdaySaysSo() {
+        show(scannedAt(daysAgo = 1))
+        rule.onNodeWithText(string(Res.string.scanned_yesterday, "17:55")).assertIsDisplayed()
+    }
+
+    @Test
+    fun aCardScannedEarlierSaysOnWhichDay() {
+        show(scannedAt(daysAgo = 12))
+        rule.onNodeWithText(string(Res.string.scanned_earlier, today.plus(DatePeriod(days = -12)).toString(), "17:55")).assertIsDisplayed()
+    }
+
+    @Test
+    fun theScanTimeStaysOnceTheRowsOfAPassedMonthAreGone() {
+        val lastMonth = today.plus(DatePeriod(months = -1)).yearMonth
+        val leftToBuy = MealBalance(31, 28, 21)
+        show(scannedAt(daysAgo = 0, card = card.copy(balanceMonth = lastMonth, mealsLeftToBuy = leftToBuy)))
+
+        rule.onNodeWithText(string(Res.string.scanned_today, "17:55")).assertIsDisplayed()
+        rule.onNodeWithContentDescription(string(Res.string.meals_left_to_buy, string(Res.string.meals_line, 31, 28, 21))).assertDoesNotExist()
     }
 
     @Test
@@ -230,7 +285,7 @@ class CardScreenTest {
         show(CardUiState(isLoaded = true, content = CardContent.Unrecognized(dump, candidates)), actions)
 
         rule.onNodeWithText(string(Res.string.unrecognized_pick)).performScrollTo().performClick()
-        rule.onNodeWithText(other.name).performClick()
+        rule.onNodeWithText(string(Res.string.profile_bg)).performClick()
 
         assertEquals(listOf<ProfileSelection>(ProfileSelection.Manual("bg")), actions.selections)
     }
@@ -251,7 +306,7 @@ class CardScreenTest {
         val actions = RecordingActions()
         show(CardUiState(isLoaded = true, content = decoded(isAuto = false, betterMatch = ProfileCandidate(ns, 100))), actions)
 
-        rule.onNodeWithText(string(Res.string.profile_better_title, ns.name)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.profile_better_title, string(Res.string.profile_ns))).assertIsDisplayed()
         rule.onNodeWithText(string(Res.string.profile_better_switch)).performClick()
 
         assertEquals(listOf<ProfileSelection>(ProfileSelection.Auto), actions.selections)
@@ -277,7 +332,7 @@ class CardScreenTest {
     @Test
     fun forcedProfileThatDoesNotMatchIsFlagged() {
         show(CardUiState(isLoaded = true, content = decoded(isLowConfidence = true)))
-        rule.onNodeWithText(string(Res.string.profile_low_confidence, ns.name)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.profile_low_confidence, string(Res.string.profile_ns))).assertIsDisplayed()
     }
 
     @Test
@@ -450,7 +505,7 @@ class CardScreenTest {
             }
         }
         val title = rule.onNodeWithText(string(Res.string.card_title)).getUnclippedBoundsInRoot()
-        val name = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+        val name = rule.onNodeWithText("Alex Anić").getUnclippedBoundsInRoot()
         assertEquals(name.left.value, title.left.value, absoluteTolerance = 1f)
     }
 
@@ -507,7 +562,7 @@ class CardScreenTest {
         val actions = RecordingActions()
         val choices = CardChoices(
             listOf(
-                StudentOption(StudentOption.UNSAVED, "Ana Anić", Faculty(4, "ns-pmf"), "209/22", ns),
+                StudentOption(StudentOption.UNSAVED, "Alex Anić", Faculty(4, "ns-pmf"), "209/22", ns),
                 StudentOption(7, "Marko Marković", Faculty(4, "ns-pmf"), "15/23", ns),
             ),
             shownId = StudentOption.UNSAVED,
@@ -515,8 +570,8 @@ class CardScreenTest {
         show(CardUiState(isLoaded = true, content = decoded(), cardChoices = choices), actions)
         rule.onNodeWithText("Marko Marković").assertDoesNotExist()
 
-        rule.onNodeWithText("Ana Anić").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).performClick()
-        rule.onNode(isSelected()).assertTextEquals("Ana Anić", "209/22 · Novi Sad")
+        rule.onNodeWithText("Alex Anić").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).performClick()
+        rule.onNode(isSelected()).assertTextEquals("Alex Anić", "209/22 · Novi Sad")
         rule.onNodeWithText("Marko Marković").performClick()
 
         assertEquals(listOf(7L), actions.opened)
@@ -552,7 +607,7 @@ class CardScreenTest {
     @Test
     fun withoutAnotherCardTheNameIsNotAButton() {
         show(CardUiState(isLoaded = true, content = decoded()))
-        rule.onNodeWithText("Ana Anić").assertHasNoClickAction()
+        rule.onNodeWithText("Alex Anić").assertHasNoClickAction()
     }
 
     @Test
@@ -682,11 +737,11 @@ class CardScreenTest {
                 }
             }
         }
-        val before = rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot()
+        val before = rule.onNodeWithText("Alex Anić").getUnclippedBoundsInRoot()
 
         state.value = state.value.copy(isReading = true)
 
-        assertEquals(before, rule.onNodeWithText("Ana Anić").getUnclippedBoundsInRoot())
+        assertEquals(before, rule.onNodeWithText("Alex Anić").getUnclippedBoundsInRoot())
         rule.onNodeWithContentDescription("${string(Res.string.meals_dinner)}: 2").performScrollTo()
         rule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
     }

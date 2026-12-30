@@ -8,6 +8,8 @@
 A port of StudentCenterProfile (shared/src/commonMain/.../card/data/profile/studentcenter/), in English.
 When the profile changes, change this too. The holder's national id is never decoded, as in the app.
 """
+from __future__ import annotations  # `int | None` below, on Python 3.9 and older
+
 import argparse
 import json
 import sys
@@ -42,6 +44,7 @@ class Center:
     name: str
     faculties: dict  # faculty id -> English name
     carries_meals_over: bool  # meals left at the end of a month still count through the next one
+    next_month_on_sale_from: int | None  # day of the month; None where the card never holds next month
     writes_card_expiry: bool  # file 0x01 holds the card's own expiry, so the yearly renewal is a year earlier
 
 
@@ -62,11 +65,12 @@ CENTERS = [
         17: "Faculty of Organizational Sciences",
         19: "Faculty of Pharmacy",
         23: "Faculty of Forestry",
+        27: "Faculty of Education",
         29: "Faculty of Physics",
         32: "Faculty of Mathematics",
         42: "School of Electrical and Computer Engineering of Applied Studies",
         58: "Faculty of Biology",
-    }, carries_meals_over=False,
+    }, carries_meals_over=False, next_month_on_sale_from=27,
        writes_card_expiry=False),
     Center(0x02, "ns", "Novi Sad", {
         1: "Faculty of Technical Sciences",
@@ -80,7 +84,7 @@ CENTERS = [
         15: "Faculty of Economics",
         21: "Higher Education Technical School of Professional Studies",
         24: "Faculty of Sport and Physical Education",
-    }, carries_meals_over=True,
+    }, carries_meals_over=True, next_month_on_sale_from=None,
        writes_card_expiry=True),
 ]
 
@@ -390,7 +394,8 @@ def format_card(card, center, today):
         if state == "current":
             if bal["left_to_buy"]:
                 rows.append(("Left to buy", bal["left_to_buy"]))
-            if any(bal["next_month"].values()):
+            on_sale = center.next_month_on_sale_from is not None and today.day >= center.next_month_on_sale_from
+            if any(bal["next_month"].values()) or on_sale:
                 rows.append(("Next month", bal["next_month"]))
         out.append(f"  {'':<12}{'Breakfast':>10}{'Lunch':>8}{'Dinner':>8}")
         out += [f"  {label:<12}{m['breakfast']:>10}{m['lunch']:>8}{m['dinner']:>8}" for label, m in rows]

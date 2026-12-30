@@ -55,6 +55,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import st.misa.menzomat.card.domain.model.ProfileSelection
 import st.misa.menzomat.card.domain.model.ThemeMode
+import st.misa.menzomat.card.presentation.profileName
 import st.misa.menzomat.card.presentation.rememberBugReportDraft
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.about_report
@@ -199,7 +200,7 @@ private fun ProfileSection(state: SettingsUiState, actions: SettingsActions) {
         )
         state.profiles.forEach { profile ->
             ChoiceRow(
-                title = profile.name,
+                title = profileName(profile.id, profile.name),
                 selected = (selection as? ProfileSelection.Manual)?.profileId == profile.id,
                 onClick = { actions.onSelectProfile(ProfileSelection.Manual(profile.id)) },
             )

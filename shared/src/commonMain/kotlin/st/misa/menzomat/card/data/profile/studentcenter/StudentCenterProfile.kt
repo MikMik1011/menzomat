@@ -43,6 +43,7 @@ internal class StudentCenterProfile(private val center: StudentCenter) : CardPro
     override val mealSchedule = center.mealSchedule
     override val carriesMealsOver = center.carriesMealsOver
     override val hasTenDayPeriods = center.hasTenDayPeriods
+    override val nextMonthOnSaleFrom = center.nextMonthOnSaleFrom
 
     override fun faculty(id: Int) = Faculty(id, center.facultyKeys[id])
 

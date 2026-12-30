@@ -39,6 +39,7 @@ import st.misa.menzomat.card.presentation.widget.mealsWidgetState
 import st.misa.menzomat.card.presentation.widget.refreshAt
 import st.misa.menzomat.card.presentation.widget.widgetInputs
 import st.misa.menzomat.ui.platform.AndroidDateFormatter
+import st.misa.menzomat.ui.platform.DateFormatter
 import kotlin.time.Clock
 
 /** The widget picker's entries, one receiver each: the span a widget starts at, and the size its preview is drawn for. */
@@ -76,7 +77,6 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val koin = KoinPlatform.getKoin()
         val inputs = widgetInputs(koin.get(), koin.get(), koin.get(), koin.get())
-        val dates = AndroidDateFormatter()
         val openApp = openAppAction(context)
         val textMeasure = PaintTextMeasure(context)
         val manager = AppWidgetManager.getInstance(context)
@@ -88,16 +88,18 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
                 val options = manager.getAppWidgetOptions(appWidgetId)
                 // A running session draws the new sizes by itself; the other widgets may need a session for them.
                 if (WidgetGridStore.learn(context, appWidgetId, options)) MenzomatWidgets.redrawAll(context)
-                sizeMemory.rememberRealSizes(appWidgetId, options.realWidgetSizes())
+                sizeMemory.rememberRealSizes(appWidgetId, options.realWidgetSizes(), options.isOnLockScreen)
             }
             .flowOn(Dispatchers.IO)
         // The words are loaded again when the time is read again, which a language change also asks for.
         val inputsAndWords = combine(inputs, WidgetClock.changes.map { WidgetStrings.load() }, ::Pair)
         val shownUpdates = inputsAndWords.transformLatest { (input, strings) ->
+            // Made together with the words, since it reads the language only then.
+            val dates = AndroidDateFormatter(context)
             while (true) {
                 val now = localNow()
                 val state = mealsWidgetState(input.stored.decoded, now)
-                emit(Shown(input, state, strings))
+                emit(Shown(input, state, strings, dates))
                 val refreshAt = state.refreshAt(now)
                 // The alarm redraws the widget once this session is over; while it lasts, so does this.
                 WidgetRefresh.schedule(context, refreshAt)
@@ -115,7 +117,7 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
                 val realSizeByBreakpoint by realSizes.collectAsState()
                 val input = current.input
                 WidgetContent(
-                    current.state, widgetColors(context, input.themeMode, input.useDynamicColor), current.strings, dates, textMeasure,
+                    current.state, widgetColors(context, input.themeMode, input.useDynamicColor), current.strings, current.dates, textMeasure,
                     realSizeByBreakpoint, openApp,
                 )
             }
@@ -126,7 +128,7 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         val settings = KoinPlatform.getKoin().get<SettingsRepository>().settings.first()
         val strings = WidgetStrings.load()
-        val dates = AndroidDateFormatter()
+        val dates = AndroidDateFormatter(context)
         val now = localNow()
         val sample = MealsWidgetState.Meals(
             balanceMonth = now.date.yearMonth,
@@ -143,7 +145,7 @@ class MenzomatWidget(entry: WidgetPickerEntry = WidgetPickerEntry.MealsLarge) : 
 }
 
 /** What a session shows, for every size: worked out from [input] at the time read last, in the words loaded last. */
-private class Shown(val input: WidgetInput, val state: MealsWidgetState, val strings: WidgetStrings)
+private class Shown(val input: WidgetInput, val state: MealsWidgetState, val strings: WidgetStrings, val dates: DateFormatter)
 
 /** Like the launcher icon: brings an open app to the front. The app reads a card only while it is open. */
 private fun openAppAction(context: Context): Action? =

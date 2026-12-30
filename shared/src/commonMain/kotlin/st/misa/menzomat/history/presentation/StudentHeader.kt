@@ -22,10 +22,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import org.jetbrains.compose.resources.stringResource
+import st.misa.menzomat.card.presentation.holderName
 import st.misa.menzomat.history.presentation.components.rememberUnlessLeft
-import st.misa.menzomat.shared.resources.Res
-import st.misa.menzomat.shared.resources.holder_unknown
 import st.misa.menzomat.ui.components.ExpandChevron
 import st.misa.menzomat.ui.components.ZERO_WIDTH_SPACE
 import st.misa.menzomat.ui.components.breakAfterHyphens
@@ -80,7 +78,7 @@ private fun HeaderLines(name: String?, lines: List<String>, nameEnd: (@Composabl
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
     ) {
-        Name(name ?: stringResource(Res.string.holder_unknown), Modifier.weight(1f, fill = false))
+        Name(holderName(name), Modifier.weight(1f, fill = false))
         nameEnd?.invoke()
     }
     lines.forEach { Text(it, style = MaterialTheme.typography.titleMedium) }
