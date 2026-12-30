@@ -8,6 +8,7 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.LabeledIntent
 import android.content.pm.PackageManager
@@ -19,6 +20,7 @@ import android.nfc.NfcAdapter
 import android.os.Build
 import android.os.Parcelable
 import android.provider.Settings
+import android.text.format.DateFormat as ClockFormat
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -30,8 +32,10 @@ import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toJavaLocalTime
 import java.io.File
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -56,7 +60,7 @@ fun androidPlatformServices(
     nfcSettings = AndroidNfcSettings(activity),
     cardTapOpening = AndroidCardTapOpening(activity, cardTapActivity),
     widgetPinner = AndroidWidgetPinner(activity, widgetReceiver),
-    dateFormatter = AndroidDateFormatter(),
+    dateFormatter = AndroidDateFormatter(activity),
     theme = AndroidThemePlatform(),
     appInfo = AppInfo(activity.appVersionName()),
 )
@@ -246,10 +250,15 @@ private val LEADING_ZERO = Regex("""\b0(?=\d)""")
 
 private const val MILLIS_PER_DAY = 86_400_000L
 
-/** Reads the phone's locale when created, so create one per screen or widget update. */
-internal class AndroidDateFormatter : DateFormatter {
+/** Reads the app's locale when created, so create one per screen or widget update. */
+internal class AndroidDateFormatter(private val context: Context) : DateFormatter {
     private val locale = Locale.getDefault()
     private val medium = mediumDateFormatter(locale)
+
+    override fun time(time: LocalTime): String {
+        val skeleton = if (ClockFormat.is24HourFormat(context)) "Hm" else "hm"
+        return DateTimeFormatter.ofPattern(ClockFormat.getBestDateTimePattern(locale, skeleton), locale).format(time.toJavaLocalTime())
+    }
 
     override fun mediumDate(date: LocalDate): String = medium.format(date.toJavaLocalDate())
 

@@ -20,7 +20,7 @@ internal class StudentCenter(
      * Faculty id (first byte of file 0x07) to the key the app words in each language. The ids are per city:
      * 6 is Agriculture in Novi Sad and Electrical Engineering in Belgrade, so every key starts with [profileId]
      * and a dash (`bg-etf`). Other ids show as "Faculty N".
-     * Add the name in both string files and in `knownFacultyName` when adding one here.
+     * Add the name in every strings file and in `knownFacultyName` when adding one here.
      */
     val facultyKeys: Map<Int, String>,
     val mealSchedule: MealSchedule,
@@ -28,6 +28,8 @@ internal class StudentCenter(
     val carriesMealsOver: Boolean,
     /** Whether left to buy falls on the 11th and the 21st by what was not bought until then. */
     val hasTenDayPeriods: Boolean,
+    /** The day of the month from which next month's meals are sold; null where the card never holds them. */
+    val nextMonthOnSaleFrom: Int?,
     /**
      * Whether file 0x01 holds the day the card itself expires, two years after it is issued, instead of the day
      * it must next be renewed. Cards are renewed yearly, so the renewal is a year before that expiry until the
@@ -64,6 +66,8 @@ internal object StudentCenters {
         carriesMealsOver = true,
         // Cards used after the 11th still had every meal of the month left to buy.
         hasTenDayPeriods = false,
+        // Novi Sad never fills in the next month.
+        nextMonthOnSaleFrom = null,
         writesCardExpiry = true,
     )
 
@@ -87,6 +91,7 @@ internal object StudentCenters {
             17 to "bg-fon", // Faculty of Organizational Sciences
             19 to "bg-farm", // Faculty of Pharmacy
             23 to "bg-sum", // Faculty of Forestry
+            27 to "bg-uf", // Faculty of Education (Učiteljski fakultet)
             29 to "bg-fiz", // Faculty of Physics
             32 to "bg-matf", // Faculty of Mathematics
             42 to "bg-viser", // VIŠER, a department of the Academy of Technical and Art Applied Studies (not part of the university)
@@ -102,6 +107,7 @@ internal object StudentCenters {
         carriesMealsOver = false,
         // A card that was never used had 21 of each left to buy on 11 December.
         hasTenDayPeriods = true,
+        nextMonthOnSaleFrom = 27,
         // Belgrade writes the first renewal date into file 0x01 and nothing when the card is renewed.
         writesCardExpiry = false,
     )

@@ -69,7 +69,10 @@ fun receiverOf(widget: PinnableWidget): Class<out MealsWidgetReceiver> = when (w
     PinnableWidget.MealsRows -> MealsRowsWidgetReceiver::class.java
 }
 
-/** The alarm set for when a meal stops being served or a month begins, and the phone's clock, time zone or language changing. */
+/**
+ * The alarm set for when a meal stops being served, next month's meals go on sale or a month begins, and the phone's
+ * clock, time zone or language changing.
+ */
 class WidgetRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = MenzomatWidgets.refresh(this, context)
 }

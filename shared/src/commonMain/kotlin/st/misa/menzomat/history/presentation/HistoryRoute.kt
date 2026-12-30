@@ -1,19 +1,15 @@
 package st.misa.menzomat.history.presentation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.datetime.todayIn
 import org.koin.compose.viewmodel.koinViewModel
 import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.history.domain.meals.CARD_TIME_ZONE
 import st.misa.menzomat.ui.platform.LocalPlatformServices
-import kotlin.time.Clock
+import st.misa.menzomat.ui.platform.rememberToday
 
 @Composable
 fun HistoryRoute(
@@ -26,13 +22,8 @@ fun HistoryRoute(
 ) {
     val platform = LocalPlatformServices.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var today by remember { mutableStateOf(Clock.System.todayIn(CARD_TIME_ZONE)) }
-    // Asked again each time the app comes back, since it can stay open over midnight.
-    LifecycleResumeEffect(viewModel) {
-        today = Clock.System.todayIn(CARD_TIME_ZONE)
-        viewModel.onToday(today)
-        onPauseOrDispose {}
-    }
+    val today = rememberToday(CARD_TIME_ZONE).date
+    LaunchedEffect(viewModel, today) { viewModel.onToday(today) }
     HistoryScreen(
         state = state,
         actions = viewModel,

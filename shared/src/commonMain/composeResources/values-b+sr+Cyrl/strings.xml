@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Card -->
+    <string name="card_title">Мензомат</string>
+    <string name="action_settings">Подешавања</string>
+    <string name="action_delete_data">Обриши картицу</string>
+    <string name="delete_data_title">Обрисати ову картицу?</string>
+    <string name="delete_data_confirm">Обриши</string>
+    <string name="delete_data_cancel">Откажи</string>
+
+    <string name="card_save">Сачувај картицу</string>
+    <string name="card_save_question">Сачувати картицу?</string>
+    <string name="card_save_question_meals">Сачувати картицу и оброке?</string>
+    <string name="card_save_confirm">Сачувај</string>
+    <string name="card_choices_show">Прикажи сачуване картице</string>
+
+    <string name="prompt_title">Прислони картицу</string>
+    <string name="reading_title">Читање картице…</string>
+
+    <string name="nfc_disabled_title">NFC је искључен</string>
+    <string name="nfc_disabled_action">Укључи NFC</string>
+    <string name="nfc_unavailable_title">NFC није доступан</string>
+
+    <string name="error_tag_lost">Веза са картицом је прекинута.</string>
+    <string name="error_not_desfire">Ово није MIFARE DESFire картица.</string>
+    <string name="error_no_apps">На картици нема података који се могу прочитати.</string>
+    <string name="error_not_stored">Картица није сачувана.</string>
+    <string name="error_communication">Грешка у комуникацији са картицом: %1$s</string>
+    <string name="error_communication_unknown">Грешка у комуникацији са картицом.</string>
+    <string name="error_dismiss">Затвори</string>
+
+    <string name="profile_picker_title">Профил картице</string>
+    <string name="profile_auto">Аутоматски</string>
+    <string name="profile_bg">Београд</string>
+    <string name="profile_ns">Нови Сад</string>
+    <string name="profile_better_title">Пребацити на %1$s?</string>
+    <string name="profile_better_switch">Пребаци</string>
+    <string name="profile_better_keep">Задржи</string>
+    <string name="profile_low_confidence">Картица не личи на профил „%1$s“.</string>
+    <string name="profile_close">Затвори</string>
+
+    <string name="unrecognized_title">Картица није препозната</string>
+    <string name="unrecognized_pick">Пробај са профилом…</string>
+
+    <string name="holder_unknown">Непознат корисник</string>
+    <string name="expiry_today">Картица истиче данас</string>
+    <string name="expiry_yesterday">Картица је истекла јуче</string>
+    <!-- The language of this file, which decides between the _one and _other texts: the phone's can be another one. -->
+    <string name="plural_rule">sr</string>
+    <string name="expiry_ago_one">Картица је истекла пре %1$d дан</string>
+    <string name="expiry_ago_other">Картица је истекла пре %1$d дана</string>
+    <string name="expiry_soon_one">Картица истиче за %1$d дан</string>
+    <string name="expiry_soon_other">Картица истиче за %1$d дана</string>
+    <string name="study_year">%1$d. година</string>
+    <string name="study_year_postgraduate">%1$d. година мастер/докторских</string>
+
+    <string name="meals_breakfast">Доручак</string>
+    <string name="meals_lunch">Ручак</string>
+    <string name="meals_dinner">Вечера</string>
+    <string name="meals_line">Доручак %1$d · Ручак %2$d · Вечера %3$d</string>
+    <string name="meals_left_to_buy">Још за куповину: %1$s</string>
+    <string name="meals_next_month">За следећи месец: %1$s</string>
+    <string name="meals_carried_over">Оброци пренети из прошлог месеца</string>
+    <string name="meals_expired">Ови оброци су истекли</string>
+    <!-- The space before the time does not break, so the time never stands alone on a line. -->
+    <string name="scanned_today">Очитано данас у&#160;%1$s</string>
+    <string name="scanned_yesterday">Очитано јуче у&#160;%1$s</string>
+    <string name="scanned_earlier">Очитано %1$s у&#160;%2$s</string>
+
+    <string name="cash_label">Новчано стање</string>
+    <string name="cash_value">%1$d дин.</string>
+    <string name="last_transaction_label">Последња трансакција</string>
+    <string name="transaction_purchase">Куповина / допуна</string>
+    <string name="meal_times">%1$s ×%2$d</string>
+
+    <string name="card_number">Број картице</string>
+    <string name="issued_on">Издата</string>
+    <string name="card_valid_until">Картица важи до</string>
+
+    <string name="warnings_title">Нека поља нису прочитана</string>
+    <string name="warnings_expand">Прикажи поља</string>
+    <string name="warnings_collapse">Сакриј поља</string>
+    <string name="warning_line">%1$s: %2$s</string>
+    <string name="extra_medical_check">Последњи систематски преглед</string>
+    <string name="extra_transaction_counter">Menza XP</string>
+    <string name="faculty_number">Факултет %1$d</string>
+    <string name="faculty_unknown">Непознат факултет</string>
+    <string name="faculty_report">Пријави</string>
+    <string name="faculty_ns_ftn">Факултет техничких наука</string>
+    <string name="faculty_ns_ff">Филозофски факултет</string>
+    <string name="faculty_ns_pmf">Природно-математички факултет</string>
+    <string name="faculty_ns_polj">Пољопривредни факултет</string>
+    <string name="faculty_ns_tf">Технолошки факултет</string>
+    <string name="faculty_ns_pf">Правни факултет</string>
+    <string name="faculty_ns_auns">Академија уметности</string>
+    <string name="faculty_ns_mf">Медицински факултет</string>
+    <string name="faculty_ns_ef">Економски факултет</string>
+    <string name="faculty_ns_vts">Висока техничка школа струковних студија</string>
+    <string name="faculty_ns_fsfv">Факултет спорта и физичког васпитања</string>
+    <string name="faculty_bg_arh">Архитектонски факултет</string>
+    <string name="faculty_bg_grf">Грађевински факултет</string>
+    <string name="faculty_bg_etf">Електротехнички факултет</string>
+    <string name="faculty_bg_mas">Машински факултет</string>
+    <string name="faculty_bg_mf">Медицински факултет</string>
+    <string name="faculty_bg_sf">Саобраћајни факултет</string>
+    <string name="faculty_bg_fon">Факултет организационих наука</string>
+    <string name="faculty_bg_viser">Висока школа електротехнике и рачунарства</string>
+    <string name="faculty_bg_bio">Биолошки факултет</string>
+    <string name="faculty_bg_ekof">Економски факултет</string>
+    <string name="faculty_bg_fiz">Физички факултет</string>
+    <string name="faculty_bg_matf">Математички факултет</string>
+    <string name="faculty_bg_fb">Факултет безбедности</string>
+    <string name="faculty_bg_sum">Шумарски факултет</string>
+    <string name="faculty_bg_polj">Пољопривредни факултет</string>
+    <string name="faculty_bg_stom">Стоматолошки факултет</string>
+    <string name="faculty_bg_tmf">Технолошко-металуршки факултет</string>
+    <string name="faculty_bg_farm">Фармацеутски факултет</string>
+    <string name="faculty_bg_uf">Учитељски факултет</string>
+    <string name="warning_truncated">подаци су прекратки</string>
+    <string name="warning_missing">фајл није пронађен</string>
+    <string name="warning_invalid">неисправна вредност: %1$s</string>
+    <string name="warning_unreadable">није могуће прочитати: %1$s</string>
+    <string name="warning_unreadable_unknown">није могуће прочитати</string>
+
+    <string name="raw_title">Сирови подаци</string>
+    <string name="raw_expand">Прикажи сирове податке</string>
+    <string name="raw_collapse">Сакриј сирове податке</string>
+    <string name="raw_app">Апликација %1$s</string>
+    <string name="raw_file">Фајл 0x%1$s · %2$s · %3$d B</string>
+    <string name="raw_file_unknown_size">Фајл 0x%1$s · %2$s</string>
+    <string name="raw_file_error">Фајл 0x%1$s није прочитан: %2$s</string>
+    <string name="raw_privacy">Извезени запис садржи личне податке.</string>
+    <string name="raw_share">Подели</string>
+    <string name="raw_copy">Копирај</string>
+    <string name="raw_save">Сачувај</string>
+    <string name="dump_copied">Копирано</string>
+    <string name="dump_saved">Сачувано</string>
+    <string name="dump_save_failed">Чување није успело</string>
+    <string name="report_subject">Мензомат пријава грешке %1$s</string>
+    <string name="report_university">Универзитет</string>
+    <string name="report_faculty">Факултет</string>
+    <string name="report_description">Опис грешке</string>
+    <string name="report_failed">Е-пошта се није отворила</string>
+    <string name="about_report">Пријави грешку</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Подешавања</string>
+    <string name="settings_back">Назад</string>
+
+    <string name="settings_profile_section">Профил картице</string>
+    <string name="settings_profile_auto">Аутоматски</string>
+
+    <string name="settings_quick_access_section">Брзи приступ</string>
+    <string name="settings_open_on_tap">Отвори прислањањем картице</string>
+    <string name="settings_widget_add">Додај виџет</string>
+    <string name="settings_widget_failed">Виџет није додат</string>
+    <!-- The two names are the ones in the system's widget picker (androidApp's strings.xml). -->
+    <string name="settings_widget_next_meal">Следећи оброк</string>
+    <string name="settings_widget_meals">Оброци</string>
+    <!-- Columns by rows of the home screen. -->
+    <string name="settings_widget_size">%1$d × %2$d</string>
+    <string name="settings_widget_size_description">%1$d пута %2$d</string>
+
+    <string name="settings_theme_section">Тема</string>
+    <string name="settings_theme_system">Системска</string>
+    <string name="settings_theme_light">Светла</string>
+    <string name="settings_theme_dark">Тамна</string>
+    <string name="settings_dynamic_color">Боје са позадине</string>
+
+    <string name="settings_about_section">О апликацији</string>
+    <string name="about_version">Верзија</string>
+    <string name="about_source">Изворни код</string>
+    <string name="about_tip">Части аутора ручком у мензи</string>
+
+    <string name="settings_legal_section">Правне информације</string>
+    <string name="legal_privacy">Политика приватности</string>
+    <string name="legal_terms">Услови коришћења</string>
+    <string name="legal_license">Лиценца</string>
+
+    <!-- History -->
+    <string name="nav_card">Картица</string>
+    <string name="nav_history">Историја</string>
+    <string name="history_title">Историја оброка</string>
+    <string name="history_about">Види шта једеш по данима и месецима.</string>
+    <string name="history_privacy">Све остаје на овом телефону. Ово можеш да промениш у сваком тренутку.</string>
+    <string name="history_turn_on">Укључи</string>
+    <string name="history_scan_every_meal">Прислони картицу после сваког оброка</string>
+    <string name="history_scan_every_meal_why">Иначе неки оброци могу да недостају или да буду без датума.</string>
+    <string name="history_got_it">Разумем</string>
+    <string name="history_save_name">Сачувати: %1$s?</string>
+    <string name="history_off">Историја је искључена</string>
+    <string name="history_month">Месец</string>
+    <string name="history_year">Година</string>
+    <string name="history_earlier">Раније</string>
+    <string name="history_later">Касније</string>
+    <string name="history_meals_one">оброк</string>
+    <string name="history_meals_other">оброка</string>
+    <string name="history_total">Укупно</string>
+    <string name="history_no_meals">Нема оброка</string>
+    <string name="history_undated">Без датума, %1$s</string>
+    <string name="history_start_notice">Оброци, %1$s</string>
+    <string name="history_start_enter">Унеси</string>
+    <string name="history_start_question">Колико неуписаних оброка, %1$s?</string>
+    <string name="history_start_change">Измени</string>
+    <string name="history_fewer">Мање, %1$s</string>
+    <string name="history_more">Више, %1$s</string>
+    <string name="history_not_known">није познато</string>
+    <string name="history_not_eaten">Није поједено: %1$s</string>
+    <string name="history_description">%1$s: %2$s</string>
+    <string name="history_weekdays">П У С Ч П С Н</string>
+    <string name="history_months">Јан Феб Мар Апр Мај Јун Јул Авг Сеп Окт Нов Дец</string>
+    <string name="history_delete">Обриши историју</string>
+    <string name="history_delete_title">Обрисати историју (%1$s)?</string>
+    <string name="history_streak">Тренутни низ</string>
+    <string name="history_streak_best">Најдужи низ</string>
+    <string name="history_days_one">%1$d дан</string>
+    <string name="history_days_other">%1$d дана</string>
+</resources>

@@ -55,6 +55,7 @@ import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.presentation.card.components.NfcDisabledCard
 import st.misa.menzomat.card.presentation.card.components.NfcUnavailableCard
 import st.misa.menzomat.card.presentation.card.components.facultyName
+import st.misa.menzomat.card.presentation.holderName
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.history.presentation.components.ModeSwitch
@@ -77,7 +78,6 @@ import st.misa.menzomat.shared.resources.history_privacy
 import st.misa.menzomat.shared.resources.history_save_name
 import st.misa.menzomat.shared.resources.history_title
 import st.misa.menzomat.shared.resources.history_turn_on
-import st.misa.menzomat.shared.resources.holder_unknown
 import st.misa.menzomat.shared.resources.nav_history
 import st.misa.menzomat.shared.resources.prompt_title
 import st.misa.menzomat.ui.components.ConfirmDialog
@@ -200,7 +200,7 @@ fun HistoryScreen(
     studentToDelete?.takeIf { id -> !state.isLoaded || state.students.any { it.id == id } }?.let { id ->
         ConfirmDialog(
             icon = Icons.Rounded.Delete,
-            title = stringResource(Res.string.history_delete_title, nameToDelete ?: stringResource(Res.string.holder_unknown)),
+            title = stringResource(Res.string.history_delete_title, holderName(nameToDelete)),
             confirmText = stringResource(Res.string.delete_data_confirm),
             dismissText = stringResource(Res.string.delete_data_cancel),
             onConfirm = {
@@ -301,7 +301,7 @@ private fun Body(
         )
     } else if (unsaved != null) {
         Notice(
-            text = stringResource(Res.string.history_save_name, unsaved.name ?: stringResource(Res.string.holder_unknown)),
+            text = stringResource(Res.string.history_save_name, holderName(unsaved.name)),
             icon = Icons.Rounded.History,
             tone = NoticeTone.Neutral,
             action = { NoticeTextAction(stringResource(Res.string.card_save_confirm), onClick = { actions.onSaveCard(unsaved.uid) }) },
@@ -438,7 +438,7 @@ private fun NoHistory(state: HistoryUiState, actions: HistoryActions, nfcStatus:
             }
             card != null -> {
                 Badge(Icons.Rounded.History)
-                Title(card.name ?: stringResource(Res.string.holder_unknown))
+                Title(holderName(card.name))
                 Button(onClick = { actions.onSaveCard(card.uid) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.card_save)) }
             }
             // As on the card screen, where a card cannot be tapped either.

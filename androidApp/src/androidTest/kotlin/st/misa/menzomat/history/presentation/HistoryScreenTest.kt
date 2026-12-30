@@ -1,6 +1,7 @@
 package st.misa.menzomat.history.presentation
 
 import android.content.res.Configuration
+import android.os.LocaleList
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -732,6 +733,24 @@ class HistoryScreenTest {
 
         shown.value = state().copy(selected = ana.copy(faculty = Faculty(77)))
         rule.onNodeWithText("Ana Anić").assertTextEquals("Ana Anić", string(Res.string.faculty_number, 77), "209/22 · Novi Sad")
+    }
+
+    @Test
+    fun withTheAppInCyrillicSoAreTheNameAndTheCity() {
+        val phones = LocaleList.getDefault()
+        LocaleList.setDefault(LocaleList.forLanguageTags("sr-Cyrl-RS"))
+        try {
+            showAtFixedSize { state(students = listOf(ana, marko)) }
+
+            rule.onNodeWithContentDescription("Обриши историју").performClick()
+            rule.onNodeWithText("Обрисати историју (Ана Анић)?").assertIsDisplayed()
+            rule.onNodeWithText("Откажи").performClick()
+
+            rule.onNodeWithText("Ана Анић").assertTextEquals("Ана Анић", "Природно-математички факултет", "209/22 · Нови Сад").performClick()
+            rule.onNodeWithText("Марко Марковић").assertTextEquals("Марко Марковић", "15/23 · Београд")
+        } finally {
+            LocaleList.setDefault(phones)
+        }
     }
 
     @Test
