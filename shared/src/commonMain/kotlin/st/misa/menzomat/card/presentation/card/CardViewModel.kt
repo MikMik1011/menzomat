@@ -243,7 +243,7 @@ class CardViewModel(
     override fun onReportUnknownFaculty() {
         val decoded = uiState.value.content as? CardContent.Decoded ?: return
         val faculty = decoded.unknownFaculty ?: return
-        _effects.trySend(CardEffect.ReportUnknownFaculty(decoded.profile.name, faculty.id, decoded.dump.toAttachment()))
+        _effects.trySend(CardEffect.ReportUnknownFaculty(decoded.profile, faculty.id, decoded.dump.toAttachment()))
     }
 
     /** False also when the saved cards take too long: History would then have nothing new to show. */
@@ -264,6 +264,7 @@ class CardViewModel(
                 ?.takeIf { it.profile.id != resolution.profile.id && it.score > resolution.score }
                 ?.toCandidate(),
             carriesMealsOver = resolution.profile.carriesMealsOver,
+            nextMonthOnSaleFrom = resolution.profile.nextMonthOnSaleFrom,
         )
         is DecodedDump.Unrecognized -> CardContent.Unrecognized(dump, resolution.candidates.map { it.toCandidate() })
     }

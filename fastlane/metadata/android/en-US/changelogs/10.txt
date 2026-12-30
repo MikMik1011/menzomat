@@ -1,0 +1,8 @@
+- Fixed crashes when the card was moved away too soon, when NFC stopped working, when storage was full, and in Settings on phones without widgets.
+- Novi Sad: added the Faculty of Sport and Physical Education.
+- Belgrade: added the Faculty of Physics.
+- Master's and doctoral years now share one label, since the card does not tell them apart.
+- The medical check-up is shown only if the card has a date.
+- Expired meals are easier to read.
+- Better screen reader support.
+- Added terms of service.

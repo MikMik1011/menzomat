@@ -63,9 +63,13 @@
     <string name="meals_next_month">Za sledeći mesec: %1$s</string>
     <string name="meals_carried_over">Obroci preneti iz prošlog meseca</string>
     <string name="meals_expired">Ovi obroci su istekli</string>
+    <!-- The space before the time does not break, so the time never stands alone on a line. -->
+    <string name="scanned_today">Očitano danas u&#160;%1$s</string>
+    <string name="scanned_yesterday">Očitano juče u&#160;%1$s</string>
+    <string name="scanned_earlier">Očitano %1$s u&#160;%2$s</string>
 
     <string name="cash_label">Novčano stanje</string>
-    <string name="cash_value">%1$d RSD</string>
+    <string name="cash_value">%1$d din.</string>
     <string name="last_transaction_label">Poslednja transakcija</string>
     <string name="transaction_purchase">Kupovina / dopuna</string>
     <string name="meal_times">%1$s ×%2$d</string>
@@ -112,6 +116,7 @@
     <string name="faculty_bg_stom">Stomatološki fakultet</string>
     <string name="faculty_bg_tmf">Tehnološko-metalurški fakultet</string>
     <string name="faculty_bg_farm">Farmaceutski fakultet</string>
+    <string name="faculty_bg_uf">Učiteljski fakultet</string>
     <string name="warning_truncated">podaci su prekratki</string>
     <string name="warning_missing">fajl nije pronađen</string>
     <string name="warning_invalid">neispravna vrednost: %1$s</string>

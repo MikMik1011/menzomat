@@ -90,6 +90,7 @@ class CardViewModelTest {
         override val id: String,
         private val score: Int,
         override val carriesMealsOver: Boolean = false,
+        override val nextMonthOnSaleFrom: Int? = null,
         private val faculty: Faculty? = null,
         private val holder: Holder? = null,
         private val studentId: String? = null,
@@ -197,6 +198,14 @@ class CardViewModelTest {
         val seen = states(viewModel(StubProfile("ns", 100, carriesMealsOver = true)))
 
         assertTrue(assertIs<CardContent.Decoded>(seen.last().content).carriesMealsOver)
+    }
+
+    @Test
+    fun `the decoded card says when its profile sells the next month`() = runTest {
+        repository.dump.value = dump
+        val seen = states(viewModel(StubProfile("bg", 100, nextMonthOnSaleFrom = 27)))
+
+        assertEquals(27, assertIs<CardContent.Decoded>(seen.last().content).nextMonthOnSaleFrom)
     }
 
     @Test
@@ -532,7 +541,7 @@ class CardViewModelTest {
 
         vm.onReportUnknownFaculty()
         val effect = assertIs<CardEffect.ReportUnknownFaculty>(vm.effects.first())
-        assertEquals("University ns", effect.university)
+        assertEquals("ns", effect.profile.id)
         assertEquals(7, effect.facultyId)
         assertEquals(dumpFileName(dump), effect.attachment.fileName)
         assertEquals("application/json", effect.attachment.mimeType)

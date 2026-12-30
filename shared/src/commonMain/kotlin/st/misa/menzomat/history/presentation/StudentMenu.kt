@@ -31,16 +31,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.Faculty
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.presentation.card.ProfileInfo
 import st.misa.menzomat.card.presentation.card.displayName
 import st.misa.menzomat.card.presentation.card.toInfo
+import st.misa.menzomat.card.presentation.holderName
 import st.misa.menzomat.card.presentation.profileName
 import st.misa.menzomat.history.domain.model.SavedStudent
-import st.misa.menzomat.shared.resources.Res
-import st.misa.menzomat.shared.resources.holder_unknown
 import st.misa.menzomat.ui.theme.ScreenInsets
 import st.misa.menzomat.ui.theme.spacing
 
@@ -165,7 +163,7 @@ private fun StudentRow(option: StudentOption, selected: Boolean, onClick: () -> 
             .padding(horizontal = spacing.medium, vertical = spacing.small),
     ) {
         Text(
-            option.name ?: stringResource(Res.string.holder_unknown),
+            holderName(option.name),
             style = MaterialTheme.typography.titleMedium,
             color = if (selected) colors.onSecondaryContainer else colors.onSurface,
         )
