@@ -24,8 +24,8 @@ android {
         applicationId = "st.misa.menzomat"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.0.1"
+        versionCode = 11
+        versionName = "1.0.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -89,6 +89,14 @@ android {
     // dependency list. The app bundle uploaded to Google Play keeps it.
     dependenciesInfo {
         includeInApk = false
+    }
+
+    // Google Play installs only the phone's languages otherwise. Android goes by what is installed, so Serbian chosen
+    // for the app alone on a phone in English would leave it in English.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 }
 

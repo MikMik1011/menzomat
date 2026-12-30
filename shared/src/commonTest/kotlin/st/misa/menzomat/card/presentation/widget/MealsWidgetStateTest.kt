@@ -44,7 +44,8 @@ class MealsWidgetStateTest {
         now: LocalDateTime = mondayNoon,
         schedule: MealSchedule? = null,
         carriesMealsOver: Boolean = false,
-    ) = mealsWidgetState(decode(StubProfile("a", 80, schedule, card, carriesMealsOver)), now)
+        nextMonthOnSaleFrom: Int? = null,
+    ) = mealsWidgetState(decode(StubProfile("a", 80, schedule, card, carriesMealsOver, nextMonthOnSaleFrom = nextMonthOnSaleFrom)), now)
 
     @Test
     fun `no stored card asks for a tap`() {
@@ -85,6 +86,35 @@ class MealsWidgetStateTest {
         val state = assertIs<MealsWidgetState.Meals>(state(card.copy(mealsLeftToBuy = empty, nextMonthMeals = empty)))
         assertEquals(empty, state.mealsLeftToBuy)
         assertNull(state.nextMonthMeals)
+    }
+
+    @Test
+    fun `an empty next month is shown once its meals are on sale as in the app`() {
+        val state = state(card.copy(nextMonthMeals = MealBalance.NONE), now = LocalDateTime(2026, 12, 27, 0, 0), nextMonthOnSaleFrom = 27)
+        assertEquals(MealBalance.NONE, meals(state).nextMonthMeals)
+    }
+
+    @Test
+    fun `the widget refreshes at midnight when the next month goes on sale`() {
+        val evening = LocalDateTime(2026, 12, 26, 21, 0)
+        val empty = card.copy(nextMonthMeals = MealBalance.NONE)
+        assertEquals(LocalDateTime(2026, 12, 27, 0, 0), state(empty, evening, nextMonthOnSaleFrom = 27).refreshAt(evening))
+    }
+
+    @Test
+    fun `the widget does not wait for a sale that changes nothing on it`() {
+        val evening = LocalDateTime(2026, 12, 26, 21, 0)
+        val bought = card.copy(nextMonthMeals = MealBalance(breakfast = 0, lunch = 10, dinner = 0))
+        val withoutRule = state(bought, evening).refreshAt(evening)
+        assertEquals(withoutRule, state(bought, evening, nextMonthOnSaleFrom = 27).refreshAt(evening))
+        assertEquals(withoutRule, state(card, evening, nextMonthOnSaleFrom = 27).refreshAt(evening))
+    }
+
+    @Test
+    fun `the widget does not wait for a sale on a day the month does not have`() {
+        val evening = LocalDateTime(2027, 2, 10, 21, 0)
+        val empty = card.copy(balanceMonth = YearMonth(2027, 2), nextMonthMeals = MealBalance.NONE)
+        assertEquals(state(empty, evening).refreshAt(evening), state(empty, evening, nextMonthOnSaleFrom = 30).refreshAt(evening))
     }
 
     @Test

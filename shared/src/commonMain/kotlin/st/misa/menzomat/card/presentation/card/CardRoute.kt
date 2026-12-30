@@ -15,6 +15,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.launch
 import okio.IOException
 import org.koin.compose.viewmodel.koinViewModel
+import st.misa.menzomat.card.presentation.getProfileName
 import st.misa.menzomat.card.presentation.rememberBugReportDraft
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.dump_copied
@@ -61,10 +62,12 @@ fun CardRoute(
                         }
                         message?.let { snackbarHostState.showSnackbar(it) }
                     }
-                    is CardEffect.ReportUnknownFaculty ->
-                        if (!reportDraft.open(effect.attachment, effect.university, effect.facultyId)) {
+                    is CardEffect.ReportUnknownFaculty -> {
+                        val university = getProfileName(effect.profile.id, effect.profile.name)
+                        if (!reportDraft.open(effect.attachment, university, effect.facultyId)) {
                             scope.launch { snackbarHostState.showSnackbar(reportFailedMessage) }
                         }
+                    }
                 }
             }
         }

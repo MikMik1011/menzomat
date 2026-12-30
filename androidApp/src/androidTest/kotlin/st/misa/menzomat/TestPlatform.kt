@@ -1,6 +1,7 @@
 package st.misa.menzomat
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 import st.misa.menzomat.ui.platform.AppInfo
@@ -36,6 +37,7 @@ fun testPlatform(
     cardTapOpening = cardTapOpening,
     widgetPinner = widgetPinner,
     dateFormatter = object : DateFormatter {
+        override fun time(time: LocalTime) = time.toString()
         override fun mediumDate(date: LocalDate) = date.toString()
         override fun weekdayDate(date: LocalDate) = "${date.dayOfWeek} $date"
         override fun monthAndYear(month: YearMonth) = month.toString()

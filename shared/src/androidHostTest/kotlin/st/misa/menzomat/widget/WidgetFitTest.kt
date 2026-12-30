@@ -1,6 +1,8 @@
 package st.misa.menzomat.widget
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -143,16 +145,74 @@ class WidgetFitTest {
         assertFalse(stackFits(185.dp, items, gap = 6.dp))
     }
 
+    /** Two sizes a phone shows about alike: a 4×2 on its home screen, and a slot on its lock screen. */
+    private val fourByTwo = DpSize(374.dp, 224.dp)
+    private val lockScreen = DpSize(379.dp, 253.dp)
+
     @Test
-    fun `a widget two rows tall on a launcher with tall rows shows no extra rows`() {
+    fun `a three by two on a launcher with tall rows shows no extra rows`() {
         val rows = GridAxis.Known(pitch = 150f, gap = 16f)
-        assertFalse(showsExtraRows(rows.size(2).dp, rows))
-        assertTrue(showsExtraRows(rows.size(3).dp, rows))
+        assertFalse(showsExtraRows(DpSize(277.dp, rows.size(2).dp), rows))
+        assertTrue(showsExtraRows(DpSize(277.dp, rows.size(3).dp), rows))
     }
 
     @Test
     fun `before the grid is learned the height decides the extra rows`() {
-        assertFalse(showsExtraRows(WidgetSizes.Large.height, null))
-        assertTrue(showsExtraRows(WidgetSizes.TallLarge.height, null))
+        assertFalse(showsExtraRows(WidgetSizes.Large, null))
+        assertTrue(showsExtraRows(WidgetSizes.TallLarge, null))
+    }
+
+    @Test
+    fun `a widget as wide as the screen may show the extra rows however tall it is`() {
+        val rows = GridAxis.Known(pitch = 118f, gap = 12f)
+        assertEquals(2, rows.cellsOf(fourByTwo.height.value))
+        for (size in listOf(fourByTwo, lockScreen)) {
+            assertTrue(showsExtraRows(size, rows), "$size")
+            assertTrue(showsExtraRows(size, null), "$size")
+        }
+    }
+
+    /** The room a widget of this size leaves under the header, and the height of one row under the counters and of two. */
+    private fun DpSize.underHeader() = DpSize(width - 32.dp, height - 50.dp)
+    private val oneRow = 32.dp
+    private val twoRows = 72.dp
+
+    private fun counters(size: DpSize, count: String, extraRows: Dp?, fontScale: Float = 1f) =
+        RobotoMeasure(fontScale).fittingCounters(size.underHeader(), counts = listOf("0", count, "1"), labels = listOf("Breakfast", "Lunch", "Dinner"), extraRows)
+
+    @Test
+    fun `a four by two and the lock screen get the same counters`() {
+        for (size in listOf(fourByTwo, lockScreen)) {
+            assertEquals(CounterStyle.Largest, counters(size, "24", extraRows = null), "$size")
+            assertEquals(CounterStyle.Large, counters(size, "24", oneRow), "$size")
+        }
+    }
+
+    @Test
+    fun `counters over two rows shrink where the widget is short`() {
+        assertEquals(CounterStyle.Large, counters(lockScreen, "24", twoRows))
+        assertEquals(CounterStyle.Regular, counters(fourByTwo, "24", twoRows))
+    }
+
+    @Test
+    fun `counters keep clear of each other`() {
+        assertEquals(CounterStyle.Large, counters(DpSize(332.dp, 253.dp), "124", extraRows = null))
+        assertEquals(CounterStyle.Regular, counters(DpSize(300.dp, 253.dp), "124", extraRows = null))
+    }
+
+    @Test
+    fun `counters on a short widget are the regular ones`() {
+        assertEquals(CounterStyle.Regular, counters(DpSize(374.dp, 130.dp), "24", extraRows = null))
+    }
+
+    @Test
+    fun `counters leave room for a large font size`() {
+        assertEquals(CounterStyle.Regular, counters(lockScreen, "24", oneRow, fontScale = 1.8f))
+    }
+
+    /** About what Roboto measures: a digit is 0.57 of the text size wide, a line 1.33 tall. */
+    private class RobotoMeasure(private val fontScale: Float) : TextMeasure {
+        override fun width(text: String, size: TextUnit, mediumWeight: Boolean) = (text.length * 0.57f * size.value * fontScale).dp
+        override fun height(size: TextUnit) = (1.33f * size.value * fontScale).dp
     }
 }

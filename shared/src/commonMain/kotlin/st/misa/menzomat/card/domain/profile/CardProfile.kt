@@ -34,6 +34,9 @@ interface CardProfile {
     /** The faculty with this number on the card, with its key when it is a known one. */
     fun faculty(id: Int): Faculty = Faculty(id)
 
+    /** The day of the month from which next month's meals are sold; null when unknown or not sold ahead (see `nextMonthMeals`). */
+    val nextMonthOnSaleFrom: Int? get() = null
+
     /** 0 means "not this card"; higher is a more confident match (max 100). */
     fun score(dump: CardDump): Int
 
