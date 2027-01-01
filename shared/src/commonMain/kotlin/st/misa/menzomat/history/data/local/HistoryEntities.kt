@@ -6,6 +6,7 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import androidx.room3.Relation
 
 internal data class MealColumns(val breakfast: Int, val lunch: Int, val dinner: Int)
 
@@ -49,13 +50,36 @@ internal data class ScanEntity(
     @ColumnInfo("starts_empty") val startsEmpty: Boolean = false,
 )
 
-/** A card whose offer to save it was closed. */
+/**
+ * What a student said about a month of their history, apart from the scans: the card does not show it. No [eaten] means
+ * they closed the question.
+ */
+@Entity(
+    tableName = "month_answers",
+    primaryKeys = ["student_id", "month"],
+    foreignKeys = [ForeignKey(StudentEntity::class, ["id"], ["student_id"], onDelete = ForeignKey.CASCADE)],
+)
+internal data class MonthAnswerEntity(
+    @ColumnInfo("student_id") val studentId: Long,
+    /** `2026-12`. */
+    val month: String,
+    @Embedded("eaten_") val eaten: MealColumns?,
+)
+
+/** The scans and answers of the student [id], read together. */
+internal data class StudentHistoryRow(
+    val id: Long,
+    @Relation(parentColumns = ["id"], entityColumns = ["student_id"]) val scans: List<ScanEntity>,
+    @Relation(parentColumns = ["id"], entityColumns = ["student_id"]) val answers: List<MonthAnswerEntity>,
+)
+
 /** [savedId] is the student whose card is saved, null when it is not; [isDismissed] that its notice was closed. */
 internal data class CardStatusRow(
     @ColumnInfo("saved_id") val savedId: Long?,
     @ColumnInfo("is_dismissed") val isDismissed: Boolean,
 )
 
+/** A card whose offer to save it was closed. */
 @Entity(tableName = "dismissed_cards")
 internal data class DismissedCardEntity(@PrimaryKey @ColumnInfo("card_uid") val cardUid: String)
 

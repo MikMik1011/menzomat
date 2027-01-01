@@ -200,6 +200,12 @@
     <string name="history_total">Укупно</string>
     <string name="history_no_meals">Нема оброка</string>
     <string name="history_undated">Без датума, %1$s</string>
+    <string name="history_start_notice">Оброци, %1$s</string>
+    <string name="history_start_enter">Унеси</string>
+    <string name="history_start_question">Колико неуписаних оброка, %1$s?</string>
+    <string name="history_start_change">Измени</string>
+    <string name="history_fewer">Мање, %1$s</string>
+    <string name="history_more">Више, %1$s</string>
     <string name="history_not_known">није познато</string>
     <string name="history_not_eaten">Није поједено: %1$s</string>
     <string name="history_description">%1$s: %2$s</string>

@@ -3,6 +3,7 @@ package st.misa.menzomat
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
 import st.misa.menzomat.ui.platform.AppInfo
 import st.misa.menzomat.ui.platform.BugReporter
 import st.misa.menzomat.ui.platform.CardTapOpening
@@ -18,7 +19,7 @@ import st.misa.menzomat.ui.platform.TextAttachment
 import st.misa.menzomat.ui.platform.TextClipboard
 import st.misa.menzomat.ui.platform.WidgetPinner
 
-/** Platform services for UI tests: ISO dates, a fixed version, nothing to share, copy, save, report or open. */
+/** Platform services for UI tests: ISO dates, ranges like "1–22 DEC", a fixed version, nothing to share, copy, save, report or open. */
 val testPlatform = testPlatform()
 
 /** The same, with the [widgetPinner] or [cardTapOpening] a test looks into. */
@@ -41,7 +42,8 @@ fun testPlatform(
         override fun monthAndYear(month: YearMonth) = month.toString()
         override fun shortMonth(month: YearMonth, yearForm: YearForm) = month.toString()
         override fun dayRange(first: LocalDate, last: LocalDate, withYear: Boolean) =
-            "$first – $last" + if (withYear) " with the year" else ""
+            (if (first.yearMonth == last.yearMonth) "${first.day}–${last.day} ${last.month.name.take(3)}" else "$first – $last") +
+                if (withYear) " ${last.year}" else ""
     },
     theme = NoPlatformTheme,
     appInfo = AppInfo(versionName = "1.2.3"),

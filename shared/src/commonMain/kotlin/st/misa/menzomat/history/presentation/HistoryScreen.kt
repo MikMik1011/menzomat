@@ -119,6 +119,8 @@ fun HistoryScreen(
     var studentToDelete by rememberUnlessLeft<Long?>(null)
     // Its name too, so the question stays while the state loads anew and has no students.
     var nameToDelete by rememberUnlessLeft<String?>(null)
+    // With what was picked, so that stays too.
+    var monthQuestion by rememberUnlessLeft(null, MonthQuestion.Saver)
     // Above the content, which is gone for that moment, so the page does not jump to the top.
     val scrollState = rememberScrollState()
     val margin = screenMargin()
@@ -185,7 +187,7 @@ fun HistoryScreen(
                                 if (hasPeriods) Alignment.Top else Alignment.CenterVertically,
                             ),
                         ) {
-                            Body(state, actions, today, pages, hasRoomBesideAPeriod(pageWidth), nfcStatus, onOpenNfcSettings)
+                            Body(state, actions, today, pages, hasRoomBesideAPeriod(pageWidth), nfcStatus, onOpenNfcSettings, onAsk = { monthQuestion = it })
                         }
                     }
                     // Over the page, so it neither scrolls away nor moves what is under it.
@@ -208,6 +210,25 @@ fun HistoryScreen(
             onDismiss = { studentToDelete = null },
             destructive = true,
         )
+    }
+
+    monthQuestion?.let { question ->
+        val start = state.monthPeriod?.start?.start?.takeIf { state.selected?.id == question.studentId && it.month == question.month }
+        if (start != null) {
+            MonthStartDialog(
+                start = start,
+                eaten = question.eaten,
+                onChange = { monthQuestion = question.copy(eaten = it) },
+                onSave = {
+                    monthQuestion = null
+                    actions.onAnswerMonth(question.studentId, question.month, question.eaten)
+                },
+                onDismiss = { monthQuestion = null },
+            )
+        } else if (state.isLoaded) {
+            // Another student or month is shown now, and the question must not be back with this one.
+            LaunchedEffect(Unit) { monthQuestion = null }
+        }
     }
 }
 
@@ -263,6 +284,7 @@ private fun Body(
     isWide: Boolean,
     nfcStatus: NfcStatus,
     onOpenNfcSettings: () -> Unit,
+    onAsk: (MonthQuestion) -> Unit,
 ) {
     val selected = state.selected
     if (selected == null || state.period == null) {
@@ -291,12 +313,12 @@ private fun Body(
                 Student(state, selected, actions, today, pages)
             }
             // Slides out in the gap, not over the student.
-            Periods(state, actions, today, pages, sides = MaterialTheme.spacing.medium, Modifier.weight(1f))
+            Periods(state, selected.id, actions, today, pages, sides = MaterialTheme.spacing.medium, onAsk, Modifier.weight(1f))
         }
     } else {
         Student(state, selected, actions, today, pages)
         // As wide as the page, so a period slides out at its edge and not at the margin.
-        Periods(state, actions, today, pages, sides = screenMargin())
+        Periods(state, selected.id, actions, today, pages, sides = screenMargin(), onAsk)
     }
 }
 
@@ -322,10 +344,12 @@ private fun Student(state: HistoryUiState, selected: StudentOption, actions: His
 @Composable
 private fun Periods(
     state: HistoryUiState,
+    studentId: Long,
     actions: HistoryActions,
     today: LocalDate,
     pages: PagerState,
     sides: Dp,
+    onAsk: (MonthQuestion) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var monthToOpen by remember { mutableStateOf<YearMonth?>(null) }
@@ -348,8 +372,10 @@ private fun Periods(
         state.periodIn(PeriodMode.entries[page])?.let { period ->
             Period(
                 period,
+                studentId,
                 actions,
                 today,
+                onAsk = onAsk,
                 onOpenMonth = {
                     actions.onOpenMonth(it)
                     monthToOpen = it
@@ -364,8 +390,10 @@ private fun Periods(
 @Composable
 private fun Period(
     period: ShownPeriod,
+    studentId: Long,
     actions: HistoryActions,
     today: LocalDate,
+    onAsk: (MonthQuestion) -> Unit,
     onOpenMonth: (YearMonth) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -381,7 +409,12 @@ private fun Period(
             onEarlier = actions::onEarlier,
             onLater = actions::onLater,
         )
-        PeriodCard(summary, period.hasMealsEver, today, onOpenMonth = onOpenMonth)
+        val start = period.start
+        val ask = { if (start != null) onAsk(start.questionFor(studentId)) }
+        if (start != null && start.isOpen) {
+            MonthStartNotice(start.start, onEnter = ask, onDismiss = { actions.onAnswerMonth(studentId, start.start.month, null) })
+        }
+        PeriodCard(summary, period.hasMealsEver, today, onOpenMonth = onOpenMonth, start = start, onAskAgain = ask)
     }
 }
 

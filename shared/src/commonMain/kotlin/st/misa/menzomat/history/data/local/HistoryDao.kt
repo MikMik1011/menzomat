@@ -7,6 +7,7 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Update
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * The saved cards and the scans of the meal history. On Android this runs on the phone's own SQLite, which is 3.18 on
@@ -25,9 +26,21 @@ internal interface HistoryDao {
     )
     fun studentsWithScans(): Flow<List<StudentEntity>>
 
-    /** In the order they were made, whatever the phone's clock said. */
-    @Query("SELECT * FROM scans WHERE student_id = :studentId ORDER BY id")
-    fun scans(studentId: Long): Flow<List<ScanEntity>>
+    /**
+     * The scans in the order they were made, whatever the phone's clock said, and the answers by month. Both empty for
+     * a student who is gone. Read in one transaction, since a delete changes both.
+     */
+    fun history(studentId: Long): Flow<StudentHistoryRow> = historyRow(studentId).map { row ->
+        StudentHistoryRow(
+            studentId,
+            row?.scans.orEmpty().sortedBy { it.id },
+            row?.answers.orEmpty().sortedBy { it.month },
+        )
+    }
+
+    /** Replaces an earlier answer for the same month. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putMonthAnswer(answer: MonthAnswerEntity)
 
     @Query("SELECT * FROM saved_cards")
     suspend fun savedCards(): List<SavedCardEntity>
@@ -74,17 +87,22 @@ internal interface HistoryDao {
         deleteStudentLeftWithNothing(studentId)
     }
 
-    /** Keeps the student's saved card; a student without one is removed. */
+    /** Deletes the history: the scans and the answers about their months. A student without a saved card is removed. */
     @Transaction
     suspend fun deleteScans(studentId: Long) {
         deleteScanRows(studentId)
+        deleteMonthAnswers(studentId)
         deleteStudentLeftWithNothing(studentId)
     }
 
-    /** Replaces the student's scans with [first], in one step so that the student is never without any. */
+    /**
+     * Replaces the student's scans with [first], in one step so that the student is never without any. The answers
+     * belonged to the old scans, so they go too.
+     */
     @Transaction
     suspend fun startScansAnew(studentId: Long, first: ScanEntity) {
         deleteScanRows(studentId)
+        deleteMonthAnswers(studentId)
         insertScan(first.copy(studentId = studentId))
     }
 
@@ -107,6 +125,10 @@ internal interface HistoryDao {
     suspend fun undismiss(cardUid: String)
 
     // The steps of the functions above, not for use on their own.
+
+    @Transaction
+    @Query("SELECT id FROM students WHERE id = :studentId")
+    fun historyRow(studentId: Long): Flow<StudentHistoryRow?>
 
     @Query("SELECT * FROM students WHERE profile_id = :profileId AND faculty_id = :facultyId AND student_index = :studentIndex")
     suspend fun findStudent(profileId: String, facultyId: Int, studentIndex: String): StudentEntity?
@@ -142,6 +164,9 @@ internal interface HistoryDao {
 
     @Query("DELETE FROM scans WHERE student_id = :studentId")
     suspend fun deleteScanRows(studentId: Long)
+
+    @Query("DELETE FROM month_answers WHERE student_id = :studentId")
+    suspend fun deleteMonthAnswers(studentId: Long)
 
     @Query(
         "DELETE FROM students WHERE id = :studentId " +

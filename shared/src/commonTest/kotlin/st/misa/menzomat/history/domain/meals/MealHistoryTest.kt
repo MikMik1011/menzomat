@@ -7,12 +7,15 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.yearMonth
 import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
+import st.misa.menzomat.history.domain.model.MonthAnswer
 import st.misa.menzomat.history.domain.model.SavedScan
 import st.misa.menzomat.history.domain.model.ScanNumbers
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class MealHistoryTest {
@@ -452,5 +455,247 @@ class MealHistoryTest {
         assertEquals(listOf(15, 17, 18).map { on(december(it), m(0, 1, 0)) }, history.records)
         assertEquals(emptySet(), history.possibleOn(december(17)))
         assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(18)))
+    }
+
+    /** Three scans in Novi Sad whose dated meals are two dinners, one more and a lunch. */
+    private val decemberScans = listOf(
+        scan(december(22), m(0, 0, 1), balance = m(0, 0, 1), left = m(31, 27, 17)),
+        scan(december(23), m(0, 0, 2), counter = 103, balance = m(0, 0, 1), left = m(31, 27, 15)),
+        scan(december(24), m(0, 1, 0), counter = 106, balance = m(0, 0, 1), left = m(31, 26, 15)),
+    )
+
+    private val decemberMonth = YearMonth(2026, 12)
+
+    private val novemberMonth = YearMonth(2026, 11)
+
+    private fun answered(eaten: MealBalance?) = listOf(MonthAnswer(decemberMonth, eaten))
+
+    private fun noviSad(scans: List<SavedScan>, answers: List<MonthAnswer> = emptyList()) =
+        assertNotNull(mealHistory(scans, carriesOver = true, hasTenDayPeriods = false, answers = answers))
+
+    private fun belgrade(vararg scans: SavedScan, answers: List<MonthAnswer> = emptyList()) =
+        assertNotNull(mealHistory(scans.toList(), carriesOver = false, hasTenDayPeriods = true, answers = answers))
+
+    private fun MealHistory.mealCount(): Int = records.sumOf { it.meals.total }
+
+    private fun MealHistory.startMonths(): List<YearMonth> = starts.map { it.start.month }
+
+    private fun november(day: Int) = LocalDate(2026, 11, day)
+
+    @Test
+    fun `a first scan asks about its month`() {
+        val history = noviSad(decemberScans)
+
+        val start = history.starts.single()
+        assertNull(start.total)
+        assertEquals(m(0, 4, 13), start.start.suggested)
+        assertEquals(4, history.mealCount())
+        assertEquals((22..24).map { december(it)..december(it) }, history.records.map { it.days })
+    }
+
+    @Test
+    fun `a first month that leaves no choice asks nothing`() {
+        val history = belgrade(scan(december(5), m(0, 1, 0), balance = m(0, 9, 0), left = m(31, 21, 31)))
+
+        assertEquals(m(0, 1, 0), history.starts.single().total)
+        assertEquals(1, history.mealCount())
+    }
+
+    @Test
+    fun `an answer adds the rest without a day`() {
+        val history = noviSad(decemberScans, answered(m(0, 4, 13)))
+
+        assertEquals(m(0, 4, 13), history.starts.single().total)
+        assertEquals(
+            listOf(MealRecord(december(1)..december(21), m(0, 4, 12))),
+            history.records.filterNot { it.isDated },
+        )
+        assertEquals(m(0, 5, 15), history.summaryOf(decemberMonth).total)
+        assertEquals(setOf(Meal.Lunch, Meal.Dinner), history.possibleOn(december(1)))
+    }
+
+    @Test
+    fun `a closed question adds nothing and can still be answered`() {
+        val asked = noviSad(decemberScans).starts.single()
+        val history = noviSad(decemberScans, answered(null))
+
+        val closed = history.starts.single()
+        assertTrue(asked.isOpen)
+        assertFalse(closed.isOpen)
+        assertEquals(asked.start, closed.start)
+        assertNull(closed.total)
+        assertEquals(4, history.mealCount())
+    }
+
+    @Test
+    fun `an answer below the meals shown adds nothing`() {
+        val history = noviSad(decemberScans, answered(MealBalance.NONE))
+
+        assertEquals(4, history.mealCount())
+    }
+
+    @Test
+    fun `a new month in Belgrade is counted without a question until the tenth`() {
+        val history = belgrade(
+            scan(november(28), m(0, 1, 0)),
+            scan(december(5), m(0, 1, 0), counter = 103, balance = m(0, 6, 0), left = m(31, 21, 31)),
+        )
+
+        assertEquals(m(0, 4, 0), history.starts.last().total)
+        assertEquals(
+            listOf(MealRecord(december(1)..december(4), m(0, 3, 0))),
+            history.records.filterNot { it.isDated },
+        )
+        assertEquals(m(0, 4, 0), history.summaryOf(decemberMonth).total)
+    }
+
+    @Test
+    fun `an answer also wins where no question is needed`() {
+        val scans = arrayOf(
+            scan(november(28), m(0, 1, 0)),
+            scan(december(5), m(0, 1, 0), counter = 103, balance = m(0, 6, 0), left = m(31, 21, 31)),
+        )
+
+        val answered = belgrade(*scans, answers = answered(m(0, 2, 0)))
+        val closed = belgrade(*scans, answers = answered(null))
+
+        assertEquals(m(0, 2, 0), answered.summaryOf(decemberMonth).total)
+        assertFalse(closed.starts.last().isOpen)
+        assertEquals(m(0, 1, 0), closed.summaryOf(decemberMonth).total)
+    }
+
+    @Test
+    fun `a new month in Belgrade asks after the tenth`() {
+        val history = belgrade(
+            scan(november(28), m(0, 1, 0)),
+            scan(december(16), m(0, 1, 0), counter = 103, balance = m(0, 5, 0), left = m(21, 11, 21)),
+        )
+
+        assertEquals(listOf(novemberMonth, decemberMonth), history.startMonths())
+        assertNull(history.starts.last().total)
+        assertEquals(m(0, 1, 0), history.summaryOf(decemberMonth).total)
+    }
+
+    @Test
+    fun `a month after one that was scanned asks nothing where meals carry over`() {
+        val history = noviSad(listOf(scan(november(28), m(0, 1, 0)), scan(december(3), m(0, 1, 0), counter = 103)))
+
+        assertEquals(listOf(novemberMonth), history.startMonths())
+    }
+
+    @Test
+    fun `a month after a gap asks where meals carry over`() {
+        val october = LocalDate(2026, 10, 28)
+
+        val history = noviSad(listOf(scan(october, m(0, 1, 0)), scan(december(3), m(0, 1, 0), counter = 103)))
+
+        assertEquals(listOf(YearMonth(2026, 10), decemberMonth), history.startMonths())
+        assertNull(history.starts.last().total)
+    }
+
+    @Test
+    fun `a replacement card and a history started anew ask nothing`() {
+        val history = noviSad(
+            listOf(
+                scan(november(28), m(0, 1, 0), startsEmpty = true),
+                scan(december(3), m(0, 1, 0), counter = 400, uid = "B"),
+            ),
+        )
+
+        assertEquals(emptyList(), history.starts)
+    }
+
+    @Test
+    fun `an old card scanned after its replacement counts nothing twice`() {
+        val history = belgrade(
+            scan(november(28), m(0, 1, 0)),
+            scan(december(5), m(0, 1, 0), counter = 400, balance = m(0, 6, 0), left = m(31, 21, 31), uid = "B"),
+            scan(december(7), m(0, 1, 0), counter = 103, balance = m(0, 6, 0), left = m(31, 21, 31)),
+        )
+
+        assertEquals(listOf(novemberMonth), history.startMonths())
+        assertEquals(m(0, 2, 0), history.summaryOf(decemberMonth).total)
+    }
+
+    @Test
+    fun `meals before a first scan on the first are from that day`() {
+        val history = belgrade(
+            scan(december(1), m(0, 1, 0), balance = m(0, 8, 0), left = m(31, 21, 31)),
+            answers = answered(m(0, 2, 0)),
+        )
+
+        assertEquals(listOf(on(december(1), m(0, 2, 0))), history.records)
+    }
+
+    /** On the 2nd too they can be hidden by a top-up, so they must not get the 1st as their day. */
+    @Test
+    fun `meals before a first scan on the second have no day`() {
+        val history = noviSad(listOf(scan(december(2), m(0, 0, 1), balance = m(0, 0, 8), left = m(31, 31, 20))), answered(m(0, 0, 3)))
+
+        assertEquals(listOf(MealRecord(december(1)..december(2), m(0, 0, 2))), history.records.filterNot { it.isDated })
+    }
+
+    @Test
+    fun `meals before a first scan after a purchase can be from its day too`() {
+        val history = noviSad(listOf(scan(december(22), m(0, 0, 0), balance = m(0, 0, 9), left = m(31, 27, 9))), answered(m(0, 4, 13)))
+
+        assertEquals(listOf(MealRecord(december(1)..december(22), m(0, 4, 13))), history.records)
+        assertTrue(Meal.Lunch in history.possibleOn(december(22)))
+    }
+
+    @Test
+    fun `an answer leaves the first logged day as it was`() {
+        val asked = noviSad(decemberScans)
+        val history = noviSad(decemberScans, answered(m(0, 4, 13)))
+
+        assertTrue(Meal.Lunch in history.possibleOn(december(21)))
+        assertFalse(Meal.Lunch in history.possibleOn(december(22)))
+        assertEquals(asked.possibleOn(december(22)), history.possibleOn(december(22)))
+    }
+
+    /** Ten lunches carried into December and one of them eaten. */
+    private val carriedOverScan = scan(december(3), m(0, 1, 0), balance = m(0, 9, 0), left = m(31, 31, 31))
+
+    /** Ten lunches still on the card at the end of November. */
+    private val lateNovemberScan = scan(november(28), m(0, 1, 0), balance = m(0, 10, 0), left = m(30, 20, 30))
+
+    @Test
+    fun `a first scan with meals carried over asks and adds nothing`() {
+        val asked = noviSad(listOf(carriedOverScan))
+        val answered = noviSad(listOf(carriedOverScan), answered(m(0, 3, 0)))
+
+        assertNull(asked.starts.single().total)
+        assertEquals(1, asked.mealCount())
+        assertEquals(
+            listOf(MealRecord(december(1)..december(2), m(0, 2, 0))),
+            answered.records.filterNot { it.isDated },
+        )
+    }
+
+    @Test
+    fun `meals carried over from a scanned month are counted when eaten`() {
+        val history = noviSad(
+            listOf(
+                lateNovemberScan,
+                scan(december(3), m(0, 1, 0), counter = 103, balance = m(0, 9, 0), left = m(31, 31, 31)),
+            ),
+        )
+
+        assertEquals(listOf(novemberMonth), history.startMonths())
+        assertEquals(m(0, 1, 0), history.summaryOf(decemberMonth).total)
+    }
+
+    @Test
+    fun `meals carried over and bought are both counted when eaten`() {
+        val history = noviSad(
+            listOf(
+                lateNovemberScan,
+                scan(december(10), m(0, 1, 0), counter = 130, balance = m(0, 5, 0), left = m(31, 21, 31)),
+            ),
+        )
+
+        val since = history.records.filter { it.days.endInclusive > november(28) }
+        assertEquals(m(0, 15, 0), since.fold(MealBalance.NONE) { sum, record -> sum + record.meals })
+        assertEquals(listOf(on(december(10), m(0, 1, 0))), since.filter { it.days == december(10)..december(10) })
     }
 }

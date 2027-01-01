@@ -2,6 +2,7 @@ package st.misa.menzomat.history.presentation
 
 import androidx.compose.runtime.Stable
 import kotlinx.datetime.YearMonth
+import st.misa.menzomat.card.domain.model.MealBalance
 
 @Stable
 interface HistoryActions {
@@ -14,6 +15,8 @@ interface HistoryActions {
     fun onEarlier()
     fun onLater()
     fun onOpenMonth(month: YearMonth)
+    /** [eaten] is null when the notice is closed without an answer. */
+    fun onAnswerMonth(studentId: Long, month: YearMonth, eaten: MealBalance?)
 }
 
 /** For previews and tests. */
@@ -26,4 +29,5 @@ object NoHistoryActions : HistoryActions {
     override fun onEarlier() = Unit
     override fun onLater() = Unit
     override fun onOpenMonth(month: YearMonth) = Unit
+    override fun onAnswerMonth(studentId: Long, month: YearMonth, eaten: MealBalance?) = Unit
 }

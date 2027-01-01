@@ -1,5 +1,6 @@
 package st.misa.menzomat.history.presentation
 
+import st.misa.menzomat.history.domain.meals.CountedStart
 import st.misa.menzomat.history.domain.meals.MealStreak
 import st.misa.menzomat.history.domain.meals.PeriodSummary
 
@@ -13,6 +14,8 @@ data class ShownPeriod(
     val canGoLater: Boolean,
     /** Whether any meal was ever counted for this student. */
     val hasMealsEver: Boolean,
+    /** Only in a month whose meals before the first scan are known or asked for. */
+    val start: CountedStart? = null,
 )
 
 data class HistoryUiState(
