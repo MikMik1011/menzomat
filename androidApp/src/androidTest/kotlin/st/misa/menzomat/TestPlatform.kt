@@ -39,6 +39,7 @@ fun testPlatform(
     dateFormatter = object : DateFormatter {
         override fun time(time: LocalTime) = time.toString()
         override fun mediumDate(date: LocalDate) = date.toString()
+        override fun weekdayDate(date: LocalDate) = "${date.dayOfWeek} $date"
         override fun monthAndYear(month: YearMonth) = month.toString()
         override fun shortMonth(month: YearMonth, yearForm: YearForm) = month.toString()
         override fun dayRange(first: LocalDate, last: LocalDate, withYear: Boolean) =

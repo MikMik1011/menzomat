@@ -28,7 +28,7 @@ Saving a card is the only thing asked per card. History is one switch on top of 
 
 ## Non-goals
 
-- A list of past meals, or a line that spells out a tapped day: both tried in the mockups and dropped, since they repeated the calendar. Days are not tappable.
+- A list of past meals, or a line that spells out a tapped day: both tried in the mockups and dropped, since they repeated the calendar. Days are not tappable. **(changed on 2026-12-26: [they open](2026-12-26-calendar-days-design.md), to change their meals and write notes)**
 - Showing top-ups, forecasts, export or import, sync, leaderboards.
 - Anything that needs the internet.
 - Changes to the home-screen widget, other than which card it shows.
@@ -295,7 +295,7 @@ The page scrolls when the screen is short.
 - **Student picker:** the same header as on the Card tab, with the faculty under the name and "index · city" under that, opening a dropdown with everyone who has a history. With only one there is nothing to choose, so the name has no arrow and is not tappable. **(my call)** The student of the last card read is selected first, otherwise the one scanned most recently. **(my call)**
 - **Deleting:** a trash icon in the top bar, as on the card screen, deletes the history of the student shown, confirmed with a destructive `ConfirmDialog`. The saved card stays. **(my call)**
 - **Period:** opens on the current month. The arrows stop at the first saved scan, or at the last transaction it shows if that is older, and at today. **(my call)**
-- **Month: a calendar**, weeks from Monday. Stacked bars were tried and dropped, since most days have 0 to 3 meals.
+- **Month: a calendar**, weeks from Monday. Stacked bars were tried and dropped, since most days have 0 to 3 meals. **(changed on 2026-12-26: no band and no blank places, a gray dot only means not logged, and days that were not scanned have a background, see [the newer design](2026-12-26-calendar-days-design.md))**
   - A day with at least one meal shows three fixed places: breakfast left, lunch middle, dinner right. A gray dot means that meal was not eaten and a blank place that it is not known, so the row stays centered and the position names the meal without relying on color.
   - More of the same meal stacks downwards: one lunch and two dinners is gray, one dot, two dots. The stack stops at three dots. Four or more of one meal in a day is rare, and the total above the calendar still counts them all. The calendar holds no text besides the day numbers.
   - A day without meals is empty.

@@ -2,6 +2,7 @@ package st.misa.menzomat.history.presentation
 
 import android.content.res.Configuration
 import android.os.LocaleList
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,33 +25,45 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -58,21 +71,26 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
 import org.jetbrains.compose.resources.StringResource
@@ -89,11 +107,13 @@ import st.misa.menzomat.card.domain.model.NfcStatus
 import st.misa.menzomat.card.presentation.card.ProfileInfo
 import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.CountedStart
-import st.misa.menzomat.history.domain.meals.MealRecord
+import st.misa.menzomat.history.domain.meals.DayMeals
 import st.misa.menzomat.history.domain.meals.MealStreak
 import st.misa.menzomat.history.domain.meals.MonthStart
 import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.PeriodSummary
+import st.misa.menzomat.history.domain.meals.StreakDays
+import st.misa.menzomat.history.domain.meals.UndatedLine
 import st.misa.menzomat.history.domain.meals.YearSummary
 import st.misa.menzomat.rememberMainTabs
 import st.misa.menzomat.shared.resources.Res
@@ -105,32 +125,44 @@ import st.misa.menzomat.shared.resources.error_dismiss
 import st.misa.menzomat.shared.resources.faculty_ns_pmf
 import st.misa.menzomat.shared.resources.faculty_number
 import st.misa.menzomat.shared.resources.history_about
+import st.misa.menzomat.shared.resources.history_calculated
+import st.misa.menzomat.shared.resources.history_day_add
+import st.misa.menzomat.shared.resources.history_day_not_known
+import st.misa.menzomat.shared.resources.history_day_remove
 import st.misa.menzomat.shared.resources.history_days_one
 import st.misa.menzomat.shared.resources.history_days_other
 import st.misa.menzomat.shared.resources.history_delete
 import st.misa.menzomat.shared.resources.history_delete_title
 import st.misa.menzomat.shared.resources.history_description
 import st.misa.menzomat.shared.resources.history_earlier
+import st.misa.menzomat.shared.resources.history_entered
 import st.misa.menzomat.shared.resources.history_fewer
 import st.misa.menzomat.shared.resources.history_later
 import st.misa.menzomat.shared.resources.history_month
 import st.misa.menzomat.shared.resources.history_more
 import st.misa.menzomat.shared.resources.history_no_meals
-import st.misa.menzomat.shared.resources.history_not_eaten
 import st.misa.menzomat.shared.resources.history_not_known
+import st.misa.menzomat.shared.resources.history_not_logged
+import st.misa.menzomat.shared.resources.history_not_scanned
+import st.misa.menzomat.shared.resources.history_note_add
+import st.misa.menzomat.shared.resources.history_note_edit
 import st.misa.menzomat.shared.resources.history_off
 import st.misa.menzomat.shared.resources.history_privacy
 import st.misa.menzomat.shared.resources.history_save_name
 import st.misa.menzomat.shared.resources.history_scan_every_meal
+import st.misa.menzomat.shared.resources.history_scanned
 import st.misa.menzomat.shared.resources.history_start_change
 import st.misa.menzomat.shared.resources.history_start_enter
 import st.misa.menzomat.shared.resources.history_start_notice
 import st.misa.menzomat.shared.resources.history_start_question
 import st.misa.menzomat.shared.resources.history_streak
 import st.misa.menzomat.shared.resources.history_streak_best
+import st.misa.menzomat.shared.resources.history_streak_rule
 import st.misa.menzomat.shared.resources.history_title
 import st.misa.menzomat.shared.resources.history_turn_on
 import st.misa.menzomat.shared.resources.history_undated
+import st.misa.menzomat.shared.resources.history_undated_count
+import st.misa.menzomat.shared.resources.history_use_suggestion
 import st.misa.menzomat.shared.resources.history_year
 import st.misa.menzomat.shared.resources.meal_times
 import st.misa.menzomat.shared.resources.meals_breakfast
@@ -162,16 +194,34 @@ class HistoryScreenTest {
 
     private fun month(
         meals: Map<Int, MealBalance> = mapOf(17 to MealBalance(0, 1, 2)),
-        undated: List<MealRecord> = emptyList(),
+        undated: List<UndatedLine> = emptyList(),
+        asked: UndatedLine? = null,
         month: YearMonth = december,
     ) = MonthSummary(
         month = month,
         days = month.days.map { date ->
-            CalendarDay(date, meals[date.day] ?: MealBalance(0, 0, 0), emptySet(), undated.any { date in it.days })
+            CalendarDay(
+                date,
+                DayMeals(scanned = meals[date.day] ?: MealBalance.NONE),
+                undated = undated.filter { date in it }.map { it.left }.fold(MealBalance.NONE, MealBalance::plus),
+            )
         },
         undated = undated,
-        total = (meals.values + undated.map { it.meals }).fold(MealBalance(0, 0, 0), MealBalance::plus),
+        asked = asked,
+        total = (meals.values + undated.map { it.left }).fold(MealBalance(0, 0, 0), MealBalance::plus),
     )
+
+    private fun line(first: LocalDate, last: LocalDate, meals: MealBalance, most: MealBalance = meals) =
+        UndatedLine(first..last, left = meals, most = most)
+
+    /** A December with meals only on [days]. */
+    private fun monthWith(vararg days: CalendarDay): MonthSummary {
+        val empty = month(meals = emptyMap())
+        return empty.copy(
+            days = empty.days.map { day -> days.find { it.date == day.date } ?: day },
+            total = days.map { it.meals }.fold(MealBalance.NONE, MealBalance::plus),
+        )
+    }
 
     private val year = YearSummary(
         year = 2026,
@@ -187,7 +237,6 @@ class HistoryScreenTest {
         canGoEarlier: Boolean = true,
         canGoLater: Boolean = true,
         hasMealsEver: Boolean = true,
-        start: CountedStart? = null,
         streak: MealStreak? = null,
     ) = HistoryUiState(
         isLoaded = true,
@@ -196,24 +245,36 @@ class HistoryScreenTest {
         students = students,
         selected = students.first(),
         mode = if (summary is YearSummary) PeriodMode.Year else PeriodMode.Month,
-        monthPeriod = ShownPeriod(summary as? MonthSummary ?: month(), canGoEarlier, canGoLater, hasMealsEver, start),
+        monthPeriod = ShownPeriod(summary as? MonthSummary ?: month(), canGoEarlier, canGoLater, hasMealsEver),
         yearPeriod = ShownPeriod(summary as? YearSummary ?: year, canGoEarlier, canGoLater, hasMealsEver),
         streak = streak,
     )
 
-    /** The start of December, up to its 22nd unless [upTo] says otherwise. [total] is null while it is asked for. */
-    private fun start(
-        total: MealBalance? = null,
-        suggested: MealBalance = MealBalance(0, 5, 2),
-        choices: Map<Meal, List<Int>> = mapOf(Meal.Breakfast to listOf(0), Meal.Lunch to listOf(1, 5, 15), Meal.Dinner to listOf(2, 12)),
-        upTo: LocalDate = LocalDate(2026, 12, 22),
-    ) = CountedStart(MonthStart(december, upTo, MealBalance(0, 1, 2), choices, suggested, isCertain = false), total)
+    /**
+     * The meals from before December's first scan, on its 22nd unless [upTo] says otherwise. Without [left] they are
+     * still asked about, or the question was closed.
+     */
+    private fun startLine(left: MealBalance? = null, isClosed: Boolean = false, upTo: LocalDate = LocalDate(2026, 12, 22)): UndatedLine {
+        val shown = MealBalance(0, 1, 2)
+        val suggested = MealBalance(0, 4, 0)
+        val start = MonthStart(december, upTo, shown, emptyMap(), suggested + shown, isCertain = false)
+        return UndatedLine(
+            days = start.days,
+            until = upTo,
+            left = left ?: MealBalance.NONE,
+            suggested = suggested,
+            most = MealBalance(44, 43, 42),
+            start = CountedStart(start, left?.plus(shown), isClosed, isAnswered = left != null),
+            isAnswered = left != null,
+        )
+    }
 
-    /** December once its start is known, with the unlogged meals before the 22nd undated. */
-    private fun answered(total: MealBalance = MealBalance(0, 5, 2)) = state(
-        summary = month(undated = listOf(MealRecord(LocalDate(2026, 12, 1)..LocalDate(2026, 12, 21), MealBalance(0, 4, 0)))),
-        start = start(total),
-    )
+    /** December while the meals before its first scan are asked about. */
+    private fun asking(students: List<StudentOption> = listOf(ana), asked: UndatedLine = startLine()) =
+        state(summary = month(asked = asked), students = students)
+
+    /** December once that is known: [left] of them, all lunches unless it says otherwise. */
+    private fun answered(left: MealBalance = MealBalance(0, 4, 0)) = state(summary = month(undated = listOf(startLine(left))))
 
     private class RecordingActions : HistoryActions {
         val calls = mutableListOf<String>()
@@ -225,8 +286,15 @@ class HistoryScreenTest {
         override fun onEarlier() { calls += "earlier" }
         override fun onLater() { calls += "later" }
         override fun onOpenMonth(month: YearMonth) { calls += "open $month" }
-        override fun onAnswerMonth(studentId: Long, month: YearMonth, eaten: MealBalance?) {
-            calls += "answer $studentId $month ${eaten?.run { "$breakfast/$lunch/$dinner" }}"
+        override fun onCloseQuestion(studentId: Long, month: YearMonth) { calls += "close $studentId $month" }
+        override fun onSetMeals(studentId: Long, day: CalendarDay, meal: Meal, count: Int) {
+            calls += "meals $studentId ${day.date} $meal $count"
+        }
+        override fun onNote(studentId: Long, date: LocalDate, meal: Meal, text: String) {
+            calls += "note $studentId $date $meal $text"
+        }
+        override fun onAnswerUndated(studentId: Long, line: UndatedLine, left: MealBalance) {
+            calls += "undated $studentId ${line.days} ${left.breakfast}/${left.lunch}/${left.dinner}"
         }
     }
 
@@ -271,6 +339,8 @@ class HistoryScreenTest {
     }
 
     private fun tap(text: String) = rule.onNodeWithText(text).performScrollTo().performClick()
+
+    private val startRange = LocalDate(2026, 12, 1)..LocalDate(2026, 12, 21)
 
     /** On one line. */
     private val startDays = "1–21\u00A0DEC"
@@ -370,8 +440,8 @@ class HistoryScreenTest {
 
     /** So many days, the current ones up to today and the best ones up to the end of March. */
     private fun streak(current: Int, best: Int, bestEnd: LocalDate = LocalDate(2026, 3, 31)) = MealStreak(
-        current = if (current > 0) today.minus(current - 1, DateTimeUnit.DAY)..today else null,
-        best = bestEnd.minus(best - 1, DateTimeUnit.DAY)..bestEnd,
+        current = if (current > 0) StreakDays(today.minus(current - 1, DateTimeUnit.DAY)..today, current) else null,
+        best = StreakDays(bestEnd.minus(best - 1, DateTimeUnit.DAY)..bestEnd, best),
     )
 
     @Test
@@ -465,7 +535,7 @@ class HistoryScreenTest {
     fun theStreakStaysInPlaceWhateverIsShown() {
         val shown = showStreak()
         val atFirst = placeOfTheStreak()
-        val undated = MealRecord(LocalDateRange(LocalDate(2026, 12, 3), LocalDate(2026, 12, 5)), MealBalance(0, 2, 0))
+        val undated = line(LocalDate(2026, 12, 3), LocalDate(2026, 12, 5), MealBalance(0, 2, 0))
 
         val months = mapOf(
             "of four weeks" to month(month = YearMonth(2027, 2)),
@@ -501,32 +571,860 @@ class HistoryScreenTest {
 
     @Test
     fun aDayIsReadOutWithAllItsMeals() {
+        show(state(summary = month(meals = mapOf(17 to MealBalance(1, 1, 2)))))
+
+        val all = "${string(Res.string.meal_times, string(Res.string.meals_breakfast), 1)} · ${meals(lunch = 1, dinner = 2)}"
+        val description = string(Res.string.history_description, "2026-12-17", all)
+        rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aDayIsReadOutWithTheMealsThatAreNotLogged() {
         show(state())
 
-        val description = string(Res.string.history_description, "2026-12-17", meals(lunch = 1, dinner = 2))
+        val notLogged = string(Res.string.history_not_logged, string(Res.string.meals_breakfast))
+        val description = string(Res.string.history_description, "2026-12-17", "${meals(lunch = 1, dinner = 2)} · $notLogged")
         rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
     }
 
+    private fun day(day: Int) = LocalDate(2026, 12, day)
+    private val lunch = MealBalance(0, 1, 0)
+    private val dinner = MealBalance(0, 0, 1)
+
+    /** A day of December that is read out with exactly these [parts]. */
+    private fun dayReadAs(day: Int, vararg parts: String) =
+        rule.onNodeWithContentDescription(string(Res.string.history_description, day(day).toString(), parts.joinToString(" · ")))
+
+    /** Whatever is said about it. */
+    private fun dayNode(day: Int) = rule.onNodeWithContentDescription(day(day).toString(), substring = true)
+
+    private fun notLogged(vararg meals: StringResource) = string(Res.string.history_not_logged, meals.joinToString(", ") { string(it) })
+    private fun times(meal: StringResource, count: Int = 1) = string(Res.string.meal_times, string(meal), count)
+    private fun noMeals() = string(Res.string.history_no_meals)
+
     @Test
-    fun aDayIsReadOutWithTheMealsThatWereNotEaten() {
-        val december17 = month().let { month ->
-            month.copy(days = month.days.map { if (it.date.day == 17) it.copy(notEaten = setOf(Meal.Breakfast)) else it })
+    fun aDayUpToTodayIsAButton() {
+        show(state(summary = monthWith(CalendarDay(day(17), DayMeals(scanned = lunch)))))
+
+        listOf(1, 17, 22).forEach { day ->
+            dayNode(day).assertHasClickAction().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         }
-        show(state(summary = december17))
+        dayNode(23).assertDoesNotExist()
+        rule.onNodeWithText("23").assertDoesNotExist()
+    }
 
-        val notEaten = string(Res.string.history_not_eaten, string(Res.string.meals_breakfast))
-        val description = string(Res.string.history_description, "2026-12-17", "${meals(lunch = 1, dinner = 2)} · $notEaten")
-        rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
+    /** As when the phone's clock is behind the card. */
+    @Test
+    fun aDayAfterTodayWithMealsIsReadOutAndDoesNothing() {
+        show(state(summary = monthWith(CalendarDay(day(23), DayMeals(scanned = lunch)))))
+
+        dayReadAs(23, times(Res.string.meals_lunch), notLogged(Res.string.meals_breakfast, Res.string.meals_dinner)).assertHasNoClickAction()
     }
 
     @Test
-    fun anUndatedRangeIsWrittenOutAndItsDaysAreNotKnown() {
-        val range = MealRecord(LocalDateRange(LocalDate(2026, 12, 15), LocalDate(2026, 12, 16)), MealBalance(0, 1, 0))
+    fun aDayIsReadOutWithWhatTheStudentEntered() {
+        show(state(summary = monthWith(CalendarDay(day(15), DayMeals(scanned = lunch, entered = dinner)))))
+
+        val entered = string(Res.string.history_description, string(Res.string.history_entered), string(Res.string.meals_dinner))
+        dayReadAs(15, meals(lunch = 1, dinner = 1), entered, notLogged(Res.string.meals_breakfast)).assertExists()
+    }
+
+    @Test
+    fun aDayIsReadOutAsNotScanned() {
+        show(state(summary = monthWith(CalendarDay(day(15), DayMeals(calculated = lunch)))))
+
+        dayReadAs(
+            15,
+            times(Res.string.meals_lunch),
+            notLogged(Res.string.meals_breakfast, Res.string.meals_dinner),
+            string(Res.string.history_not_scanned),
+        ).assertExists()
+    }
+
+    @Test
+    fun aDayWithoutMealsSaysSo() {
+        show(state())
+
+        dayReadAs(16, noMeals()).assertExists()
+    }
+
+    @Test
+    fun anUndatedDayIsReadOutAsNotKnown() {
+        show(state(summary = monthWith(CalendarDay(day(15), undated = lunch), CalendarDay(day(16), notKnown = setOf(Meal.Dinner)))))
+
+        listOf(15, 16).forEach { dayReadAs(it, string(Res.string.history_not_known)).assertExists() }
+        dayReadAs(17, noMeals()).assertExists()
+    }
+
+    @Test
+    fun theKeyIsOnlyInAMonthWithADayNotScanned() {
+        val shown = mutableStateOf(state())
+        show { shown.value }
+        rule.onNodeWithText(string(Res.string.history_not_scanned)).assertDoesNotExist()
+
+        shown.value = state(summary = monthWith(CalendarDay(day(15), DayMeals(scanned = lunch)), CalendarDay(day(16), DayMeals(entered = dinner))))
+        rule.onNodeWithText(string(Res.string.history_not_scanned)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun anEmptyMonthStillShowsItsDays() {
+        show(state(summary = month(meals = emptyMap())))
+
+        rule.onNodeWithText(noMeals()).assertIsDisplayed()
+        listOf(1, 22).forEach { dayReadAs(it, noMeals()).performScrollTo().assertIsDisplayed().assertHasClickAction() }
+    }
+
+    @Test
+    fun aTappedDayIsMarked() {
+        show(state())
+        fun look() = dayNode(16).performScrollTo().captureToImage().toPixelMap().buffer.toList()
+        val before = look()
+
+        dayNode(16).performClick()
+        rule.waitForIdle()
+
+        assertNotEquals(before, look())
+    }
+
+    @Test
+    fun everyDayIsTallEnoughToTapAndAWeekSharesTheWidth() {
+        val scale = mutableStateOf(1f)
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(scale.value)) {
+                CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                    MenzomatTheme {
+                        Box(Modifier.requiredWidth(360.dp)) {
+                            HistoryScreen(state(), actions, today, isReading = false, onOpenSettings = {})
+                        }
+                    }
+                }
+            }
+        }
+
+        listOf(1f, 2f).forEach {
+            scale.value = it
+            rule.waitForIdle()
+            val days = (1..22).map { day -> dayNode(day).assertHeightIsAtLeast(48.dp).getUnclippedBoundsInRoot() }
+            days.forEach { day -> assertEquals(days.first().width.value, day.width.value, absoluteTolerance = 1f) }
+        }
+    }
+
+    /** The 21st was not scanned. */
+    private val scannedSevenTimes = StreakDays(LocalDate(2026, 12, 18)..LocalDate(2026, 12, 25), scanned = 7)
+
+    @Test
+    fun aStreakSaysHowManyOfItsDaysWereScanned() {
+        show(state(streak = MealStreak(current = null, best = scannedSevenTimes)))
+
+        rule.onNodeWithText(string(Res.string.history_days_other, 7)).assertExists()
+        rule.onNodeWithText(string(Res.string.history_days_other, 8)).assertDoesNotExist()
+    }
+
+    private val streakRule by lazy { string(Res.string.history_streak_rule) }
+    private fun half(label: StringResource) = rule.onNodeWithText(string(label))
+
+    /** Lunches from the 19th to today, and a better streak in March. */
+    private fun withStreaks() = state(
+        summary = monthWith(*(19..22).map { CalendarDay(day(it), DayMeals(scanned = lunch)) }.toTypedArray()),
+        students = listOf(ana, marko),
+        streak = streak(4, 23),
+    )
+
+    private fun lunchReadAs(day: Int, vararg streaks: String) =
+        dayReadAs(day, times(Res.string.meals_lunch), notLogged(Res.string.meals_breakfast, Res.string.meals_dinner), *streaks)
+
+    @Test
+    fun aTappedStreakShowsItsRuleAndOpensItsMonth() {
+        show(withStreaks())
+        rule.onNodeWithText(streakRule).assertDoesNotExist()
+        half(Res.string.history_streak).assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
+
+        half(Res.string.history_streak).performClick()
+        rule.waitForIdle()
+
+        half(Res.string.history_streak).assertIsSelected().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        rule.onNodeWithText(streakRule).assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        lunchReadAs(19, string(Res.string.history_streak)).assertExists()
+        dayReadAs(18, noMeals()).assertExists()
+        assertEquals(listOf("open 2026-12"), actions.calls)
+
+        half(Res.string.history_streak).performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithText(streakRule).assertDoesNotExist()
+        lunchReadAs(19).assertExists()
+        assertEquals(listOf("open 2026-12"), actions.calls)
+    }
+
+    @Test
+    fun theOtherStreakTakesTheShownOnesPlace() {
+        show(withStreaks())
+        half(Res.string.history_streak).performClick()
+
+        half(Res.string.history_streak_best).performClick()
+        rule.waitForIdle()
+
+        half(Res.string.history_streak_best).assertIsSelected()
+        half(Res.string.history_streak).assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
+        lunchReadAs(19).assertExists()
+        assertEquals(listOf("open 2026-12", "open 2026-03"), actions.calls)
+    }
+
+    @Test
+    fun aStreakThatIsCurrentAndBestHasBothNames() {
+        val both = StreakDays(day(19)..day(22), scanned = 4)
+        show(withStreaks().copy(streak = MealStreak(both, both)))
+        val names = arrayOf(string(Res.string.history_streak), string(Res.string.history_streak_best))
+
+        listOf(Res.string.history_streak, Res.string.history_streak_best).forEach {
+            half(it).performClick()
+            rule.waitForIdle()
+            half(it).assertIsSelected()
+            lunchReadAs(19, *names).assertExists()
+        }
+    }
+
+    @Test
+    fun withoutACurrentStreakThereIsNothingToShow() {
+        val shown = mutableStateOf(withStreaks())
+        show { shown.value }
+        half(Res.string.history_streak).performClick()
+
+        // As when a day passes while the app is open.
+        shown.value = shown.value.copy(streak = streak(0, 23))
+        rule.waitForIdle()
+
+        half(Res.string.history_streak).assertIsNotEnabled()
+        rule.onNodeWithText(streakRule).assertDoesNotExist()
+
+        // A new one is not shown before it is tapped.
+        shown.value = withStreaks()
+        rule.waitForIdle()
+        rule.onNodeWithText(streakRule).assertDoesNotExist()
+    }
+
+    /** The state comes a moment after the tap, as for a month tapped in the year. */
+    @Test
+    fun aStreakTappedInTheYearOpensItsMonthOnceItIsTheOneShown() {
+        val december = withStreaks().copy(mode = PeriodMode.Year)
+        val shown = mutableStateOf(december.copy(monthPeriod = december.monthPeriod?.copy(summary = month().copy(month = YearMonth(2026, 11)))))
+        show { shown.value }
+
+        // By hand, since the card grows longer than the month is waited for.
+        rule.mainClock.autoAdvance = false
+        half(Res.string.history_streak).performClick()
+        rule.mainClock.advanceTimeBy(100)
+        yearButton().assertIsSelected()
+        rule.onNodeWithText("2026-11").assertDoesNotExist()
+
+        shown.value = december
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        monthButton().assertIsSelected()
+        lunchReadAs(19, string(Res.string.history_streak)).assertExists()
+    }
+
+    @Test
+    fun theOtherStudentStartsWithoutAStreakShown() {
+        val shown = mutableStateOf(withStreaks())
+        show { shown.value }
+        half(Res.string.history_streak).performClick()
+        rule.onNodeWithText(streakRule).assertExists()
+
+        shown.value = withStreaks().copy(selected = marko)
+        rule.waitForIdle()
+        rule.onNodeWithText(streakRule).assertDoesNotExist()
+        lunchReadAs(19).assertExists()
+
+        shown.value = withStreaks()
+        rule.waitForIdle()
+        rule.onNodeWithText(streakRule).assertDoesNotExist()
+    }
+
+    @Test
+    fun aShownStreakStaysWhileTheStateLoadsAnew() {
+        val shown = mutableStateOf(withStreaks())
+        show { shown.value }
+        half(Res.string.history_streak).performClick()
+
+        shown.value = HistoryUiState()
+        rule.waitForIdle()
+        shown.value = withStreaks()
+
+        rule.onNodeWithText(streakRule).assertExists()
+    }
+
+    @Test
+    fun aShownStreakSurvivesARotation() {
+        val rotate = showWithRotation(withStreaks())
+        half(Res.string.history_streak).performClick()
+
+        rotate()
+
+        rule.onNodeWithText(streakRule).assertExists()
+    }
+
+    @Test
+    fun aShownStreakIsGoneAfterTheTabWasLeft() {
+        val isShown = showAsTab(withStreaks())
+        half(Res.string.history_streak).performClick()
+
+        leaveAndComeBack(isShown)
+
+        rule.onNodeWithText(streakRule).assertDoesNotExist()
+    }
+
+    // An open day
+
+    /** Two lunches, one scanned and one added, and a calculated dinner. */
+    private val fourteenth = CalendarDay(
+        day(14),
+        DayMeals(scanned = lunch, calculated = dinner, entered = lunch, counted = lunch + dinner, changed = setOf(Meal.Lunch)),
+    )
+
+    /** The 14th, the 15th with an undated breakfast, and the 16th with a dinner the student took off. */
+    private fun withDays(
+        fourteenth: CalendarDay = this.fourteenth,
+        students: List<StudentOption> = listOf(ana, marko),
+        canGoEarlier: Boolean = true,
+    ) = state(
+        summary = monthWith(
+            fourteenth,
+            CalendarDay(day(15), undated = MealBalance(1, 0, 0)),
+            CalendarDay(day(16), DayMeals(counted = dinner, changed = setOf(Meal.Dinner)), notes = mapOf(Meal.Dinner to "Beans")),
+        ),
+        students = students,
+        canGoEarlier = canGoEarlier,
+    )
+
+    private fun november() = state(summary = month(meals = emptyMap(), month = YearMonth(2026, 11)), students = listOf(ana, marko))
+
+    private val inSheet = hasAnyAncestor(isDialog())
+    private fun open(day: Int) {
+        dayNode(day).performScrollTo().performClick()
+        rule.waitForIdle()
+    }
+    private fun sheetOf(date: LocalDate) = rule.onNodeWithText("${date.dayOfWeek} $date")
+    private fun sheetText(text: String) = rule.onNode(hasText(text) and inSheet)
+    private fun arrow(res: StringResource) = rule.onNode(hasContentDescription(string(res)) and inSheet)
+    private fun add(meal: StringResource) = rule.onNodeWithContentDescription(string(Res.string.history_day_add, string(meal)))
+    private fun remove(meal: StringResource) = rule.onNodeWithContentDescription(string(Res.string.history_day_remove, string(meal)))
+    private fun addNote(index: Int = 0) = rule.onAllNodesWithText(string(Res.string.history_note_add))[index].performScrollTo().performClick()
+    private fun noteField() = rule.onNode(hasSetTextAction())
+
+    /** Opens the 14th and writes a note for its lunch, without leaving the field. */
+    private fun write(note: String = "Bean soup") {
+        open(14)
+        addNote()
+        noteField().performTextInput(note)
+        rule.waitForIdle()
+        assertEquals(emptyList<String>(), actions.calls)
+    }
+
+    @Test
+    fun aTapOpensTheDay() {
+        show(withDays())
+
+        open(14)
+
+        sheetOf(day(14)).assertIsDisplayed().assert(isHeading())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        listOf(Res.string.meals_breakfast to 0, Res.string.meals_lunch to 2, Res.string.meals_dinner to 1).forEach { (meal, count) ->
+            count(meal, count).assertIsDisplayed().assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        }
+        assertEquals(emptyList<String>(), actions.calls)
+    }
+
+    @Test
+    fun aDayOpensInAMonthWithoutMeals() {
+        show(state(summary = month(meals = emptyMap()), hasMealsEver = false))
+
+        open(9)
+        sheetOf(day(9)).assertIsDisplayed()
+        add(Res.string.meals_dinner).performClick()
+
+        assertEquals(listOf("meals 1 2026-12-09 Dinner 1"), actions.calls)
+    }
+
+    @Test
+    fun aDaySaysWhereItsMealsComeFrom() {
+        val undated = string(Res.string.history_undated_count, 1)
+        val entered = string(Res.string.history_entered)
+        val notKnown = string(Res.string.history_day_not_known)
+        show(withDays())
+
+        open(14)
+        sheetText("${string(Res.string.history_scanned)} · $entered").assertIsDisplayed()
+        sheetText(string(Res.string.history_calculated)).assertIsDisplayed()
+        sheetText(undated).assertDoesNotExist()
+
+        arrow(Res.string.history_later).performClick()
+        sheetOf(day(15)).assertIsDisplayed()
+        sheetText(undated).assertIsDisplayed()
+
+        arrow(Res.string.history_later).performClick()
+        sheetText(entered).assertIsDisplayed()
+        sheetText(notKnown).assertDoesNotExist()
+    }
+
+    /** What the student said comes before what is undated, and that before what is not known. */
+    @Test
+    fun aMealAtZeroSaysOneThing() {
+        val all = Meal.entries.toSet()
+        val fifteenth = CalendarDay(day(15), DayMeals(changed = setOf(Meal.Breakfast)), undated = MealBalance(1, 2, 0), notKnown = all)
+        show(state(summary = monthWith(fifteenth)))
+
+        open(15)
+
+        sheetText(string(Res.string.history_entered)).assertIsDisplayed()
+        sheetText(string(Res.string.history_undated_count, 2)).assertIsDisplayed()
+        sheetText(string(Res.string.history_undated_count, 1)).assertDoesNotExist()
+        sheetText(string(Res.string.history_day_not_known)).assertIsDisplayed()
+    }
+
+    @Test
+    fun scannedMealsCanNotBeTakenOff() {
+        show(withDays())
+        open(14)
+
+        add(Res.string.meals_lunch).assertIsNotEnabled()
+        remove(Res.string.meals_lunch).performClick()
+
+        count(Res.string.meals_lunch, 1).assertExists()
+        remove(Res.string.meals_lunch).assertIsNotEnabled()
+        add(Res.string.meals_lunch).assertIsEnabled()
+        remove(Res.string.meals_breakfast).assertIsNotEnabled()
+        assertEquals(listOf("meals 1 2026-12-14 Lunch 1"), actions.calls)
+    }
+
+    @Test
+    fun twoQuickTapsAddTwo() {
+        show(withDays())
+        open(16)
+
+        // Before anything is drawn anew, let alone stored.
+        rule.mainClock.autoAdvance = false
+        repeat(2) { add(Res.string.meals_dinner).performClick() }
+        rule.mainClock.autoAdvance = true
+
+        count(Res.string.meals_dinner, 2).assertExists()
+        add(Res.string.meals_dinner).assertIsNotEnabled()
+        assertEquals(listOf("meals 1 2026-12-16 Dinner 1", "meals 1 2026-12-16 Dinner 2"), actions.calls)
+    }
+
+    /** As the app can count them from the card. */
+    @Test
+    fun moreThanTwoOfAMealGoDownOneAtATime() {
+        show(state(summary = monthWith(CalendarDay(day(15), DayMeals(calculated = MealBalance(0, 0, 4))))))
+        open(15)
+
+        count(Res.string.meals_dinner, 4).assertExists()
+        add(Res.string.meals_dinner).assertIsNotEnabled()
+        repeat(2) { remove(Res.string.meals_dinner).performClick() }
+
+        assertEquals(listOf("meals 1 2026-12-15 Dinner 3", "meals 1 2026-12-15 Dinner 2"), actions.calls)
+        add(Res.string.meals_dinner).assertIsNotEnabled()
+    }
+
+    @Test
+    fun theCountFollowsTheDay() {
+        val shown = mutableStateOf(withDays())
+        show { shown.value }
+        open(14)
+        remove(Res.string.meals_dinner).performClick()
+        count(Res.string.meals_dinner, 0).assertExists()
+
+        // Scanned meanwhile.
+        shown.value = withDays(fourteenth.copy(sources = DayMeals(scanned = lunch + dinner + dinner)))
+
+        count(Res.string.meals_dinner, 2).assertExists()
+        count(Res.string.meals_lunch, 1).assertExists()
+    }
+
+    @Test
+    fun aNoteIsOnlyThereWithAMeal() {
+        show(withDays())
+
+        open(14)
+        rule.onAllNodesWithText(string(Res.string.history_note_add)).assertCountEquals(2)
+
+        repeat(2) { arrow(Res.string.history_later).performClick() }
+        sheetOf(day(16)).assertIsDisplayed()
+        rule.onNodeWithText(string(Res.string.history_note_add)).assertDoesNotExist()
+        rule.onNodeWithText("Beans").assertDoesNotExist()
+    }
+
+    /** What Android is told about [node], or null when it is left out. */
+    private fun toldToAndroid(node: SemanticsNode): AccessibilityNodeInfo? = rule.runOnUiThread {
+        (node.root as ViewRootForTest).view.accessibilityNodeProvider.createAccessibilityNodeInfo(node.id)
+    }
+
+    private fun SemanticsNode.withDescendants(): List<SemanticsNode> = listOf(this) + children.flatMap { it.withDescendants() }
+
+    /** Compose tells Android only the written text of a node that can be edited, so the name needs a node of its own. */
+    @Test
+    fun aScreenReaderIsToldWhatTheNoteFieldIsFor() {
+        show(withDays(fourteenth.copy(notes = mapOf(Meal.Lunch to "Bean soup"))))
+        val name = string(Res.string.history_note_edit, string(Res.string.meals_lunch))
+        open(14)
+        tap("Bean soup")
+        val field = rule.onNode(hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNode()
+
+        val told = field.withDescendants().mapNotNull(::toldToAndroid)
+
+        assertEquals("android.widget.EditText", told.first().className.toString())
+        assertEquals("Bean soup", told.first().text.toString())
+        assertTrue(told.any { it.text?.toString() == name && it.isVisibleToUser }, "$told")
+    }
+
+    @Test
+    fun aNoteCanBeChangedAndCleared() {
+        val shown = mutableStateOf(withDays(fourteenth.copy(notes = mapOf(Meal.Lunch to "Bean soup"))))
+        show { shown.value }
+        open(14)
+        val label = string(Res.string.history_note_edit, string(Res.string.meals_lunch))
+        assertEquals(label, rule.onNodeWithText("Bean soup").fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+
+        rule.onNodeWithText("Bean soup").performClick()
+        noteField().assertIsFocused().assert(hasText(label)).performTextInput(", bread")
+        // Another note takes the focus.
+        addNote()
+        rule.waitForIdle()
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup, bread"), actions.calls)
+        noteField().assertIsFocused().assert(hasText(string(Res.string.history_note_edit, string(Res.string.meals_dinner))))
+
+        // It shows what was written before it is stored.
+        rule.onNodeWithText("Bean soup, bread").performClick()
+        noteField().performTextClearance()
+        addNote()
+        rule.waitForIdle()
+        assertEquals("note 1 2026-12-14 Lunch ", actions.calls.last())
+        assertEquals(2, actions.calls.size)
+    }
+
+    @Test
+    fun aNoteThatDidNotChangeIsNotSaved() {
+        show(withDays(fourteenth.copy(notes = mapOf(Meal.Lunch to "Bean soup"))))
+        open(14)
+        rule.onNodeWithText("Bean soup").performClick()
+        noteField().performTextInput(" ")
+
+        arrow(Res.string.history_later).performClick()
+        rule.waitForIdle()
+
+        assertEquals(emptyList<String>(), actions.calls)
+    }
+
+    @Test
+    fun aTapBesideTheFieldLeavesIt() {
+        show(withDays())
+        write()
+
+        sheetText(string(Res.string.meals_breakfast)).performClick()
+        rule.waitForIdle()
+
+        noteField().assertDoesNotExist()
+        rule.onNodeWithText("Bean soup").assertIsDisplayed()
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup"), actions.calls)
+    }
+
+    @Test
+    fun aTapOnTheTitleOrUnderTheMealsLeavesTheFieldToo() {
+        show(withDays())
+        write()
+
+        sheetOf(day(14)).performTouchInput { click() }
+        rule.waitForIdle()
+        noteField().assertDoesNotExist()
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup"), actions.calls)
+
+        rule.onNodeWithText("Bean soup").performClick()
+        noteField().assertExists()
+        rule.onNode(hasScrollAction() and inSheet).performTouchInput { click(Offset(centerX, bottom - 2)) }
+        rule.waitForIdle()
+        noteField().assertDoesNotExist()
+        assertEquals(1, actions.calls.size)
+    }
+
+    @Test
+    fun aTapBesideSaveInItsBoxKeepsTheFieldOpen() {
+        show(withDays())
+        write()
+
+        val save = rule.onNodeWithText(string(Res.string.card_save_confirm)).assertIsDisplayed().assertIsEnabled()
+        save.performTouchInput { click(Offset(-40f, centerY)) }
+        rule.waitForIdle()
+
+        noteField().assertIsFocused()
+        assertEquals(emptyList<String>(), actions.calls)
+    }
+
+    @Test
+    fun saveKeepsTheNoteAndClosesTheField() {
+        show(withDays())
+        open(14)
+        rule.onNodeWithText(string(Res.string.card_save_confirm)).assertDoesNotExist()
+        addNote()
+        noteField().performTextInput("Bean soup")
+
+        save()
+        rule.waitForIdle()
+
+        noteField().assertDoesNotExist()
+        rule.onNodeWithText(string(Res.string.card_save_confirm)).assertDoesNotExist()
+        sheetOf(day(14)).assertIsDisplayed()
+        rule.onNodeWithText("Bean soup").assertIsDisplayed()
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup"), actions.calls)
+
+        // Without a change it only closes the field.
+        rule.onNodeWithText("Bean soup").performClick()
+        save()
+        rule.waitForIdle()
+        noteField().assertDoesNotExist()
+        assertEquals(1, actions.calls.size)
+    }
+
+    @Test
+    fun aNoteTakesTwoHundredCharactersAndNeverLosesItsEnd() {
+        show(withDays())
+        open(14)
+        addNote()
+
+        noteField().performTextInput("a".repeat(150))
+        noteField().performTextInput("b".repeat(80))
+        val full = "a".repeat(150) + "b".repeat(50)
+        noteField().assert(hasText(full))
+        // In a full note there is no room for more, whatever comes after it.
+        noteField().performTextInputSelection(TextRange(10))
+        noteField().performTextInput("c")
+
+        arrow(Res.string.history_later).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("note 1 2026-12-14 Lunch $full"), actions.calls)
+    }
+
+    @Test
+    fun aNoteStaysOnItsDay() {
+        show(withDays())
+        write()
+
+        arrow(Res.string.history_earlier).performClick()
+        rule.waitForIdle()
+
+        sheetOf(day(13)).assertIsDisplayed()
+        noteField().assertDoesNotExist()
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup"), actions.calls)
+    }
+
+    @Test
+    fun aNoteWhoseMealIsTakenOffIsSaved() {
+        val shown = mutableStateOf(withDays())
+        show { shown.value }
+        write()
+
+        shown.value = withDays(fourteenth.copy(sources = DayMeals(changed = setOf(Meal.Lunch))))
+        rule.waitForIdle()
+        noteField().assertDoesNotExist()
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup"), actions.calls)
+
+        // Not as a field again.
+        shown.value = withDays(fourteenth.copy(notes = mapOf(Meal.Lunch to "Bean soup")))
+        rule.waitForIdle()
+        noteField().assertDoesNotExist()
+        rule.onNodeWithText("Bean soup").assertExists()
+    }
+
+    @Test
+    fun aNoteIsSavedWhenTheSheetCloses() {
+        show(withDays())
+        write()
+
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss) and inSheet).performSemanticsAction(SemanticsActions.Dismiss)
+        rule.waitForIdle()
+
+        sheetOf(day(14)).assertDoesNotExist()
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup"), actions.calls)
+    }
+
+    @Test
+    fun aNoteIsSavedWhenTheTabIsLeft() {
+        val isShown = showAsTab(withDays())
+        write()
+
+        leaveAndComeBack(isShown)
+
+        sheetOf(day(14)).assertDoesNotExist()
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup"), actions.calls)
+        open(14)
+        noteField().assertDoesNotExist()
+    }
+
+    @Test
+    fun aNoteIsSavedWhenTheAppIsLeft() {
+        show(withDays())
+        write()
+        val scenario = ((rule as AndroidComposeTestRule<*, *>).activityRule as ActivityScenarioRule<*>).scenario
+
+        scenario.moveToState(Lifecycle.State.CREATED)
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup"), actions.calls)
+
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        noteField().assert(hasText("Bean soup"))
+        assertEquals(1, actions.calls.size)
+    }
+
+    /** The question can be answered only after the note was saved, so it is deleted with the rest. */
+    @Test
+    fun theTrashClosesTheDayBeforeItAsks() {
+        show(withDays())
+        write()
+
+        rule.onNodeWithContentDescription(string(Res.string.history_delete)).performClick()
+        rule.waitForIdle()
+
+        sheetOf(day(14)).assertDoesNotExist()
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup"), actions.calls)
+        rule.onNodeWithText(string(Res.string.delete_data_confirm)).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup", "delete 1"), actions.calls)
+    }
+
+    @Test
+    fun theArrowsStopAtTheEnds() {
+        val shown = mutableStateOf(withDays(canGoEarlier = false))
+        show { shown.value }
+
+        open(1)
+        arrow(Res.string.history_earlier).assertIsNotEnabled()
+        arrow(Res.string.history_later).assertIsEnabled().performClick()
+        sheetOf(day(2)).assertIsDisplayed()
+        arrow(Res.string.history_earlier).assertIsEnabled()
+        repeat(20) { arrow(Res.string.history_later).performClick() }
+        sheetOf(today).assertIsDisplayed()
+        arrow(Res.string.history_later).assertIsNotEnabled()
+        assertEquals(emptyList<String>(), actions.calls)
+    }
+
+    /** The state comes a moment after the tap. Until then the day from before stays. */
+    @Test
+    fun anArrowOverAMonthsEndOpensTheMonth() {
+        val shown = mutableStateOf(withDays())
+        show { shown.value }
+        open(1)
+
+        arrow(Res.string.history_earlier).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("open 2026-11"), actions.calls)
+        sheetOf(day(1)).assertIsDisplayed()
+
+        shown.value = november()
+        rule.waitForIdle()
+        sheetOf(LocalDate(2026, 11, 30)).assertIsDisplayed()
+
+        arrow(Res.string.history_later).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("open 2026-11", "open 2026-12"), actions.calls)
+    }
+
+    /** A scan goes back to the current month. */
+    @Test
+    fun theMonthOfAnOpenDayComesBackAfterAScan() {
+        val shown = mutableStateOf(november())
+        show { shown.value }
+        rule.onNodeWithContentDescription("2026-11-10", substring = true).performScrollTo().performClick()
+        rule.waitForIdle()
+
+        shown.value = withDays()
+        rule.waitForIdle()
+
+        assertEquals(listOf("open 2026-11"), actions.calls)
+        sheetOf(LocalDate(2026, 11, 10)).assertIsDisplayed()
+    }
+
+    @Test
+    fun anotherStudentClosesTheDay() {
+        val shown = mutableStateOf(withDays())
+        show { shown.value }
+        write()
+
+        shown.value = withDays(students = listOf(marko, ana))
+        rule.waitForIdle()
+        sheetOf(day(14)).assertDoesNotExist()
+        assertEquals(listOf("note 1 2026-12-14 Lunch Bean soup"), actions.calls)
+
+        shown.value = withDays()
+        rule.waitForIdle()
+        sheetOf(day(14)).assertDoesNotExist()
+    }
+
+    @Test
+    fun anOpenDayStaysWhileTheStateLoadsAnew() {
+        val shown = mutableStateOf(withDays())
+        show { shown.value }
+        write()
+
+        shown.value = HistoryUiState()
+        rule.waitForIdle()
+        noteField().assert(hasText("Bean soup"))
+        shown.value = withDays()
+
+        sheetOf(day(14)).assertIsDisplayed()
+        noteField().assert(hasText("Bean soup"))
+        assertEquals(emptyList<String>(), actions.calls)
+    }
+
+    @Test
+    fun anOpenDaySurvivesARotation() {
+        val rotate = showWithRotation(withDays())
+        write()
+
+        rotate()
+
+        sheetOf(day(14)).assertIsDisplayed()
+        noteField().assert(hasText("Bean soup")).performTextInput(", bread")
+        arrow(Res.string.history_later).performClick()
+        rule.waitForIdle()
+        assertEquals("note 1 2026-12-14 Lunch Bean soup, bread", actions.calls.last())
+    }
+
+    @Test
+    fun anOpenDayIsGoneAfterTheTabWasLeft() {
+        val isShown = showAsTab(withDays())
+        open(14)
+
+        leaveAndComeBack(isShown)
+
+        sheetOf(day(14)).assertDoesNotExist()
+    }
+
+    /** With the longest names and sources. */
+    @Test
+    fun aDayFitsWithLargeText() {
+        rule.setContent {
+            val resources = LocalView.current.context.resources
+            @Suppress("DEPRECATION")
+            remember { resources.updateConfiguration(Configuration(resources.configuration).apply { fontScale = 2f }, resources.displayMetrics) }
+            CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
+                MenzomatTheme { HistoryScreen(withDays(), actions, today, isReading = false, onOpenSettings = {}) }
+            }
+        }
+        open(14)
+
+        rule.assertNoWordIsBroken()
+        listOf(Res.string.meals_breakfast, Res.string.meals_lunch, Res.string.meals_dinner).forEach {
+            remove(it).performScrollTo().assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+            add(it).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun anUndatedRangeIsWrittenOut() {
+        val range = line(LocalDate(2026, 12, 15), LocalDate(2026, 12, 16), MealBalance(0, 1, 0))
         show(state(summary = month(meals = emptyMap(), undated = listOf(range))))
 
         rule.onNodeWithText(string(Res.string.history_undated, "15–16\u00A0DEC")).performScrollTo().assertIsDisplayed()
-        val description = string(Res.string.history_description, "2026-12-15", string(Res.string.history_not_known))
-        rule.onNodeWithContentDescription(description).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -774,7 +1672,7 @@ class HistoryScreenTest {
 
     @Test
     fun theTopBarIsPlainAgainOnceAShortPageReplacesAScrolledOne() {
-        val ranges = (1..10).map { MealRecord(LocalDateRange(LocalDate(2026, 12, it), LocalDate(2026, 12, it + 1)), MealBalance(0, 1, 0)) }
+        val ranges = (1..10).map { line(LocalDate(2026, 12, it), LocalDate(2026, 12, it + 1), MealBalance(0, 1, 0)) }
         val shown = mutableStateOf(state(summary = month(undated = ranges)))
         showAtFixedSize { shown.value }
         fun barColor(): Color {
@@ -1108,7 +2006,7 @@ class HistoryScreenTest {
 
     @Test
     fun aMonthWithAQuestionOffersToEnterIt() {
-        show(state(start = start()))
+        show(asking())
 
         notice().assertIsDisplayed()
         question().assertDoesNotExist()
@@ -1119,10 +2017,10 @@ class HistoryScreenTest {
 
     @Test
     fun closingTheQuestionSaysSo() {
-        show(state(start = start()))
+        show(asking())
 
         rule.onNodeWithContentDescription(string(Res.string.error_dismiss)).performClick()
-        assertEquals(listOf("answer 1 2026-12 null"), actions.calls)
+        assertEquals(listOf("close 1 2026-12"), actions.calls)
     }
 
     @Test
@@ -1133,87 +2031,35 @@ class HistoryScreenTest {
 
         shown.value = answered()
         rule.onNodeWithText(string(Res.string.history_start_enter)).assertDoesNotExist()
+        notice().assertDoesNotExist()
     }
 
     @Test
     fun aStartOnTheFirstNamesOneDay() {
-        show(state(start = start(upTo = LocalDate(2026, 12, 1))))
+        show(asking(asked = startLine(upTo = LocalDate(2026, 12, 1))))
 
         notice("2026-\u200B12-\u200B01").assertIsDisplayed()
         enter()
         question("2026-12-01").assertIsDisplayed()
     }
 
+    /** What the last transaction shows is in the month already, so asking for it too would look like some too many. */
     @Test
-    fun savingSendsTheSuggestedMeals() {
-        show(state(start = start()))
+    fun theNoticeStartsFromTheSuggestion() {
+        show(asking())
 
         enter()
-        save()
-        assertEquals(listOf("answer 1 2026-12 0/5/2"), actions.calls)
-        question().assertDoesNotExist()
-    }
-
-    /** The logged meals are in the month already, so asking for them too would look like some too many. */
-    @Test
-    fun onlyUnloggedMealsAreAskedFor() {
-        show(state(start = start()))
-        enter()
-
-        // Of 5 lunches and 2 dinners, 1 and 2 are on the 22nd.
         count(Res.string.meals_breakfast, 0).assertIsDisplayed()
         count(Res.string.meals_lunch, 4).assertIsDisplayed()
         count(Res.string.meals_dinner, 0).assertIsDisplayed()
-    }
-
-    @Test
-    fun plusGoesToTheNextTotalThatFits() {
-        show(state(start = start()))
-        enter()
-
-        count(Res.string.meals_lunch, 4).assertIsDisplayed()
-        more(Res.string.meals_lunch).performClick()
-        count(Res.string.meals_lunch, 14).assertIsDisplayed()
-        more(Res.string.meals_lunch).assertIsNotEnabled()
-        // The only choice for it.
-        more(Res.string.meals_breakfast).assertIsNotEnabled()
-        fewer(Res.string.meals_breakfast).assertIsNotEnabled()
         save()
-        assertEquals(listOf("answer 1 2026-12 0/15/2"), actions.calls)
-    }
-
-    @Test
-    fun minusGoesToThePreviousTotalThatFits() {
-        show(state(start = start()))
-        enter()
-
-        fewer(Res.string.meals_lunch).performClick()
-        count(Res.string.meals_lunch, 0).assertIsDisplayed()
-        fewer(Res.string.meals_lunch).assertIsNotEnabled()
-        more(Res.string.meals_lunch).performClick()
-        count(Res.string.meals_lunch, 4).assertIsDisplayed()
-    }
-
-    /** As when the rule was corrected after the student had answered. */
-    @Test
-    fun anAnswerThatNoLongerFitsGoesToTheNearestOnesThatDo() {
-        show(answered(total = MealBalance(3, 7, 20)))
-        tapTheUndatedLine()
-
-        count(Res.string.meals_lunch, 6).assertIsDisplayed()
-        fewer(Res.string.meals_lunch).performClick()
-        count(Res.string.meals_lunch, 4).assertIsDisplayed()
-        more(Res.string.meals_breakfast).assertIsNotEnabled()
-        fewer(Res.string.meals_breakfast).performClick()
-        more(Res.string.meals_dinner).assertIsNotEnabled()
-        fewer(Res.string.meals_dinner).performClick()
-        save()
-        assertEquals(listOf("answer 1 2026-12 0/5/12"), actions.calls)
+        assertEquals(listOf("undated 1 $startRange 0/4/0"), actions.calls)
+        question().assertDoesNotExist()
     }
 
     @Test
     fun aMealIsReadWithItsNumberAndItsChangesAreAnnounced() {
-        show(state(start = start()))
+        show(asking())
         enter()
 
         count(Res.string.meals_lunch, 4)
@@ -1226,7 +2072,7 @@ class HistoryScreenTest {
 
     @Test
     fun cancellingKeepsTheNotice() {
-        show(state(start = start()))
+        show(asking())
         enter()
         more(Res.string.meals_lunch).performClick()
 
@@ -1240,95 +2086,154 @@ class HistoryScreenTest {
         count(Res.string.meals_lunch, 4).assertIsDisplayed()
     }
 
-    private fun undatedLine() = rule.onNodeWithText(string(Res.string.history_undated, startDays))
-    private fun tapTheUndatedLine() = undatedLine().performScrollTo().performClick()
+    private val laterRange = LocalDate(2026, 12, 23)..LocalDate(2026, 12, 25)
+    private val laterDays = "23–25\u00A0DEC"
+
+    /** Two undated lunches after December's first scan, of [most] that can be. */
+    private fun laterLine(most: MealBalance = MealBalance(6, 6, 6), left: MealBalance = MealBalance(0, 2, 0)) =
+        line(laterRange.start, laterRange.endInclusive, left, most)
+
+    private fun undatedLine(days: String = startDays) = rule.onNodeWithText(string(Res.string.history_undated, days))
+    private fun tapTheUndatedLine(days: String = startDays) = undatedLine(days).performScrollTo().performClick()
+    private fun suggestion() = rule.onNodeWithText(string(Res.string.history_use_suggestion))
+
+    /** One button to a screen reader, which says what a tap does. */
+    private fun SemanticsNodeInteraction.assertOpensAQuestion(label: StringResource) {
+        performScrollTo().assertHeightIsAtLeast(48.dp).assertHasClickAction()
+        val semantics = fetchSemanticsNode().config
+        assertEquals(string(label), semantics[SemanticsActions.OnClick].label)
+        assertEquals(Role.Button, semantics[SemanticsProperties.Role])
+    }
 
     @Test
-    fun theUndatedLineOpensTheQuestionAgain() {
-        show(answered(total = MealBalance(0, 15, 2)))
+    fun everyUndatedLineOpensItsQuestion() {
+        show(state(summary = month(undated = listOf(startLine(MealBalance(0, 14, 0)), laterLine()))))
 
-        undatedLine().performScrollTo().assertHeightIsAtLeast(48.dp)
-        assertEquals(
-            string(Res.string.history_start_change),
-            undatedLine().fetchSemanticsNode().config[SemanticsActions.OnClick].label,
-        )
+        undatedLine().assertOpensAQuestion(Res.string.history_start_change)
+        undatedLine().assert(hasText(string(Res.string.meal_times, string(Res.string.meals_lunch), 14)))
+        undatedLine(laterDays).assertOpensAQuestion(Res.string.history_start_change)
+
         tapTheUndatedLine()
-
         question().assertIsDisplayed()
         count(Res.string.meals_lunch, 14).assertIsDisplayed()
-        // Unchanged numbers are an answer too.
+        // An unchanged number is an answer too.
         save()
-        assertEquals(listOf("answer 1 2026-12 0/15/2"), actions.calls)
+
+        tapTheUndatedLine(laterDays)
+        question(laterDays).assertIsDisplayed()
+        count(Res.string.meals_lunch, 2).assertIsDisplayed()
+        more(Res.string.meals_lunch).performClick()
+        more(Res.string.meals_dinner).performClick()
+        save()
+        question(laterDays).assertDoesNotExist()
+
+        assertEquals(listOf("undated 1 $startRange 0/14/0", "undated 1 $laterRange 0/3/1"), actions.calls)
     }
 
     @Test
-    fun onlyTheLineOfTheStartOpensTheQuestion() {
-        val later = MealRecord(LocalDate(2026, 12, 23)..LocalDate(2026, 12, 25), MealBalance(0, 1, 0))
-        val shown = answered()
-        val summary = shown.monthPeriod?.summary as MonthSummary
-        show(shown.copy(monthPeriod = shown.monthPeriod?.copy(summary = summary.copy(undated = summary.undated + later))))
+    fun theQuestionGoesOneByOneUpToTheMost() {
+        show(state(summary = month(undated = listOf(laterLine(most = MealBalance(0, 2, 0), left = MealBalance(0, 1, 0))))))
+        tapTheUndatedLine(laterDays)
 
-        undatedLine().assertHasClickAction()
-        rule.onNodeWithText(string(Res.string.history_undated, "23–25\u00A0DEC")).assertHasNoClickAction()
+        more(Res.string.meals_lunch).performClick()
+        count(Res.string.meals_lunch, 2).assertIsDisplayed()
+        more(Res.string.meals_lunch).assertIsNotEnabled()
+        for (other in listOf(Res.string.meals_breakfast, Res.string.meals_dinner)) {
+            more(other).assertIsNotEnabled()
+            fewer(other).assertIsNotEnabled()
+        }
+
+        fewer(Res.string.meals_lunch).performClick()
+        count(Res.string.meals_lunch, 1).assertIsDisplayed()
+        fewer(Res.string.meals_lunch).performClick()
+        count(Res.string.meals_lunch, 0).assertIsDisplayed()
+        fewer(Res.string.meals_lunch).assertIsNotEnabled()
     }
 
-    private fun closed(start: CountedStart = start()) = start.copy(total = null, isClosed = true)
+    @Test
+    fun theSuggestionCanBeBroughtBack() {
+        val changed = laterLine().copy(suggested = MealBalance(1, 4, 0), isAnswered = true)
+        show(state(summary = month(undated = listOf(changed))))
+        tapTheUndatedLine(laterDays)
 
+        suggestion().assertIsEnabled().performClick()
+
+        count(Res.string.meals_breakfast, 1).assertIsDisplayed()
+        count(Res.string.meals_lunch, 4).assertIsDisplayed()
+        suggestion().assertIsNotEnabled()
+        more(Res.string.meals_dinner).performClick()
+        suggestion().assertIsEnabled().performClick()
+        save()
+        assertEquals(listOf("undated 1 $laterRange 1/4/0"), actions.calls)
+    }
+
+    /** Someone who paid for others too has more of a meal than two a day. */
+    @Test
+    fun aNumberOverTheMostStaysUntilItIsChanged() {
+        show(state(summary = month(undated = listOf(laterLine(most = MealBalance(6, 6, 6), left = MealBalance(0, 8, 0))))))
+        tapTheUndatedLine(laterDays)
+
+        count(Res.string.meals_lunch, 8).assertIsDisplayed()
+        more(Res.string.meals_lunch).assertIsNotEnabled()
+        suggestion().assertIsNotEnabled()
+        fewer(Res.string.meals_lunch).performClick()
+        count(Res.string.meals_lunch, 7).assertIsDisplayed()
+        save()
+        assertEquals(listOf("undated 1 $laterRange 0/7/0"), actions.calls)
+    }
+
+    @Test
+    fun aLineWithNothingLeftCanBeOpened() {
+        val none = laterLine(left = MealBalance.NONE).copy(suggested = MealBalance(0, 2, 0), isAnswered = true)
+        show(state(summary = month(undated = listOf(none))))
+
+        undatedLine(laterDays).assertDoesNotExist()
+        notice(laterDays).assertOpensAQuestion(Res.string.history_start_enter)
+        notice(laterDays).performClick()
+        count(Res.string.meals_lunch, 0).assertIsDisplayed()
+        more(Res.string.meals_lunch).performClick()
+        save()
+        assertEquals(listOf("undated 1 $laterRange 0/1/0"), actions.calls)
+    }
+
+    @Test
+    fun anAnswerOfNoneCanBeChanged() {
+        show(answered(left = MealBalance.NONE))
+
+        notice().performScrollTo().performClick()
+        count(Res.string.meals_lunch, 0).assertIsDisplayed()
+        suggestion().performClick()
+        count(Res.string.meals_lunch, 4).assertIsDisplayed()
+    }
+
+    /** Nothing was entered, so it starts from the suggestion as the notice does. */
     private fun assertRowOpensTheQuestion() {
         rule.onNodeWithText(string(Res.string.history_start_enter)).assertDoesNotExist()
-        notice().performScrollTo().assertHasClickAction().assertHeightIsAtLeast(48.dp)
-        assertEquals(
-            string(Res.string.history_start_enter),
-            notice().fetchSemanticsNode().config[SemanticsActions.OnClick].label,
-        )
+        notice().assertOpensAQuestion(Res.string.history_start_enter)
         notice().performClick()
         question().assertIsDisplayed()
         save()
-        assertEquals(listOf("answer 1 2026-12 0/5/2"), actions.calls)
+        assertEquals(listOf("undated 1 $startRange 0/4/0"), actions.calls)
     }
 
     @Test
     fun aClosedQuestionCanBeOpenedAgain() {
-        show(state(start = closed()))
+        show(state(summary = month(undated = listOf(startLine(isClosed = true)))))
 
         assertRowOpensTheQuestion()
     }
 
     @Test
     fun aClosedQuestionCanBeOpenedAgainInAMonthWithoutMeals() {
-        show(state(summary = month(meals = emptyMap()), start = closed()))
+        show(state(summary = month(meals = emptyMap(), undated = listOf(startLine(isClosed = true)))))
 
         rule.onNodeWithText(string(Res.string.history_no_meals)).assertIsDisplayed()
         assertRowOpensTheQuestion()
     }
 
     @Test
-    fun anAnswerWithoutUnloggedMealsCanBeChanged() {
-        show(state(start = start(total = MealBalance(0, 1, 2))))
-
-        notice().performScrollTo().performClick()
-        count(Res.string.meals_lunch, 0).assertIsDisplayed()
-        more(Res.string.meals_lunch).performClick()
-        save()
-        assertEquals(listOf("answer 1 2026-12 0/5/2"), actions.calls)
-    }
-
-    @Test
-    fun aStartIsOfferedOnceAtMost() {
-        val shown = mutableStateOf(answered())
-        show { shown.value }
-        // The undated range opens the question.
-        notice().assertDoesNotExist()
-
-        // Nothing to choose.
-        val only = Meal.entries.associateWith { listOf(0) }
-        shown.value = state(start = start(total = MealBalance(0, 0, 0), choices = only))
-        notice().assertDoesNotExist()
-    }
-
-    @Test
     fun theYearDoesNotAsk() {
-        show(state(summary = year, start = start()))
+        show(asking().copy(mode = PeriodMode.Year))
 
         rule.onNodeWithText("2026").assertIsDisplayed()
         notice().assertDoesNotExist()
@@ -1336,7 +2241,7 @@ class HistoryScreenTest {
 
     /** Opens the question, picks something else, shows [other], and comes back to what was asked about. */
     private fun assertCloses(other: HistoryUiState) {
-        val asking = state(students = listOf(ana, marko), start = start())
+        val asking = asking(students = listOf(ana, marko))
         val shown = mutableStateOf(asking)
         show { shown.value }
         enter()
@@ -1352,51 +2257,84 @@ class HistoryScreenTest {
     }
 
     @Test
-    fun anotherStudentClosesTheQuestion() = assertCloses(state(students = listOf(marko, ana), start = start()))
+    fun anotherStudentClosesTheQuestion() = assertCloses(asking(students = listOf(marko, ana)))
 
     @Test
-    fun anotherMonthClosesTheQuestion() = assertCloses(
-        state(
-            summary = month().copy(month = YearMonth(2026, 11)),
-            start = start().let { it.copy(start = it.start.copy(month = YearMonth(2026, 11), upTo = LocalDate(2026, 11, 22))) },
-        ),
-    )
+    fun anotherMonthClosesTheQuestion() =
+        assertCloses(state(summary = month(undated = listOf(laterLine()), month = YearMonth(2026, 11))))
 
     @Test
-    fun aStartThatIsGoneClosesTheQuestion() = assertCloses(state())
+    fun aLineThatIsGoneClosesTheQuestion() = assertCloses(state(summary = month(undated = listOf(laterLine()))))
+
+    /** Such a line is in both months, so it is still the one asked about. */
+    @Test
+    fun aQuestionOverAMonthsEndStaysOpenInTheOtherMonth() {
+        val days = LocalDate(2026, 11, 28)..LocalDate(2026, 12, 3)
+        val line = line(days.start, days.endInclusive, MealBalance(0, 2, 0), most = MealBalance(6, 6, 6))
+        val shown = mutableStateOf(state(summary = month(undated = listOf(line))))
+        show { shown.value }
+        tapTheUndatedLine("${days.start} – ${days.endInclusive}")
+        more(Res.string.meals_lunch).performClick()
+
+        shown.value = state(summary = month(meals = emptyMap(), undated = listOf(line), month = YearMonth(2026, 11)))
+
+        question("${days.start} – ${days.endInclusive}").assertIsDisplayed()
+        count(Res.string.meals_lunch, 3).assertIsDisplayed()
+        save()
+        assertEquals(listOf("undated 1 $days 0/3/0"), actions.calls)
+    }
 
     @Test
     fun theQuestionAndWhatWasPickedStayWhileTheStateLoadsAnew() {
-        val shown = mutableStateOf(state(start = start()))
+        val shown = mutableStateOf(asking())
         show { shown.value }
         enter()
         more(Res.string.meals_lunch).performClick()
 
         shown.value = HistoryUiState()
         rule.waitForIdle()
-        shown.value = state(start = start())
+        shown.value = asking()
 
         question().assertIsDisplayed()
-        count(Res.string.meals_lunch, 14).assertIsDisplayed()
+        count(Res.string.meals_lunch, 5).assertIsDisplayed()
+    }
+
+    /** As after a scan while the question is open. A meal that nobody picked goes with the line. */
+    @Test
+    fun whatWasPickedStaysWhenTheNumbersChangeButNotOverTheMost() {
+        fun with(line: UndatedLine) = state(summary = month(undated = listOf(line)))
+        val shown = mutableStateOf(with(laterLine()))
+        show { shown.value }
+        tapTheUndatedLine(laterDays)
+        repeat(3) { more(Res.string.meals_lunch).performClick() }
+        more(Res.string.meals_dinner).performClick()
+
+        shown.value = with(laterLine(most = MealBalance(6, 4, 6), left = MealBalance(1, 1, 0)))
+
+        count(Res.string.meals_breakfast, 1).assertIsDisplayed()
+        count(Res.string.meals_lunch, 4).assertIsDisplayed()
+        count(Res.string.meals_dinner, 1).assertIsDisplayed()
+        save()
+        assertEquals(listOf("undated 1 $laterRange 1/4/1"), actions.calls)
     }
 
     @Test
     fun whatWasPickedSurvivesARotation() {
-        val rotate = showWithRotation(state(start = start()))
+        val rotate = showWithRotation(asking())
         enter()
         more(Res.string.meals_lunch).performClick()
 
         rotate()
 
         question().assertIsDisplayed()
-        count(Res.string.meals_lunch, 14).assertIsDisplayed()
+        count(Res.string.meals_lunch, 5).assertIsDisplayed()
         save()
-        assertEquals(listOf("answer 1 2026-12 0/15/2"), actions.calls)
+        assertEquals(listOf("undated 1 $startRange 0/5/0"), actions.calls)
     }
 
     @Test
     fun aCancelledQuestionDoesNotComeBackWithARotation() {
-        val rotate = showWithRotation(state(start = start()))
+        val rotate = showWithRotation(asking())
         enter()
         more(Res.string.meals_lunch).performClick()
         rule.onNodeWithText(string(Res.string.delete_data_cancel)).performClick()
@@ -1410,7 +2348,7 @@ class HistoryScreenTest {
 
     @Test
     fun theQuestionIsGoneAfterTheTabWasLeft() {
-        val isShown = showAsTab(state(start = start()))
+        val isShown = showAsTab(asking())
         enter()
 
         leaveAndComeBack(isShown)
@@ -1426,7 +2364,7 @@ class HistoryScreenTest {
             @Suppress("DEPRECATION")
             remember { resources.updateConfiguration(Configuration(resources.configuration).apply { fontScale = 2f }, resources.displayMetrics) }
             CompositionLocalProvider(LocalPlatformServices provides testPlatform) {
-                MenzomatTheme { HistoryScreen(answered(MealBalance(0, 15, 12)), actions, today, isReading = false, onOpenSettings = {}) }
+                MenzomatTheme { HistoryScreen(answered(MealBalance(0, 14, 10)), actions, today, isReading = false, onOpenSettings = {}) }
             }
         }
         tapTheUndatedLine()
@@ -1439,6 +2377,7 @@ class HistoryScreenTest {
             fewer(it).performScrollTo().assertIsDisplayed()
             more(it).assertIsDisplayed()
         }
+        suggestion().performScrollTo().assertIsDisplayed()
     }
 
     @Test

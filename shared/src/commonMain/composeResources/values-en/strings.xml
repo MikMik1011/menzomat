@@ -204,10 +204,21 @@
     <string name="history_start_enter">Enter</string>
     <string name="history_start_question">How many unlogged meals, %1$s?</string>
     <string name="history_start_change">Change</string>
+    <string name="history_use_suggestion">Use suggestion</string>
     <string name="history_fewer">Fewer, %1$s</string>
     <string name="history_more">More, %1$s</string>
     <string name="history_not_known">not known</string>
-    <string name="history_not_eaten">Not eaten: %1$s</string>
+    <string name="history_not_logged">Not logged: %1$s</string>
+    <string name="history_entered">Entered by you</string>
+    <string name="history_scanned">Scanned</string>
+    <string name="history_not_scanned">Not scanned</string>
+    <string name="history_calculated">Calculated</string>
+    <string name="history_undated_count">%1$d undated</string>
+    <string name="history_day_not_known">Not known</string>
+    <string name="history_note_add">Add note</string>
+    <string name="history_note_edit">Edit note: %1$s</string>
+    <string name="history_day_add">Add to this day: %1$s</string>
+    <string name="history_day_remove">Remove from this day: %1$s</string>
     <string name="history_description">%1$s: %2$s</string>
     <string name="history_weekdays">M T W T F S S</string>
     <string name="history_months">Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec</string>
@@ -215,6 +226,7 @@
     <string name="history_delete_title">Delete the history of %1$s?</string>
     <string name="history_streak">Current streak</string>
     <string name="history_streak_best">Best streak</string>
+    <string name="history_streak_rule">A streak grows only on days you scan. Other days with a meal don’t break it.</string>
     <string name="history_days_one">%1$d day</string>
     <string name="history_days_other">%1$d days</string>
 </resources>

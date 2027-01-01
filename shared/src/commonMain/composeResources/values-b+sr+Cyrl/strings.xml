@@ -204,10 +204,21 @@
     <string name="history_start_enter">Унеси</string>
     <string name="history_start_question">Колико неуписаних оброка, %1$s?</string>
     <string name="history_start_change">Измени</string>
+    <string name="history_use_suggestion">Врати предлог</string>
     <string name="history_fewer">Мање, %1$s</string>
     <string name="history_more">Више, %1$s</string>
     <string name="history_not_known">није познато</string>
-    <string name="history_not_eaten">Није поједено: %1$s</string>
+    <string name="history_not_logged">Није уписано: %1$s</string>
+    <string name="history_entered">Унето ручно</string>
+    <string name="history_scanned">Очитано</string>
+    <string name="history_not_scanned">Није очитано</string>
+    <string name="history_calculated">Израчунато</string>
+    <string name="history_undated_count">%1$d без датума</string>
+    <string name="history_day_not_known">Није познато</string>
+    <string name="history_note_add">Додај белешку</string>
+    <string name="history_note_edit">Измени белешку: %1$s</string>
+    <string name="history_day_add">Додај на овај дан: %1$s</string>
+    <string name="history_day_remove">Склони са овог дана: %1$s</string>
     <string name="history_description">%1$s: %2$s</string>
     <string name="history_weekdays">П У С Ч П С Н</string>
     <string name="history_months">Јан Феб Мар Апр Мај Јун Јул Авг Сеп Окт Нов Дец</string>
@@ -215,6 +226,7 @@
     <string name="history_delete_title">Обрисати историју (%1$s)?</string>
     <string name="history_streak">Тренутни низ</string>
     <string name="history_streak_best">Најдужи низ</string>
+    <string name="history_streak_rule">Низ расте само данима када прислониш картицу. Остали дани са оброком га не прекидају.</string>
     <string name="history_days_one">%1$d дан</string>
     <string name="history_days_other">%1$d дана</string>
 </resources>

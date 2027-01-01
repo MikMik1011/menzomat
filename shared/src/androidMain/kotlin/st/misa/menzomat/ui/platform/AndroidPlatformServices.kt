@@ -13,8 +13,10 @@ import android.content.Intent
 import android.content.pm.LabeledIntent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.icu.text.DateFormat
 import android.icu.text.DateIntervalFormat
 import android.icu.util.DateInterval
+import android.icu.util.TimeZone
 import android.net.Uri
 import android.nfc.NfcAdapter
 import android.os.Build
@@ -39,6 +41,7 @@ import kotlinx.datetime.toJavaLocalTime
 import java.io.File
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Date
 import java.util.Locale
 import st.misa.menzomat.ui.theme.ContrastLevel
 
@@ -237,8 +240,7 @@ internal fun shortMonthText(month: java.time.YearMonth, locale: Locale, yearForm
 /** ICU knows how each language shortens a range of days. The days are read as midnights in UTC, and written in it. */
 private fun dayRangeText(first: java.time.LocalDate, last: java.time.LocalDate, withYear: Boolean, locale: Locale): String {
     val format = DateIntervalFormat.getInstance(if (withYear) "yMMMd" else "dMMM", locale)
-    format.timeZone = android.icu.util.TimeZone.getTimeZone("UTC")
-    fun java.time.LocalDate.utcMillis() = toEpochDay() * MILLIS_PER_DAY
+    format.timeZone = TimeZone.getTimeZone("UTC")
     return withoutLeadingZeros(format.format(DateInterval(first.utcMillis(), last.utcMillis())), locale)
 }
 
@@ -247,6 +249,15 @@ internal fun withoutLeadingZeros(days: String, locale: Locale): String =
     if (locale.language == "sr") days.replace(LEADING_ZERO, "") else days
 
 private val LEADING_ZERO = Regex("""\b0(?=\d)""")
+
+/** ICU knows the order and the punctuation of each language. Capitalized for the same reason as [monthYearText]. */
+private fun weekdayDateText(date: java.time.LocalDate, locale: Locale): String {
+    val format = DateFormat.getInstanceForSkeleton("EEEEMMMMd", locale)
+    format.timeZone = TimeZone.getTimeZone("UTC")
+    return format.format(Date(date.utcMillis())).replaceFirstChar { it.titlecase(locale) }
+}
+
+private fun java.time.LocalDate.utcMillis() = toEpochDay() * MILLIS_PER_DAY
 
 private const val MILLIS_PER_DAY = 86_400_000L
 
@@ -261,6 +272,8 @@ internal class AndroidDateFormatter(private val context: Context) : DateFormatte
     }
 
     override fun mediumDate(date: LocalDate): String = medium.format(date.toJavaLocalDate())
+
+    override fun weekdayDate(date: LocalDate): String = weekdayDateText(date.toJavaLocalDate(), locale)
 
     override fun monthAndYear(month: YearMonth): String = monthYearText(month.toJava(), locale)
 

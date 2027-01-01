@@ -1,12 +1,15 @@
 package st.misa.menzomat.history.presentation
 
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -25,6 +28,7 @@ import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import st.misa.menzomat.card.domain.model.AppSettings
 import st.misa.menzomat.card.domain.model.Faculty
+import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.MealBalance
 import st.misa.menzomat.card.domain.model.ScanEvent
 import st.misa.menzomat.card.domain.model.StudyLevel
@@ -39,15 +43,22 @@ import st.misa.menzomat.fake.FakeSavedCardRepository
 import st.misa.menzomat.fake.FakeSettingsRepository
 import st.misa.menzomat.fake.StubProfile
 import st.misa.menzomat.history.domain.meals.CARD_TIME_ZONE
+import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.MealStreak
 import st.misa.menzomat.history.domain.meals.MonthSummary
+import st.misa.menzomat.history.domain.meals.StreakDays
 import st.misa.menzomat.history.domain.meals.YearSummary
+import st.misa.menzomat.history.domain.model.DayMeal
+import st.misa.menzomat.history.domain.model.MealNote
 import st.misa.menzomat.history.domain.model.MonthAnswer
+import st.misa.menzomat.history.domain.model.SavedHistory
 import st.misa.menzomat.history.domain.model.SavedScan
 import st.misa.menzomat.history.domain.model.SavedStudent
 import st.misa.menzomat.history.domain.model.ScanNumbers
 import st.misa.menzomat.history.domain.model.StudentDetails
 import st.misa.menzomat.history.domain.model.StudentKey
+import st.misa.menzomat.history.domain.model.UndatedAnswer
+import st.misa.menzomat.history.domain.repository.HistoryRepository
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -58,7 +69,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
-import st.misa.menzomat.history.domain.repository.HistoryRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HistoryViewModelTest {
@@ -521,12 +531,10 @@ class HistoryViewModelTest {
     fun `a month that needs an answer carries the question`() = runTest {
         historiesToAskAbout(ana)
 
-        val state = state(viewModel())
+        val asked = assertNotNull(state(viewModel()).month().asked)
 
-        val start = assertNotNull(state.monthPeriod?.start)
-        assertEquals(YearMonth(2026, 12), start.start.month)
-        assertNull(start.total)
-        assertNull(state.yearPeriod?.start)
+        assertEquals(LocalDate(2026, 12, 1)..monday, asked.days)
+        assertEquals(MealBalance(0, 4, 0), asked.suggested)
     }
 
     @Test
@@ -536,56 +544,74 @@ class HistoryViewModelTest {
 
         val later = state(viewModel)
         assertEquals(YearMonth(2027, 1), later.month)
-        assertNull(later.monthPeriod?.start)
+        assertNull(later.month().asked)
 
         viewModel.onEarlier()
-        assertNotNull(state(viewModel).monthPeriod?.start)
+        assertNotNull(state(viewModel).month().asked)
     }
 
     @Test
     fun `an answer adds its meals to the month and the year`() = runTest {
         historiesToAskAbout(ana)
         val viewModel = viewModel()
-        assertEquals(lunch, state(viewModel).monthPeriod?.summary?.total)
-        assertEquals(lunch, state(viewModel).yearPeriod?.summary?.total)
+        val before = state(viewModel)
+        assertEquals(lunch, before.monthPeriod?.summary?.total)
+        assertEquals(lunch, before.yearPeriod?.summary?.total)
 
-        viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), MealBalance(0, 7, 0))
+        viewModel.onAnswerUndated(ana.id, assertNotNull(before.month().asked), MealBalance(0, 6, 0))
 
         val state = state(viewModel)
         assertEquals(MealBalance(0, 7, 0), state.monthPeriod?.summary?.total)
         assertEquals(MealBalance(0, 7, 0), state.yearPeriod?.summary?.total)
-        assertEquals(MealBalance(0, 7, 0), state.monthPeriod?.start?.total)
+        assertEquals(MealBalance(0, 6, 0), state.month().undated.single().left)
+        assertNull(state.month().asked)
     }
 
     @Test
     fun `a closed question can still be answered`() = runTest {
         historiesToAskAbout(ana)
         val viewModel = viewModel()
-        assertNotNull(state(viewModel).monthPeriod?.start)
+        assertNotNull(state(viewModel).month().asked)
 
-        viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), eaten = null)
+        viewModel.onCloseQuestion(ana.id, YearMonth(2026, 12))
 
-        val closed = state(viewModel)
-        assertEquals(false, closed.monthPeriod?.start?.isOpen)
-        assertEquals(lunch, closed.monthPeriod?.summary?.total)
+        val closed = state(viewModel).month()
+        assertNull(closed.asked)
+        assertEquals(lunch, closed.total)
 
-        viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), MealBalance(0, 7, 0))
+        viewModel.onAnswerUndated(ana.id, closed.undated.single(), MealBalance(0, 6, 0))
 
-        assertEquals(MealBalance(0, 7, 0), state(viewModel).monthPeriod?.summary?.total)
+        assertEquals(MealBalance(0, 7, 0), state(viewModel).month().total)
     }
 
     @Test
     fun `an answer goes to the student it was about`() = runTest {
         historiesToAskAbout(ana, petar)
         val viewModel = viewModel()
+        val asked = assertNotNull(state(viewModel).month().asked)
         viewModel.onSelectStudent(petar.id)
         val before = state(viewModel)
 
-        viewModel.onAnswerMonth(ana.id, YearMonth(2026, 12), MealBalance(0, 7, 0))
+        viewModel.onAnswerUndated(ana.id, asked, MealBalance(0, 6, 0))
 
         assertEquals(before, state(viewModel))
         viewModel.onSelectStudent(ana.id)
-        assertEquals(MealBalance(0, 7, 0), state(viewModel).monthPeriod?.summary?.total)
+        assertEquals(MealBalance(0, 7, 0), state(viewModel).month().total)
+    }
+
+    @Test
+    fun `closing the question goes to the student it was about`() = runTest {
+        historiesToAskAbout(ana, petar)
+        val viewModel = viewModel()
+        viewModel.onSelectStudent(petar.id)
+        val before = state(viewModel)
+        assertNotNull(before.month().asked)
+
+        viewModel.onCloseQuestion(ana.id, YearMonth(2026, 12))
+
+        assertEquals(before, state(viewModel))
+        viewModel.onSelectStudent(ana.id)
+        assertNull(state(viewModel).month().asked)
     }
 
     @Test
@@ -605,7 +631,150 @@ class HistoryViewModelTest {
         isRead.complete(Unit)
 
         assertEquals(ana.id, state(viewModel).selected?.id)
-        assertEquals(false, state(viewModel).monthPeriod?.start?.isOpen)
+        assertNull(state(viewModel).month().asked)
+    }
+
+    /** Before the tenth in Belgrade only one number fits, but that one can be wrong too. */
+    @Test
+    fun `a start that needs no question can be changed and stays changeable at none`() = runTest {
+        val november = LocalDate(2026, 11, 28)
+        val december = LocalDate(2026, 12, 5)
+        val scans = listOf(
+            scan(november, november),
+            scan(december, december, id = 2, counter = 103, balance = MealBalance(0, 6, 0), left = MealBalance(31, 21, 31)),
+        )
+        history.histories.value = listOf(History(petar, scans))
+        val viewModel = viewModel()
+        fun line() = state(viewModel).month().undated.single { it.start != null }
+        assertNull(state(viewModel).month().asked)
+        assertEquals(MealBalance(0, 3, 0), line().left)
+
+        viewModel.onAnswerUndated(petar.id, line(), MealBalance(0, 2, 0))
+        assertEquals(MealBalance(0, 2, 0), line().left)
+        assertEquals(MealBalance(0, 3, 0), state(viewModel).month().total)
+
+        viewModel.onAnswerUndated(petar.id, line(), MealBalance.NONE)
+        assertEquals(MealBalance.NONE, line().left)
+        assertEquals(MealBalance(0, 3, 0), line().suggested)
+        assertEquals(lunch, state(viewModel).month().total)
+    }
+
+    @Test
+    fun `an answer about undated meals stays after a later scan`() = runTest {
+        historiesWithUndatedMeals(ana)
+        val viewModel = viewModel()
+        val line = state(viewModel).month().undated.single()
+        viewModel.onAnswerUndated(ana.id, line, MealBalance(0, 2, 0))
+
+        val later = scan(monday, monday, id = 3, counter = 130, left = MealBalance(31, 17, 31))
+        history.histories.update { (own) -> listOf(own.copy(scans = own.scans + later)) }
+
+        val lines = state(viewModel).month().undated
+        assertEquals(MealBalance(0, 2, 0), lines.single { it.days == line.days }.left)
+        assertEquals(1, lines.count { it.days != line.days }, "the later scan has a line of its own")
+    }
+
+    @Test
+    fun `a meal added on the first logged day is counted once when it is scanned after an answer`() = runTest {
+        historiesToAskAbout(ana)
+        val viewModel = viewModel()
+        viewModel.onSetMeals(ana.id, state(viewModel).day(today.day), Meal.Dinner, 1)
+        val asked = assertNotNull(state(viewModel).month().asked)
+        viewModel.onAnswerUndated(ana.id, asked, MealBalance(0, 5, 2))
+        val total = state(viewModel).month().total
+        assertEquals(3, total.dinner)
+
+        val later = scan(today, today, MealBalance(0, 1, 1), id = 2, counter = 103, left = MealBalance(31, 21, 31))
+        history.histories.update { (own) -> listOf(own.copy(scans = own.scans + later)) }
+
+        assertEquals(total.dinner, state(viewModel).month().total.dinner)
+    }
+
+    @Test
+    fun `an answer follows the meals added on the last day of its line`() = runTest {
+        historiesWithUndatedMeals(ana)
+        val viewModel = viewModel()
+        fun line() = state(viewModel).month().undated.single { it.start == null }
+        fun onLastDay() = historyOf(ana).undatedAnswers.single().onLastDay
+        val last = line().days.endInclusive.day
+        viewModel.onAnswerUndated(ana.id, line(), line().left + MealBalance(0, 0, 2))
+        assertEquals(MealBalance.NONE, onLastDay())
+
+        viewModel.onSetMeals(ana.id, state(viewModel).day(last), Meal.Dinner, 1)
+        viewModel.onSetMeals(ana.id, state(viewModel).day(last), Meal.Dinner, 2)
+        assertEquals(MealBalance(0, 0, 2), onLastDay())
+        assertEquals(0, line().left.dinner)
+
+        viewModel.onSetMeals(ana.id, state(viewModel).day(last), Meal.Dinner, 0)
+        assertEquals(MealBalance.NONE, onLastDay())
+        assertEquals(2, line().left.dinner)
+    }
+
+    @Test
+    fun `an answer given while a day is being changed is kept`() = runTest {
+        historiesWithUndatedMeals(ana)
+        val isFree = CompletableDeferred<Unit>()
+        var isSlow = false
+        val slow = object : HistoryRepository by history {
+            override suspend fun setDayMeal(
+                studentId: Long,
+                date: LocalDate,
+                meal: Meal,
+                count: Int?,
+                answers: List<MonthAnswer>,
+                undatedAnswers: List<UndatedAnswer>,
+            ) {
+                if (isSlow) isFree.await()
+                history.setDayMeal(studentId, date, meal, count, answers, undatedAnswers)
+            }
+        }
+        val viewModel = viewModel(history = slow)
+        fun line() = state(viewModel).month().undated.single { it.start == null }
+        viewModel.onAnswerUndated(ana.id, line(), MealBalance(0, 4, 2))
+        val answered = line()
+        isSlow = true
+
+        viewModel.onSetMeals(ana.id, state(viewModel).day(answered.days.endInclusive.day), Meal.Dinner, 1)
+        runCurrent()
+        viewModel.onAnswerUndated(ana.id, answered, MealBalance(0, 1, 1))
+        runCurrent()
+        isFree.complete(Unit)
+
+        assertEquals(MealBalance(0, 1, 1), historyOf(ana).undatedAnswers.single().eaten)
+    }
+
+    /** With its card saved, the student is still there after the delete, with a history that starts anew. */
+    @Test
+    fun `a meal still being added goes with its history`() = runTest {
+        histories(ana)
+        val startsAnew = object : HistoryRepository by history {
+            override suspend fun deleteHistory(studentId: Long) =
+                history.histories.update { listOf(History(ana, listOf(scan(today, today, startsEmpty = true)))) }
+        }
+        val viewModel = viewModel(history = startsAnew)
+        val day = state(viewModel).day(monday.day)
+
+        viewModel.onSetMeals(ana.id, day, Meal.Dinner, 1)
+        viewModel.onDeleteStudent(ana.id)
+
+        assertEquals(emptyList(), historyOf(ana).dayMeals)
+    }
+
+    @Test
+    fun `a day is not changed while its history cannot be read`() = runTest {
+        historiesWithUndatedMeals(ana)
+        var isFailing = false
+        val failing = object : HistoryRepository by history {
+            override fun history(studentId: Long) =
+                if (isFailing) flowOf(SavedHistory(emptyList(), emptyList())) else history.history(studentId)
+        }
+        val viewModel = viewModel(history = failing)
+        val day = state(viewModel).day(17)
+        isFailing = true
+
+        viewModel.onSetMeals(ana.id, day, Meal.Dinner, 1)
+
+        assertEquals(emptyList(), historyOf(ana).dayMeals)
     }
 
     // Saving and turning on
@@ -778,18 +947,20 @@ class HistoryViewModelTest {
 
     // The streak
 
+    private val oneDay get() = StreakDays(today..today, 1)
+
     @Test
     fun `the streak is the same for every period`() = runTest {
         histories(ana, firstDay = LocalDate(2026, 11, 30))
         history.histories.update { (own) -> listOf(own.copy(scans = own.scans + scan(today, today, id = 2, counter = 103))) }
         val viewModel = viewModel()
-        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
+        assertEquals(MealStreak(oneDay, oneDay), state(viewModel).streak)
 
         viewModel.onEarlier()
-        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
+        assertEquals(MealStreak(oneDay, oneDay), state(viewModel).streak)
 
         viewModel.onSelectMode(PeriodMode.Year)
-        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
+        assertEquals(MealStreak(oneDay, oneDay), state(viewModel).streak)
     }
 
     @Test
@@ -800,10 +971,11 @@ class HistoryViewModelTest {
             History(petar, listOf(scan(monday, monday), scan(today, today, id = 2, counter = 103))),
         )
         val viewModel = viewModel()
-        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
+        assertEquals(MealStreak(oneDay, oneDay), state(viewModel).streak)
 
+        val bothDays = StreakDays(monday..today, 2)
         viewModel.onSelectStudent(petar.id)
-        assertEquals(MealStreak(monday..today, monday..today), state(viewModel).streak)
+        assertEquals(MealStreak(bothDays, bothDays), state(viewModel).streak)
     }
 
     @Test
@@ -812,10 +984,10 @@ class HistoryViewModelTest {
         val viewModel = viewModel()
 
         viewModel.onToday(LocalDate(2026, 12, 23))
-        assertEquals(MealStreak(today..today, today..today), state(viewModel).streak)
+        assertEquals(MealStreak(oneDay, oneDay), state(viewModel).streak)
 
         viewModel.onToday(LocalDate(2026, 12, 24))
-        assertEquals(MealStreak(null, today..today), state(viewModel).streak)
+        assertEquals(MealStreak(null, oneDay), state(viewModel).streak)
     }
 
     @Test
@@ -826,6 +998,191 @@ class HistoryViewModelTest {
 
         assertNotNull(state.period)
         assertNull(state.streak)
+    }
+
+    // What the student entered
+
+    @Test
+    fun `the meals and notes the student entered are shown`() = runTest {
+        histories(ana)
+        val monday = LocalDate(2026, 12, 21)
+        history.histories.update { (own) ->
+            listOf(
+                own.copy(
+                    dayMeals = listOf(DayMeal(monday, Meal.Dinner, 1)),
+                    notes = listOf(MealNote(monday, Meal.Dinner, "Bean soup")),
+                ),
+            )
+        }
+
+        val state = state(viewModel())
+
+        val day = assertIs<MonthSummary>(state.period?.summary).days[20]
+        assertEquals(MealBalance(0, 0, 1), day.meals)
+        assertEquals(mapOf(Meal.Dinner to "Bean soup"), day.notes)
+        assertEquals(MealBalance(0, 1, 1), state.period?.summary?.total)
+        assertTrue(assertNotNull(state.period).hasMealsEver)
+    }
+
+    @Test
+    fun `an added meal is in the month and the year`() = runTest {
+        histories(ana)
+        val viewModel = viewModel()
+
+        viewModel.onSetMeals(ana.id, state(viewModel).day(21), Meal.Dinner, 1)
+
+        val state = state(viewModel)
+        assertEquals(listOf(DayMeal(monday, Meal.Dinner, 1)), historyOf(ana).dayMeals)
+        assertEquals(MealBalance(0, 1, 1), state.monthPeriod?.summary?.total)
+        assertEquals(MealBalance(0, 1, 1), state.yearPeriod?.summary?.total)
+    }
+
+    @Test
+    fun `a number the app counts anyway is not kept`() = runTest {
+        histories(ana)
+        val viewModel = viewModel()
+        viewModel.onSetMeals(ana.id, state(viewModel).day(22), Meal.Lunch, 1)
+        viewModel.onSetMeals(ana.id, state(viewModel).day(21), Meal.Dinner, 1)
+        assertEquals(listOf(DayMeal(monday, Meal.Dinner, 1)), historyOf(ana).dayMeals)
+
+        viewModel.onSetMeals(ana.id, state(viewModel).day(21), Meal.Dinner, 0)
+
+        assertEquals(MealBalance.NONE, state(viewModel).day(21).meals)
+        assertEquals(emptyList(), historyOf(ana).dayMeals)
+    }
+
+    @Test
+    fun `an added meal goes on the streak without adding to its number`() = runTest {
+        histories(ana, firstDay = monday)
+        val viewModel = viewModel()
+
+        viewModel.onSetMeals(ana.id, state(viewModel).day(22), Meal.Dinner, 1)
+
+        assertEquals(StreakDays(monday..today, 1), state(viewModel).streak?.current)
+    }
+
+    @Test
+    fun `a note stays with its meal until it is cleared`() = runTest {
+        histories(ana)
+        val viewModel = viewModel()
+        viewModel.onSetMeals(ana.id, state(viewModel).day(21), Meal.Dinner, 1)
+
+        viewModel.onNote(ana.id, monday, Meal.Dinner, " Bean soup\n")
+        assertEquals(mapOf(Meal.Dinner to "Bean soup"), state(viewModel).day(21).notes)
+
+        viewModel.onSetMeals(ana.id, state(viewModel).day(21), Meal.Dinner, 0)
+        assertEquals(mapOf(Meal.Dinner to "Bean soup"), state(viewModel).day(21).notes)
+
+        viewModel.onNote(ana.id, monday, Meal.Dinner, " \n ")
+        assertEquals(emptyMap(), state(viewModel).day(21).notes)
+        assertEquals(emptyList(), historyOf(ana).notes)
+    }
+
+    @Test
+    fun `a note is stored although the screen is closed meanwhile`() = runTest {
+        histories(ana)
+        val isFree = CompletableDeferred<Unit>()
+        val busy = object : HistoryRepository by history {
+            override suspend fun setNote(studentId: Long, date: LocalDate, meal: Meal, text: String?) {
+                isFree.await()
+                history.setNote(studentId, date, meal, text)
+            }
+        }
+        val viewModel = viewModel(history = busy)
+
+        viewModel.onNote(ana.id, today, Meal.Lunch, "Bean soup")
+        viewModel.viewModelScope.cancel()
+        isFree.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf(MealNote(today, Meal.Lunch, "Bean soup")), historyOf(ana).notes)
+    }
+
+    @Test
+    fun `an answer about undated meals is kept for their days`() = runTest {
+        historiesWithUndatedMeals(ana)
+        val viewModel = viewModel()
+        val line = state(viewModel).month().undated.single()
+        assertEquals(MealBalance(0, 4, 0), line.left)
+
+        viewModel.onAnswerUndated(ana.id, line, MealBalance(0, 2, 0))
+
+        assertEquals(MealBalance(0, 2, 0), state(viewModel).month().undated.single().left)
+        assertEquals(listOf(UndatedAnswer(line.days, MealBalance(0, 2, 0), MealBalance.NONE)), historyOf(ana).undatedAnswers)
+        assertEquals(emptyList(), historyOf(ana).answers)
+
+        viewModel.onAnswerUndated(ana.id, state(viewModel).month().undated.single(), line.suggested)
+
+        assertEquals(MealBalance(0, 4, 0), state(viewModel).month().undated.single().left)
+        assertEquals(emptyList(), historyOf(ana).undatedAnswers)
+    }
+
+    @Test
+    fun `an answer about the start of a month is kept as its total`() = runTest {
+        historiesWithUndatedMeals(ana)
+        val viewModel = viewModel()
+        val asked = assertNotNull(state(viewModel).month().asked)
+
+        viewModel.onAnswerUndated(ana.id, asked, MealBalance(0, 5, 0))
+
+        // With the lunch that the first scan shows.
+        assertEquals(listOf(MonthAnswer(YearMonth(2026, 12), MealBalance(0, 6, 0), MealBalance.NONE)), historyOf(ana).answers)
+        assertEquals(emptyList(), historyOf(ana).undatedAnswers)
+    }
+
+    @Test
+    fun `what is entered goes to the student it was about`() = runTest {
+        // Both of one city, so that their lines are the same.
+        historiesWithUndatedMeals(ana, maja)
+        val viewModel = viewModel()
+        viewModel.onSelectStudent(maja.id)
+        val before = state(viewModel)
+
+        viewModel.onSetMeals(ana.id, before.day(21), Meal.Dinner, 1)
+        viewModel.onNote(ana.id, monday, Meal.Dinner, "Bean soup")
+        viewModel.onAnswerUndated(ana.id, before.month().undated.single(), MealBalance(0, 2, 0))
+
+        assertEquals(before, state(viewModel))
+        assertEquals(History(maja, historyOf(ana).scans), historyOf(maja))
+        assertEquals(1, historyOf(ana).dayMeals.size)
+        assertEquals(1, historyOf(ana).notes.size)
+        assertEquals(1, historyOf(ana).undatedAnswers.size)
+    }
+
+    @Test
+    fun `a day can be changed while history is off`() = runTest {
+        settings.setHistoryOn(false)
+        histories(ana)
+        val viewModel = viewModel()
+
+        viewModel.onSetMeals(ana.id, state(viewModel).day(21), Meal.Dinner, 1)
+        viewModel.onNote(ana.id, monday, Meal.Dinner, "Bean soup")
+
+        assertEquals(MealBalance(0, 0, 1), state(viewModel).day(21).meals)
+        assertEquals(mapOf(Meal.Dinner to "Bean soup"), state(viewModel).day(21).notes)
+    }
+
+    private val monday = LocalDate(2026, 12, 21)
+
+    private fun TestScope.historyOf(student: SavedStudent): History {
+        runCurrent()
+        return history.histories.value.single { it.student.id == student.id }
+    }
+
+    private fun HistoryUiState.month() = assertIs<MonthSummary>(monthPeriod?.summary)
+
+    private fun HistoryUiState.day(day: Int): CalendarDay = month().days[day - 1]
+
+    /** Four lunches between two scans have no day, and the start of the month is still to be asked about. */
+    private fun historiesWithUndatedMeals(vararg students: SavedStudent) {
+        val left = MealBalance(31, 21, 31)
+        val before = LocalDate(2026, 12, 14)
+        val after = LocalDate(2026, 12, 18)
+        val scans = listOf(
+            scan(before, before, balance = MealBalance(0, 6, 0), left = left),
+            scan(after, after, id = 2, counter = 115, balance = MealBalance(0, 1, 0), left = left),
+        )
+        history.histories.value = students.map { History(it, scans) }
     }
 
     private fun TestScope.viewModel(

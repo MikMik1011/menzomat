@@ -24,7 +24,7 @@ You can read more about the app, the card and the development process at **[misa
 - A few extras, such as the last medical check-up and the transaction counter (shown as Menza XP)
 - The raw data exactly as read from the card (except in a saved copy, which leaves out the national id), to copy or share (useful for adding a new kind of card)
 - Saved cards, yours or a friend's, to open again after another card was read
-- Meal history by month and year for the saved cards, with the current and the best streak, off until you turn it on
+- Meal history by month and year for the saved cards, with the current and the best streak, days you can open to correct their meals and write notes, off until you turn it on
 
 Home screen widgets show the next meal, the meals left and the cash balance, and never your name or card number. The app can also open by itself when you tap your card; that is off until you turn it on in the settings.
 
@@ -46,7 +46,7 @@ File `0x00` also holds the holder's national id (JMBG). The app deliberately lea
 
 ## Privacy
 
-The full [privacy policy](docs/privacy-policy.md) is in the repo, in English and Serbian. In short: nothing leaves your phone. NFC is the only Android permission the app asks for. It has no internet permission, so it cannot reach the internet. The last card read is stored on the phone, and any other card only once you save it, with one copy of its latest read without the national id; meal history, off until you turn it on, adds the meal, cash and transaction numbers of each scan of the saved cards, and the number of meals you enter for a month, or that you closed that question. All of it stays on the phone, out of backups and device transfers: the trash icon on the Card tab deletes the card on screen and its saved copy, the one in History deletes that student's history with what you entered, turning history off deletes nothing, and uninstalling deletes everything. Sharing, copying or saving the raw data is something you do yourself; saving uses the system "save as" dialog, so the app needs no storage permission. "Report a bug" in the settings only opens a draft in your email app, with the card on the Card tab attached; nothing is sent until you send it.
+The full [privacy policy](docs/privacy-policy.md) is in the repo, in English and Serbian. In short: nothing leaves your phone. NFC is the only Android permission the app asks for. It has no internet permission, so it cannot reach the internet. The last card read is stored on the phone, and any other card only once you save it, with one copy of its latest read without the national id; meal history, off until you turn it on, adds the meal, cash and transaction numbers of each scan of the saved cards, and what you enter there yourself: numbers of meals, notes, or that you closed a question. All of it stays on the phone, out of backups and device transfers: the trash icon on the Card tab deletes the card on screen and its saved copy, the one in History deletes that student's history with what you entered, turning history off deletes nothing, and uninstalling deletes everything. Sharing, copying or saving the raw data is something you do yourself; saving uses the system "save as" dialog, so the app needs no storage permission. "Report a bug" in the settings only opens a draft in your email app, with the card on the Card tab attached; nothing is sent until you send it.
 
 ## Terms of service
 

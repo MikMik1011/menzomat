@@ -6,25 +6,29 @@ import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/**
- * Days in a row with at least one meal known to be from that day. [current] is null when there is none now, and of
- * equally long ones the latest is the [best].
- */
-data class MealStreak(val current: LocalDateRange?, val best: LocalDateRange)
+/** Days in a row with a meal. [scanned] of them have one from a last transaction, and that is the streak's number. */
+data class StreakDays(val days: LocalDateRange, val scanned: Int)
+
+/** [current] is null when there is none now, and of streaks with the same number the latest is the [best]. */
+data class MealStreak(val current: StreakDays?, val best: StreakDays)
 
 /**
- * Null without any dated meal. An undated meal never fills a day, also when its range covers it, since days are never
- * guessed. The current streak ends yesterday or later: today is not over, and a phone's clock can be behind the card.
+ * Null without a scanned day. A streak starts on one and goes on over every day with a meal, but only the scanned days
+ * are in its number. An undated meal never fills a day, since days are never guessed. The current streak ends
+ * yesterday or later: today is not over, and a phone's clock can be behind the card.
  */
-internal fun MealHistory.streakOn(today: LocalDate): MealStreak? {
-    val days = records.filter { it.isDated && !it.meals.isEmpty }.map { it.days.start }.distinct().sorted()
-    if (days.isEmpty()) return null
-
-    var run = days.first()..days.first()
-    var best = run
-    for (day in days.drop(1)) {
-        run = if (run.endInclusive.plus(1, DateTimeUnit.DAY) == day) run.start..day else day..day
-        if (run.size >= best.size) best = run
+internal fun MealDiary.streakOn(today: LocalDate): MealStreak? {
+    val runs = mutableListOf<StreakDays>()
+    for (date in days.filterValues { !it.total.isEmpty }.keys.sorted()) {
+        val scanned = if (days.getValue(date).scanned.isEmpty) 0 else 1
+        val run = runs.lastOrNull()
+        if (run != null && run.days.endInclusive.plus(1, DateTimeUnit.DAY) == date) {
+            runs[runs.lastIndex] = StreakDays(run.days.start..date, run.scanned + scanned)
+        } else if (scanned > 0) {
+            runs += StreakDays(date..date, scanned)
+        }
     }
-    return MealStreak(run.takeIf { it.endInclusive >= today.minus(1, DateTimeUnit.DAY) }, best)
+    val last = runs.lastOrNull() ?: return null
+    val best = runs.reduce { best, run -> if (run.scanned >= best.scanned) run else best }
+    return MealStreak(last.takeIf { it.days.endInclusive >= today.minus(1, DateTimeUnit.DAY) }, best)
 }
