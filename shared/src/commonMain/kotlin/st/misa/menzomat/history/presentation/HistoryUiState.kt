@@ -1,5 +1,6 @@
 package st.misa.menzomat.history.presentation
 
+import st.misa.menzomat.history.domain.meals.MealStreak
 import st.misa.menzomat.history.domain.meals.PeriodSummary
 
 enum class PeriodMode { Month, Year }
@@ -25,6 +26,8 @@ data class HistoryUiState(
     /** The month and its year, both at hand since a swipe shows the two side by side. Null exactly when nobody is selected. */
     val monthPeriod: ShownPeriod? = null,
     val yearPeriod: ShownPeriod? = null,
+    /** The same for every period, since it belongs to the student. */
+    val streak: MealStreak? = null,
 ) {
     val period: ShownPeriod? get() = periodIn(mode)
 

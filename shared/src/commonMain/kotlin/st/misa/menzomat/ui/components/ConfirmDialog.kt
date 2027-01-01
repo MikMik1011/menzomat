@@ -58,11 +58,12 @@ fun ConfirmDialog(
     }
     DialogFrame(icon, title, badgeColors, onDismiss, modifier, text = null) {
         Row(Modifier.fillMaxWidth().padding(top = spacing.large), horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
-            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            OutlinedButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                 ButtonLabel(dismissText)
             }
             Button(
                 onClick = onConfirm,
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 colors = if (destructive) {
                     ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
@@ -81,7 +82,7 @@ fun MessageDialog(icon: ImageVector, title: String, text: String, buttonText: St
     val spacing = MaterialTheme.spacing
     val badgeColors = colors.secondaryContainer to colors.onSecondaryContainer
     DialogFrame(icon, title, badgeColors, onDismiss, text = text) {
-        Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = spacing.large).heightIn(min = 48.dp)) {
+        Button(onClick = onDismiss, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().padding(top = spacing.large).heightIn(min = 48.dp)) {
             ButtonLabel(buttonText)
         }
     }

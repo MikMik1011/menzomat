@@ -3,6 +3,7 @@ package st.misa.menzomat.card.presentation.card.components
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
@@ -28,6 +29,6 @@ internal fun NfcDisabledCard(hasCard: Boolean, onTurnOn: () -> Unit) {
             action = { NoticeTextAction(action, onTurnOn) },
         )
     } else {
-        NfcOffPrompt(title) { Button(onClick = onTurnOn) { Text(action) } }
+        NfcOffPrompt(title) { Button(onClick = onTurnOn, shapes = ButtonDefaults.shapes()) { Text(action) } }
     }
 }

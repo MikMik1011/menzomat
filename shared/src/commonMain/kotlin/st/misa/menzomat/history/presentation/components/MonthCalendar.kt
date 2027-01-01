@@ -1,6 +1,7 @@
 package st.misa.menzomat.history.presentation.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import st.misa.menzomat.card.domain.model.Meal
 import st.misa.menzomat.card.domain.model.get
+import st.misa.menzomat.card.presentation.mealName
 import st.misa.menzomat.card.presentation.mealsText
 import st.misa.menzomat.history.domain.meals.CalendarDay
 import st.misa.menzomat.history.domain.meals.MealRecord
@@ -37,6 +39,7 @@ import st.misa.menzomat.history.domain.meals.MonthSummary
 import st.misa.menzomat.history.domain.meals.calendarWeeks
 import st.misa.menzomat.shared.resources.Res
 import st.misa.menzomat.shared.resources.history_description
+import st.misa.menzomat.shared.resources.history_not_eaten
 import st.misa.menzomat.shared.resources.history_not_known
 import st.misa.menzomat.shared.resources.history_weekdays
 import st.misa.menzomat.ui.platform.LocalPlatformServices
@@ -47,6 +50,9 @@ import st.misa.menzomat.ui.theme.spacing
 private val DOT_SIZE = 6.dp
 private val DOT_COLUMN = 8.dp
 private const val MOST_DOTS = 3
+
+/** The line of the hollow dot for a meal that was not eaten. */
+private val HOLLOW_LINE = 1.5.dp
 
 /**
  * A month as weeks from Monday, each day with a column of dots for every meal. The days of an undated range carry a
@@ -103,7 +109,7 @@ private fun Day(day: CalendarDay, ranges: List<MealRecord>, today: LocalDate, mo
         stringResource(
             Res.string.history_description,
             dates.mediumDate(day.date),
-            if (hasMeals) mealsText(day.meals) else stringResource(Res.string.history_not_known),
+            if (hasMeals) dayText(day) else stringResource(Res.string.history_not_known),
         )
     } else {
         null
@@ -127,13 +133,22 @@ private fun Day(day: CalendarDay, ranges: List<MealRecord>, today: LocalDate, mo
                 style = MaterialTheme.typography.bodySmall,
                 color = when {
                     isToday -> colors.onPrimary
-                    day.date > today -> colors.outline
+                    day.date > today -> colors.onSurfaceVariant
                     else -> Color.Unspecified
                 },
             )
         }
         if (hasMeals) Dots(day)
     }
+}
+
+/** "Lunch ×1 · Dinner ×2 · Not eaten: Breakfast": all that the day's dots say. */
+@Composable
+private fun dayText(day: CalendarDay): String {
+    val eaten = mealsText(day.meals)
+    if (day.notEaten.isEmpty()) return eaten
+    val notEaten = Meal.entries.filter { it in day.notEaten }.map { mealName(it) }.joinToString(", ")
+    return "$eaten · ${stringResource(Res.string.history_not_eaten, notEaten)}"
 }
 
 @Composable
@@ -145,16 +160,16 @@ private fun Dots(day: CalendarDay) {
         Meal.entries.forEach { meal ->
             val eaten = day.meals[meal].coerceAtMost(MOST_DOTS)
             Column(Modifier.width(DOT_COLUMN)) {
-                repeat(eaten) { Dot(colors[meal], ring) }
-                if (eaten == 0 && meal in day.notEaten) Dot(colors.notEaten, ring)
+                repeat(eaten) { Dot(Modifier.background(colors[meal], CircleShape), ring) }
+                if (eaten == 0 && meal in day.notEaten) Dot(Modifier.border(HOLLOW_LINE, colors.notEaten, CircleShape), ring)
             }
         }
     }
 }
 
 @Composable
-private fun Dot(color: Color, ring: Color) {
+private fun Dot(look: Modifier, ring: Color) {
     Box(Modifier.size(DOT_COLUMN).background(ring, CircleShape), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(DOT_SIZE).background(color, CircleShape))
+        Box(Modifier.size(DOT_SIZE).then(look))
     }
 }

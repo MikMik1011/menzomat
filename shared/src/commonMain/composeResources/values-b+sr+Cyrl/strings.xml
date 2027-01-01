@@ -201,9 +201,14 @@
     <string name="history_no_meals">Нема оброка</string>
     <string name="history_undated">Без датума, %1$s</string>
     <string name="history_not_known">није познато</string>
+    <string name="history_not_eaten">Није поједено: %1$s</string>
     <string name="history_description">%1$s: %2$s</string>
     <string name="history_weekdays">П У С Ч П С Н</string>
-    <string name="history_months">Ј Ф М А М Ј Ј А С О Н Д</string>
+    <string name="history_months">Јан Феб Мар Апр Мај Јун Јул Авг Сеп Окт Нов Дец</string>
     <string name="history_delete">Обриши историју</string>
     <string name="history_delete_title">Обрисати историју (%1$s)?</string>
+    <string name="history_streak">Тренутни низ</string>
+    <string name="history_streak_best">Најдужи низ</string>
+    <string name="history_days_one">%1$d дан</string>
+    <string name="history_days_other">%1$d дана</string>
 </resources>

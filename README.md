@@ -24,7 +24,7 @@ You can read more about the app, the card and the development process at **[misa
 - A few extras, such as the last medical check-up and the transaction counter (shown as Menza XP)
 - The raw data exactly as read from the card (except in a saved copy, which leaves out the national id), to copy or share (useful for adding a new kind of card)
 - Saved cards, yours or a friend's, to open again after another card was read
-- Meal history by month and year for the saved cards, off until you turn it on
+- Meal history by month and year for the saved cards, with the current and the best streak, off until you turn it on
 
 Home screen widgets show the next meal, the meals left and the cash balance, and never your name or card number. The app can also open by itself when you tap your card; that is off until you turn it on in the settings.
 
