@@ -115,6 +115,7 @@
     <string name="faculty_bg_tmf">Технолошко-металуршки факултет</string>
     <string name="faculty_bg_farm">Фармацеутски факултет</string>
     <string name="faculty_bg_uf">Учитељски факултет</string>
+    <string name="faculty_bg_fmu">Факултет музичке уметности</string>
     <string name="warning_truncated">подаци су прекратки</string>
     <string name="warning_missing">фајл није пронађен</string>
     <string name="warning_invalid">неисправна вредност: %1$s</string>

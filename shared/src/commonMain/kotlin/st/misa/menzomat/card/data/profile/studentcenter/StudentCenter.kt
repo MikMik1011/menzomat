@@ -86,6 +86,7 @@ internal object StudentCenters {
             16 to "bg-fb", // Faculty of Security Studies
             17 to "bg-fon", // Faculty of Organizational Sciences
             19 to "bg-farm", // Faculty of Pharmacy
+            22 to "bg-fmu", // Faculty of Music (University of Arts, not the University of Belgrade)
             23 to "bg-sum", // Faculty of Forestry
             27 to "bg-uf", // Faculty of Education (Učiteljski fakultet)
             29 to "bg-fiz", // Faculty of Physics

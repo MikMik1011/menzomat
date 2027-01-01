@@ -64,6 +64,7 @@ CENTERS = [
         16: "Faculty of Security Studies",
         17: "Faculty of Organizational Sciences",
         19: "Faculty of Pharmacy",
+        22: "Faculty of Music",
         23: "Faculty of Forestry",
         27: "Faculty of Education",
         29: "Faculty of Physics",
