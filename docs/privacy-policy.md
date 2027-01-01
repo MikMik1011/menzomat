@@ -6,7 +6,7 @@
 
 ## English
 
-Last updated: 22 December 2026
+Last updated: 24 December 2026
 
 Menzomat is a free, open-source Android app that reads a student canteen card over NFC and shows what is stored on it. It is not affiliated with the student centers, the Universities of Novi Sad and Belgrade or ISIC.
 
@@ -18,14 +18,25 @@ The app is made by Miša Stefanović, referred to here as "I", who can be reache
 
 ### What the app handles
 
-When you hold your card against the phone, the app reads the data stored on the card: the holder's name, card number, faculty, year of study, index number, meal balances, cash balance, last transaction, issue and expiry dates and the date of the last medical check. The card also holds the holder's national identification number. The app never decodes or shows it, but it is part of the raw data exactly as read from the card.
+When you hold your card against the phone, the app reads the data stored on the card: the holder's name, card number, faculty, year of study, index number, meal balances, cash balance, last transaction, transaction counter, issue and expiry dates and the date of the last medical check. The app also reads the card's chip number. The card also holds the holder's national identification number. The app never decodes or shows it, but it is part of the raw data exactly as read from the card.
 
 ### Where it is stored
 
-- The last card you read is stored in the app's private storage on your phone, so you can look at it without the card. It is excluded from Android backups, so it does not go to cloud backups.
-- Your settings (theme, language, card type, colors) are stored the same way.
-- The trash icon in the app deletes the stored card. Uninstalling the app deletes everything.
-- If you add a home screen widget, it shows meals and the cash balance from the stored card, so anyone who sees your home screen can see them. It never shows your name, card number or faculty.
+- The last card you read is stored in the app's private storage on your phone, so you can look at it without the card.
+- Any other card is kept only once you save it, whether it is yours or someone else's. For a saved card the app keeps the city, name, faculty, index number and year of study, and one copy of the latest card, with its chip number and without the national identification number. Each new scan of that card replaces the copy.
+- Meal history is off until you turn it on. While it is on, the app also keeps the meal, cash and transaction numbers of each scan of the saved cards, with their dates and the card's chip number. It starts from the saved copies.
+- If you close the notice that offers to save a card, the app remembers only that card's chip number, so that the notice stays closed.
+- Your settings (theme, card type, colors, and whether meal history is on) are stored in the app's private storage too.
+- All of this stays on your phone. It is excluded from Android backups and device transfers, so it does not go to cloud backups and is not copied to a new phone.
+- If you add a home screen widget, it shows meals and the cash balance from the saved card you read last, or from the last card you read while none is saved, so anyone who sees your home screen can see them. It never shows a name, card number or faculty.
+
+### How to delete it
+
+- The trash icon on the Card tab deletes the card on screen and, if it was saved, its saved copy. Its meal history stays, with the name, city, faculty, index number and year of study.
+- The trash icon in History deletes the meal history of the student shown. The saved card stays, and while history is on, a new history starts from its copy, without the meals the copy already shows.
+- To remove a person's card and meals, first delete their saved card and then their history. The chip number of a card whose notice you closed stays until you save that card, clear the app's data or uninstall it. The file of your last bug report stays until your next report, or until you clear the data or uninstall.
+- Turning history off deletes nothing. No more scans are added, and saved copies are still updated.
+- Uninstalling the app deletes everything.
 
 ### What leaves your phone
 
@@ -33,8 +44,8 @@ Nothing, unless you act. NFC is the only Android permission the app asks for. Th
 
 These are the only ways data can leave, and each one starts with you:
 
-- **Share, copy or save the raw data.** The data goes to the app, clipboard or file you pick. It contains personal data, including the national identification number, so be careful where you send it.
-- **Report a bug.** The app opens a draft in your email app, addressed to contact@misa.st, with the last card read attached as a file. Nothing is sent until you press send in your email app. If you send it, I receive the email and the attached card data, and your email provider handles it on its way. I use it only to find the problem or add support for your card, on the basis of your consent, which you give by sending the email and can withdraw at any time by asking me to delete it. I do not share it, and I delete the email and its attachment once the problem is fixed or your card is supported. Real card data is never published; the project's test data is made up.
+- **Share, copy or save the raw data.** The data goes to the app, clipboard or file you pick. It contains personal data, so be careful where you send it. The raw data of a card you just scanned includes the national identification number; a saved copy you open does not.
+- **Report a bug.** The app opens a draft in your email app, addressed to contact@misa.st, with the card on the Card tab, the last one read or opened, attached as a file. That file can include the national identification number. Nothing is sent until you press send in your email app. If you send it, I receive the email and the attached card data, and your email provider handles it on its way. I use it only to find the problem or add support for your card, on the basis of your consent, which you give by sending the email and can withdraw at any time by asking me to delete it. I do not share it, and I delete the email and its attachment once the problem is fixed or your card is supported. Real card data is never published; the project's test data is made up.
 
 ### Children
 
@@ -68,7 +79,7 @@ Miša Stefanović, contact@misa.st
 
 ## Srpski
 
-Poslednja izmena: 22. decembar 2026.
+Poslednja izmena: 24. decembar 2026.
 
 Menzomat je besplatna Android aplikacija otvorenog koda koja preko NFC-a čita studentsku menza karticu i prikazuje šta je na njoj zapisano. Nije povezana sa studentskim centrima, univerzitetima u Novom Sadu i Beogradu niti sa ISIC-om.
 
@@ -80,14 +91,25 @@ Aplikaciju pravi Miša Stefanović, u daljem tekstu „ja”, dostupan na contac
 
 ### Šta aplikacija obrađuje
 
-Kada karticu prislonite uz telefon, aplikacija čita podatke zapisane na kartici: ime vlasnika, broj kartice, fakultet, godinu studija, broj indeksa, stanje obroka, stanje novca, poslednju transakciju, datume izdavanja i isteka i datum poslednjeg lekarskog pregleda. Na kartici se nalazi i JMBG vlasnika. Aplikacija ga nikada ne dekodira niti prikazuje, ali je deo sirovih podataka onako kako su pročitani sa kartice.
+Kada karticu prislonite uz telefon, aplikacija čita podatke zapisane na kartici: ime vlasnika, broj kartice, fakultet, godinu studija, broj indeksa, stanje obroka, stanje novca, poslednju transakciju, brojač transakcija, datume izdavanja i isteka i datum poslednjeg lekarskog pregleda. Aplikacija čita i broj čipa kartice. Na kartici se nalazi i JMBG vlasnika. Aplikacija ga nikada ne dekodira niti prikazuje, ali je deo sirovih podataka onako kako su pročitani sa kartice.
 
 ### Gde se čuva
 
-- Poslednja pročitana kartica čuva se u privatnoj memoriji aplikacije na vašem telefonu, da biste je mogli pogledati bez kartice. Isključena je iz Android rezervnih kopija, pa ne odlazi u rezervne kopije u oblaku.
-- Podešavanja (tema, jezik, vrsta kartice, boje) čuvaju se na isti način.
-- Ikonica korpe u aplikaciji briše sačuvanu karticu. Deinstalacijom aplikacije briše se sve.
-- Ako na početni ekran dodate vidžet, on prikazuje obroke i stanje novca sa sačuvane kartice, pa ih može videti svako ko vidi vaš početni ekran. Nikada ne prikazuje vaše ime, broj kartice ni fakultet.
+- Poslednja pročitana kartica čuva se u privatnoj memoriji aplikacije na vašem telefonu, da biste je mogli pogledati bez kartice.
+- Svaka druga kartica čuva se tek kada je sačuvate, bilo da je vaša ili tuđa. Za sačuvanu karticu aplikacija čuva grad, ime i prezime, fakultet, broj indeksa i godinu studija, kao i jednu kopiju kartice u poslednjem pročitanom stanju, sa brojem čipa i bez JMBG-a. Svako novo čitanje te kartice zamenjuje kopiju.
+- Istorija obroka je isključena dok je sami ne uključite. Dok je uključena, aplikacija čuva i podatke o obrocima, novcu i transakcijama iz svakog čitanja sačuvanih kartica, sa datumima i brojem čipa kartice. Počinje od sačuvanih kopija.
+- Ako zatvorite obaveštenje koje nudi čuvanje kartice, aplikacija pamti samo broj čipa te kartice, da bi obaveštenje ostalo zatvoreno.
+- Podešavanja (tema, vrsta kartice, boje i to da li je istorija obroka uključena) takođe se čuvaju u privatnoj memoriji aplikacije.
+- Sve ovo ostaje na vašem telefonu. Isključeno je iz Android rezervnih kopija i prenosa na drugi uređaj, pa ne odlazi u rezervne kopije u oblaku i ne kopira se na novi telefon.
+- Ako na početni ekran dodate vidžet, on prikazuje obroke i stanje novca sa poslednje pročitane sačuvane kartice, a dok nijedna nije sačuvana, sa poslednje pročitane kartice, pa ih može videti svako ko vidi vaš početni ekran. Nikada ne prikazuje ime, broj kartice ni fakultet.
+
+### Kako se briše
+
+- Ikonica korpe na ekranu Kartica briše prikazanu karticu i, ako je bila sačuvana, njenu sačuvanu kopiju. Istorija obroka za nju ostaje, zajedno sa imenom i prezimenom, gradom, fakultetom, brojem indeksa i godinom studija.
+- Ikonica korpe na ekranu Istorija briše istoriju obroka prikazanog studenta. Sačuvana kartica ostaje, a dok je istorija uključena, od njene kopije počinje nova istorija, bez obroka koji se na kopiji već vide.
+- Da biste uklonili karticu i obroke jedne osobe, prvo obrišite njenu sačuvanu karticu, pa zatim njenu istoriju. Broj čipa kartice čije ste obaveštenje zatvorili ostaje dok tu karticu ne sačuvate, ne obrišete podatke aplikacije ili je ne deinstalirate. Datoteka poslednje prijave greške ostaje do sledeće prijave, odnosno dok ne obrišete podatke aplikacije ili je ne deinstalirate.
+- Isključivanje istorije ne briše ništa. Nova čitanja se više ne dodaju, a sačuvane kopije se i dalje osvežavaju.
+- Deinstalacijom aplikacije briše se sve.
 
 ### Šta napušta telefon
 
@@ -95,8 +117,8 @@ Ništa, osim ako vi to ne pokrenete. NFC je jedina Android dozvola koju aplikaci
 
 Ovo su jedini načini da podaci napuste telefon, i svaki počinje od vas:
 
-- **Deljenje, kopiranje ili čuvanje sirovih podataka.** Podaci idu u aplikaciju, privremenu memoriju ili datoteku koju izaberete. Sadrže lične podatke, uključujući JMBG, pa pazite kome ih šaljete.
-- **Prijava greške.** Aplikacija otvara nacrt u vašoj aplikaciji za e-poštu, upućen na contact@misa.st, sa poslednjom pročitanom karticom u prilogu. Ništa se ne šalje dok vi ne pritisnete slanje u aplikaciji za e-poštu. Ako pošaljete, ja primam poruku i priložene podatke kartice, a vaš pružalac e-pošte ih prenosi. Koristim ih samo da pronađem grešku ili dodam podršku za vašu karticu, na osnovu vašeg pristanka, koji dajete slanjem poruke i možete ga povući u bilo kom trenutku tako što zatražite brisanje. Ne delim ih, a poruku i prilog brišem čim se greška ispravi ili vaša kartica dobije podršku. Stvarni podaci kartica se nikada ne objavljuju; probni podaci u projektu su izmišljeni.
+- **Deljenje, kopiranje ili čuvanje sirovih podataka.** Podaci idu u aplikaciju, privremenu memoriju ili datoteku koju izaberete. Sadrže lične podatke, pa pazite kome ih šaljete. Sirovi podaci upravo pročitane kartice sadrže i JMBG, a sačuvana kopija koju otvorite ga ne sadrži.
+- **Prijava greške.** Aplikacija otvara nacrt u vašoj aplikaciji za e-poštu, upućen na contact@misa.st, sa karticom sa ekrana Kartica (poslednjom pročitanom ili otvorenom) u prilogu. Ta datoteka može sadržati i JMBG. Ništa se ne šalje dok vi ne pritisnete slanje u aplikaciji za e-poštu. Ako pošaljete, ja primam poruku i priložene podatke kartice, a vaš pružalac e-pošte ih prenosi. Koristim ih samo da pronađem grešku ili dodam podršku za vašu karticu, na osnovu vašeg pristanka, koji dajete slanjem poruke i možete ga povući u bilo kom trenutku tako što zatražite brisanje. Ne delim ih, a poruku i prilog brišem čim se greška ispravi ili vaša kartica dobije podršku. Stvarni podaci kartica se nikada ne objavljuju; probni podaci u projektu su izmišljeni.
 
 ### Deca
 

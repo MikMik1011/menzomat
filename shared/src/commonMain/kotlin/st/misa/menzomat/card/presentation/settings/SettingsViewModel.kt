@@ -18,6 +18,7 @@ import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.card.domain.repository.SettingsRepository
 import st.misa.menzomat.card.presentation.toAttachment
+import st.misa.menzomat.history.domain.repository.HistoryRepository
 import st.misa.menzomat.ui.platform.TextAttachment
 
 data class ProfileOption(val id: String, val name: String)
@@ -36,6 +37,7 @@ interface SettingsActions {
     fun onSelectProfile(selection: ProfileSelection)
     fun onSelectTheme(mode: ThemeMode)
     fun onToggleDynamicColor(enabled: Boolean)
+    fun onToggleHistory(isOn: Boolean)
     fun onReportBug()
 }
 
@@ -43,6 +45,7 @@ object NoSettingsActions : SettingsActions {
     override fun onSelectProfile(selection: ProfileSelection) = Unit
     override fun onSelectTheme(mode: ThemeMode) = Unit
     override fun onToggleDynamicColor(enabled: Boolean) = Unit
+    override fun onToggleHistory(isOn: Boolean) = Unit
     override fun onReportBug() = Unit
 }
 
@@ -50,6 +53,7 @@ class SettingsViewModel(
     private val repository: SettingsRepository,
     private val cards: CardRepository,
     registry: ProfileRegistry,
+    private val history: HistoryRepository,
 ) : ViewModel(), SettingsActions {
 
     private val profiles = registry.all().map { ProfileOption(it.id, it.displayName) }
@@ -71,6 +75,10 @@ class SettingsViewModel(
 
     override fun onToggleDynamicColor(enabled: Boolean) {
         viewModelScope.launch { repository.setUseDynamicColor(enabled) }
+    }
+
+    override fun onToggleHistory(isOn: Boolean) {
+        viewModelScope.launch { history.setOn(isOn) }
     }
 
     override fun onReportBug() {

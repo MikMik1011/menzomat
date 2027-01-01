@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
@@ -19,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -35,7 +38,6 @@ private val DIALOG_WIDTH = 312.dp
  * no body text. The two answers share the width under it, the one that acts filled. [destructive] turns the icon's
  * badge and that button red, so a question that throws something away cannot be mistaken for any other.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConfirmDialog(
     icon: ImageVector,
@@ -54,6 +56,53 @@ fun ConfirmDialog(
     } else {
         colors.secondaryContainer to colors.onSecondaryContainer
     }
+    DialogFrame(icon, title, badgeColors, onDismiss, modifier, text = null) {
+        Row(Modifier.fillMaxWidth().padding(top = spacing.large), horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                ButtonLabel(dismissText)
+            }
+            Button(
+                onClick = onConfirm,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                colors = if (destructive) {
+                    ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+            ) { ButtonLabel(confirmText) }
+        }
+    }
+}
+
+/** Something to read, with one button. Closing it any way is [onDismiss]. */
+@Composable
+fun MessageDialog(icon: ImageVector, title: String, text: String, buttonText: String, onDismiss: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val spacing = MaterialTheme.spacing
+    val badgeColors = colors.secondaryContainer to colors.onSecondaryContainer
+    DialogFrame(icon, title, badgeColors, onDismiss, text = text) {
+        Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = spacing.large).heightIn(min = 48.dp)) {
+            ButtonLabel(buttonText)
+        }
+    }
+}
+
+/**
+ * What the dialogs share: the icon in its badge, the title and the [text] centered under it and, below them, [buttons].
+ * Where all that does not fit, such as large text on a phone on its side, the buttons stay and the rest scrolls.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DialogFrame(
+    icon: ImageVector,
+    title: String,
+    badgeColors: Pair<Color, Color>,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    text: String?,
+    buttons: @Composable () -> Unit,
+) {
+    val spacing = MaterialTheme.spacing
     BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier.width(DIALOG_WIDTH)) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
@@ -66,28 +115,29 @@ fun ConfirmDialog(
                     .semantics { paneTitle = title },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                IconBadge(icon, containerColor = badgeColors.first, contentColor = badgeColors.second, size = 64.dp, glyphSize = 32.dp)
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = AlertDialogDefaults.titleContentColor,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = spacing.medium, bottom = spacing.large),
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        ButtonLabel(dismissText)
+                Column(
+                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    IconBadge(icon, containerColor = badgeColors.first, contentColor = badgeColors.second, size = 64.dp, glyphSize = 32.dp)
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = AlertDialogDefaults.titleContentColor,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = spacing.medium),
+                    )
+                    if (text != null) {
+                        Text(
+                            text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = AlertDialogDefaults.textContentColor,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = spacing.small),
+                        )
                     }
-                    Button(
-                        onClick = onConfirm,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        colors = if (destructive) {
-                            ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
-                        } else {
-                            ButtonDefaults.buttonColors()
-                        },
-                    ) { ButtonLabel(confirmText) }
                 }
+                buttons()
             }
         }
     }

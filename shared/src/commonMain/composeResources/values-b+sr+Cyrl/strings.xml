@@ -4,10 +4,16 @@
     <!-- Card -->
     <string name="card_title">Мензомат</string>
     <string name="action_settings">Подешавања</string>
-    <string name="action_delete_data">Обриши сачувану картицу</string>
-    <string name="delete_data_title">Обрисати сачувану картицу?</string>
+    <string name="action_delete_data">Обриши картицу</string>
+    <string name="delete_data_title">Обрисати ову картицу?</string>
     <string name="delete_data_confirm">Обриши</string>
     <string name="delete_data_cancel">Откажи</string>
+
+    <string name="card_save">Сачувај картицу</string>
+    <string name="card_save_question">Сачувати картицу?</string>
+    <string name="card_save_question_meals">Сачувати картицу и оброке?</string>
+    <string name="card_save_confirm">Сачувај</string>
+    <string name="card_choices_show">Прикажи сачуване картице</string>
 
     <string name="prompt_title">Прислони картицу</string>
     <string name="reading_title">Читање картице…</string>
@@ -40,16 +46,12 @@
     <string name="holder_unknown">Непознат корисник</string>
     <string name="expiry_today">Картица истиче данас</string>
     <string name="expiry_yesterday">Картица је истекла јуче</string>
-    <plurals name="expiry_ago">
-        <item quantity="one">Картица је истекла пре %1$d дан</item>
-        <item quantity="few">Картица је истекла пре %1$d дана</item>
-        <item quantity="other">Картица је истекла пре %1$d дана</item>
-    </plurals>
-    <plurals name="expiry_soon">
-        <item quantity="one">Картица истиче за %1$d дан</item>
-        <item quantity="few">Картица истиче за %1$d дана</item>
-        <item quantity="other">Картица истиче за %1$d дана</item>
-    </plurals>
+    <!-- The language of this file, which decides between the _one and _other texts: the phone's can be another one. -->
+    <string name="plural_rule">sr</string>
+    <string name="expiry_ago_one">Картица је истекла пре %1$d дан</string>
+    <string name="expiry_ago_other">Картица је истекла пре %1$d дана</string>
+    <string name="expiry_soon_one">Картица истиче за %1$d дан</string>
+    <string name="expiry_soon_other">Картица истиче за %1$d дана</string>
     <string name="study_year">%1$d. година</string>
     <string name="study_year_postgraduate">%1$d. година мастер/докторских</string>
 
@@ -176,4 +178,32 @@
     <string name="legal_privacy">Политика приватности</string>
     <string name="legal_terms">Услови коришћења</string>
     <string name="legal_license">Лиценца</string>
+
+    <!-- History -->
+    <string name="nav_card">Картица</string>
+    <string name="nav_history">Историја</string>
+    <string name="history_title">Историја оброка</string>
+    <string name="history_about">Види шта једеш по данима и месецима.</string>
+    <string name="history_privacy">Све остаје на овом телефону. Ово можеш да промениш у сваком тренутку.</string>
+    <string name="history_turn_on">Укључи</string>
+    <string name="history_scan_every_meal">Прислони картицу после сваког оброка</string>
+    <string name="history_scan_every_meal_why">Иначе неки оброци могу да недостају или да буду без датума.</string>
+    <string name="history_got_it">Разумем</string>
+    <string name="history_save_name">Сачувати: %1$s?</string>
+    <string name="history_off">Историја је искључена</string>
+    <string name="history_month">Месец</string>
+    <string name="history_year">Година</string>
+    <string name="history_earlier">Раније</string>
+    <string name="history_later">Касније</string>
+    <string name="history_meals_one">оброк</string>
+    <string name="history_meals_other">оброка</string>
+    <string name="history_total">Укупно</string>
+    <string name="history_no_meals">Нема оброка</string>
+    <string name="history_undated">Без датума, %1$s</string>
+    <string name="history_not_known">није познато</string>
+    <string name="history_description">%1$s: %2$s</string>
+    <string name="history_weekdays">П У С Ч П С Н</string>
+    <string name="history_months">Ј Ф М А М Ј Ј А С О Н Д</string>
+    <string name="history_delete">Обриши историју</string>
+    <string name="history_delete_title">Обрисати историју (%1$s)?</string>
 </resources>

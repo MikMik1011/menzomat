@@ -26,6 +26,8 @@ internal class StudentCenter(
     val mealSchedule: MealSchedule,
     /** Whether meals left at the end of a month still count through the next one. */
     val carriesMealsOver: Boolean,
+    /** Whether left to buy falls on the 11th and the 21st by what was not bought until then. */
+    val hasTenDayPeriods: Boolean,
     /** The day of the month from which next month's meals are sold; null where the card never holds them. */
     val nextMonthOnSaleFrom: Int?,
     /**
@@ -62,6 +64,8 @@ internal object StudentCenters {
             dinner = ServingWindow(LocalTime(17, 0), LocalTime(20, 0), WEEKDAYS),
         ),
         carriesMealsOver = true,
+        // Cards used after the 11th still had every meal of the month left to buy.
+        hasTenDayPeriods = false,
         // Novi Sad never fills in the next month.
         nextMonthOnSaleFrom = null,
         writesCardExpiry = true,
@@ -102,6 +106,8 @@ internal object StudentCenters {
         ),
         // Belgrade does not carry meals over: they expire with their month.
         carriesMealsOver = false,
+        // A card that was never used had 21 of each left to buy on 11 December.
+        hasTenDayPeriods = true,
         nextMonthOnSaleFrom = 27,
         // Belgrade writes the first renewal date into file 0x01 and nothing when the card is renewed.
         writesCardExpiry = false,

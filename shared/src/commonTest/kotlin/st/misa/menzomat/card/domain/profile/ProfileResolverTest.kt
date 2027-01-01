@@ -17,6 +17,7 @@ class ProfileResolverTest {
         override val applicationIds = emptySet<Aid>()
         override fun score(dump: CardDump) = score
         override fun decode(dump: CardDump) = StudentCard()
+        override fun withoutNationalId(dump: CardDump) = dump
     }
 
     private val dump = CardDump("00", 0, emptyList())

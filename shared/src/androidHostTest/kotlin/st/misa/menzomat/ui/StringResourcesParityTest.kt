@@ -3,7 +3,9 @@ package st.misa.menzomat.ui
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * Every string must exist in both languages, and in both scripts of Serbian, with the same placeholders, so none shows
@@ -65,9 +67,20 @@ class StringResourcesParityTest {
     // Also finds a Latin letter inside a Cyrillic word, where it only looks right.
     @Test
     fun `cyrillic keeps only technical names in latin letters`() {
-        listOf(resources, appResources).flatMap { texts(CYRILLIC, it) }.forEach { (name, text) ->
+        listOf(resources, appResources).flatMap { texts(CYRILLIC, it) }.filterNot { it.first == PLURAL_RULE }.forEach { (name, text) ->
             val words = Regex("""\p{IsLatin}+""").findAll(text.replace(Regex("""%\d+\$[sd]|0x"""), "")).map { it.value }
             assertEquals(emptyList(), words.filterNot { it in LATIN_NAMES }.toList(), "$name: $text")
+        }
+    }
+
+    /** The library throws for a phone in a language it has no plural rules for, whatever language the text is in. */
+    @Test
+    fun `no text uses the plurals of the library`() {
+        (translations + "values").forEach { locale ->
+            val xml = File(resources, "$locale/strings.xml").readText()
+            assertFalse("<plurals" in xml, locale)
+            val rule = if (locale == "values-en") "en" else "sr"
+            assertTrue("""<string name="$PLURAL_RULE">$rule</string>""" in xml, locale)
         }
     }
 
@@ -91,6 +104,9 @@ class StringResourcesParityTest {
     private companion object {
         const val CYRILLIC = "values-b+sr+Cyrl"
         val translations = listOf(CYRILLIC, "values-en")
+
+        /** Read by the app, not by the user: the language whose rules pick the text for a count. */
+        const val PLURAL_RULE = "plural_rule"
 
         /** Phone makers write NFC like this in Cyrillic too; B is bytes, in the raw data. "Menza XP" is Latin as a whole. */
         val LATIN_NAMES = setOf("NFC", "MIFARE", "DESFire", "Menza", "XP", "B")

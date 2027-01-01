@@ -4,11 +4,20 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -21,6 +30,7 @@ import st.misa.menzomat.card.domain.nfc.TagLostException
 import st.misa.menzomat.card.domain.nfc.UnsupportedTagException
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
 import st.misa.menzomat.core.domain.desfire.Aid
+import st.misa.menzomat.core.domain.desfire.CardDump
 import st.misa.menzomat.core.domain.desfire.DesfireError
 import st.misa.menzomat.fake.FakeDesfireCard
 import st.misa.menzomat.fake.FakeNfcReader
@@ -34,17 +44,25 @@ import okio.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultCardRepositoryTest {
 
-    private class Harness(private val scope: TestScope, isListening: Boolean = true, preferences: DataStore<Preferences>? = null) {
+    private class Harness(
+        private val scope: TestScope,
+        isListening: Boolean = true,
+        storageDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(scope.testScheduler),
+        preferences: DataStore<Preferences>? = null,
+    ) {
+        private val background = scope.backgroundScope.coroutineContext
         val reader = FakeNfcReader()
         val store = LastDumpStore(
             preferences ?: PreferenceDataStoreFactory.createWithPath(
@@ -52,11 +70,17 @@ class DefaultCardRepositoryTest {
                 produceFile = { tempFilePath("last.preferences_pb") },
             ),
         )
+
+        /** Every card passed on, with the one stored at that moment. */
+        val passedOn = mutableListOf<Pair<CardDump, CardDump?>>()
+        var onCardRead: suspend (CardDump) -> Unit = { passedOn += it to store.dump.first() }
         val repository = DefaultCardRepository(
             reader,
             store,
             ProfileRegistry(listOf(StubProfile("ns", score = 100))),
             UnconfinedTestDispatcher(scope.testScheduler),
+            CoroutineScope(background + SupervisorJob(background.job) + storageDispatcher),
+            { onCardRead(it) },
         )
         val events = mutableListOf<ScanEvent>()
 
@@ -77,10 +101,12 @@ class DefaultCardRepositoryTest {
             awaitEvents(expected)
         }
 
-        suspend fun awaitEvents(expected: Int) {
+        suspend fun awaitEvents(expected: Int) = awaitUntil { events.size >= expected }
+
+        suspend fun awaitUntil(condition: () -> Boolean) {
             withContext(Dispatchers.Default) {
                 withTimeout(5.seconds) {
-                    while (events.size < expected) {
+                    while (!condition()) {
                         scope.testScheduler.advanceUntilIdle()
                         delay(10)
                     }
@@ -102,12 +128,120 @@ class DefaultCardRepositoryTest {
     }
 
     @Test
-    fun `clearing the last dump leaves no card to show`() = runTest {
+    fun `a completed read is passed on after it is stored`() = runTest {
         val h = Harness(this)
         h.tap(FakeTag.withCard(canteenCard()))
-        assertNotNull(h.repository.lastDump.first())
 
-        h.repository.clearLastDump()
+        h.awaitUntil { h.passedOn.isNotEmpty() }
+        val dump = assertIs<ScanEvent.Completed>(h.events[1]).dump
+        assertEquals(listOf<Pair<CardDump, CardDump?>>(dump to dump), h.passedOn)
+    }
+
+    @Test
+    fun `a completed read of a tapped card is passed on after it is stored`() = runTest {
+        val h = Harness(this)
+        h.repository.readTapped(FakeTag.withCard(canteenCard())) {}
+
+        h.awaitUntil { h.passedOn.isNotEmpty() }
+        val dump = assertNotNull(h.repository.lastDump.first())
+        assertEquals(listOf<Pair<CardDump, CardDump?>>(dump to dump), h.passedOn)
+    }
+
+    @Test
+    fun `a failed read is not passed on`() = runTest {
+        val h = Harness(this)
+        h.tap(FakeTag.failing(TagLostException("gone")))
+        h.tap(FakeTag.withCard(FakeDesfireCard(mapOf(Aid.PICC to emptyMap()))))
+
+        assertTrue(h.passedOn.isEmpty())
+    }
+
+    @Test
+    fun `a listener that never returns holds up neither this read nor the next`() = runTest {
+        val h = Harness(this)
+        // Like a call into a blocked database, which cannot be cancelled either.
+        h.onCardRead = { withContext(NonCancellable) { awaitCancellation() } }
+
+        h.tap(canteenTag("04AA"))
+        assertIs<ScanEvent.Completed>(h.events.last())
+        h.tap(canteenTag("04BB"))
+        assertIs<ScanEvent.Completed>(h.events.last())
+        assertEquals("04BB", h.repository.lastDump.first()?.uid)
+    }
+
+    @Test
+    fun `a newer card does not cancel passing on the one before`() = runTest {
+        val h = Harness(this)
+        val isSlow = CompletableDeferred<Unit>()
+        val started = mutableListOf<String>()
+        val finished = mutableListOf<String>()
+        h.onCardRead = {
+            started += it.uid
+            isSlow.await()
+            finished += it.uid
+        }
+
+        h.reader.tagFlow.emit(canteenTag("04AA"))
+        h.awaitUntil { "04AA" in started }
+        h.reader.tagFlow.emit(canteenTag("04BB"))
+        h.awaitUntil { "04BB" in started }
+        isSlow.complete(Unit)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(setOf("04AA", "04BB"), finished.toSet())
+    }
+
+    @Test
+    fun `cards are passed on in the order they were read`() = runTest {
+        val storage = NewestFirstDispatcher()
+        val h = Harness(this, storageDispatcher = storage)
+        val writes = Mutex(locked = true)
+        val written = mutableListOf<String>()
+        h.onCardRead = { card -> writes.withLock { written += card.uid } }
+
+        h.tap(canteenTag("04AA"))
+        h.tap(canteenTag("04BB"))
+        writes.unlock()
+        storage.runAll()
+
+        assertEquals(listOf("04AA", "04BB"), written)
+    }
+
+    @Test
+    fun `a listener that throws harms neither this read nor the next`() = runTest {
+        val h = Harness(this)
+        val told = mutableListOf<String>()
+        h.onCardRead = {
+            told += it.uid
+            error("The disk is full")
+        }
+
+        for (uid in listOf("04AA", "04BB")) {
+            h.tap(canteenTag(uid))
+            assertIs<ScanEvent.Completed>(h.events.last())
+        }
+        assertEquals(listOf("04AA", "04BB"), told)
+    }
+
+    @Test
+    fun `showing a card stores it without an event or passing it on`() = runTest {
+        val h = Harness(this)
+        val dump = CardDump("04DDEEFF", readAtEpochMillis = 1_000, apps = emptyList())
+        assertTrue(h.repository.replaceLastDump(shown = null, by = dump))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(dump, h.repository.lastDump.first())
+        assertTrue(h.events.isEmpty())
+        assertTrue(h.passedOn.isEmpty())
+    }
+
+    @Test
+    fun `replacing the last dump by nothing leaves no card to show`() = runTest {
+        val h = Harness(this)
+        h.tap(FakeTag.withCard(canteenCard()))
+        val dump = assertNotNull(h.repository.lastDump.first())
+
+        assertTrue(h.repository.replaceLastDump(shown = dump, by = null))
 
         assertNull(h.repository.lastDump.first())
     }
@@ -303,10 +437,29 @@ class DefaultCardRepositoryTest {
         val h = Harness(this, preferences = FullStorage())
         h.tap(FakeTag.withCard(canteenCard()))
         assertEquals(ScanEvent.Failed(CardReadError.NotStored), h.events.last())
+        assertTrue(h.passedOn.isEmpty())
     }
 
     @Test
-    fun `clearing the last dump survives storage that cannot be written`() = runTest {
-        Harness(this, preferences = FullStorage()).repository.clearLastDump()
+    fun `replacing the last dump survives storage that cannot be written`() = runTest {
+        val h = Harness(this, preferences = FullStorage())
+        val dump = CardDump("04DDEEFF", readAtEpochMillis = 1_000, apps = emptyList())
+        assertFalse(h.repository.replaceLastDump(shown = null, by = dump))
+    }
+
+    private fun canteenTag(uid: String): FakeTag {
+        val card = canteenCard()
+        return FakeTag(uid) { run -> run(card) }
+    }
+
+    /** Runs what was dispatched in the worst order, which a pool of threads may do too. */
+    private class NewestFirstDispatcher : CoroutineDispatcher() {
+        private val waiting = ArrayDeque<Runnable>()
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) = waiting.addLast(block)
+
+        fun runAll() {
+            while (waiting.isNotEmpty()) waiting.removeLast().run()
+        }
     }
 }

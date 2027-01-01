@@ -25,6 +25,7 @@ import st.misa.menzomat.card.presentation.card.dumpFileName
 import st.misa.menzomat.core.domain.desfire.Aid
 import st.misa.menzomat.core.domain.desfire.AppDump
 import st.misa.menzomat.core.domain.desfire.CardDump
+import st.misa.menzomat.fake.FakeHistoryRepository
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -43,7 +44,7 @@ class SettingsViewModelTest {
         val dump = MutableStateFlow<CardDump?>(null)
         override val lastDump: Flow<CardDump?> = dump
         override suspend fun readTapped(tag: NfcTag, onRecognized: () -> Unit) = Unit
-        override suspend fun clearLastDump() { dump.value = null }
+        override suspend fun replaceLastDump(shown: CardDump?, by: CardDump?): Boolean = dump.compareAndSet(shown, by)
     }
 
     private class FakeSettings : SettingsRepository {
@@ -52,9 +53,13 @@ class SettingsViewModelTest {
         override suspend fun setSelection(selection: ProfileSelection) = state.update { it.copy(selection = selection) }
         override suspend fun setThemeMode(mode: ThemeMode) = state.update { it.copy(themeMode = mode) }
         override suspend fun setUseDynamicColor(enabled: Boolean) = state.update { it.copy(useDynamicColor = enabled) }
+        override suspend fun setHistoryOn(isOn: Boolean) =
+            state.update { it.copy(isHistoryOn = isOn, isHistoryReminderDue = isOn) }
+        override suspend fun dismissHistoryReminder() = state.update { it.copy(isHistoryReminderDue = false) }
     }
 
     private val cards = FakeCards()
+    private val history = FakeHistoryRepository()
     private val dump = CardDump("04AA", 0, listOf(AppDump(Aid(13))))
 
     @BeforeTest
@@ -63,7 +68,7 @@ class SettingsViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = SettingsViewModel(FakeSettings(), cards, ProfileRegistry(emptyList()))
+    private fun viewModel() = SettingsViewModel(FakeSettings(), cards, ProfileRegistry(emptyList()), history)
 
     @Test
     fun `reporting a bug attaches the last card read as a json file`() = runTest {
@@ -76,6 +81,16 @@ class SettingsViewModelTest {
         assertEquals(dumpFileName(dump), attachment.fileName)
         assertEquals("application/json", attachment.mimeType)
         assertTrue("04AA" in attachment.text, attachment.text)
+    }
+
+    @Test
+    fun `the history switch turns history on and off`() = runTest {
+        val vm = viewModel()
+
+        vm.onToggleHistory(true)
+        assertEquals(listOf(true), history.switches)
+        vm.onToggleHistory(false)
+        assertEquals(listOf(true, false), history.switches)
     }
 
     @Test

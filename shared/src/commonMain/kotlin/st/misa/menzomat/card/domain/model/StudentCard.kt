@@ -17,6 +17,8 @@ data class StudentCard(
     val nextMonthMeals: MealBalance? = null,
     val cashBalanceRsd: Int? = null,
     val lastTransaction: Transaction? = null,
+    /** A number the card raises with every meal and top-up and never starts over. */
+    val transactionCounter: Int? = null,
     val extras: List<ExtraField> = emptyList(),
     val warnings: List<DecodeWarning> = emptyList(),
 )

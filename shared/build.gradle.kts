@@ -4,10 +4,17 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.androidx.room3)
 }
 
 kotlin {
     jvmToolchain(17)
+
+    compilerOptions {
+        // Room generates the platform's side of the database constructor, an expect object, which Kotlin calls beta.
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
 
     android {
         namespace = "st.misa.menzomat.shared"
@@ -40,6 +47,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.androidx.datastore.preferences.core)
+            implementation(libs.androidx.room3.runtime)
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
@@ -58,7 +66,20 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
         }
+        // The app runs on Android's own SQLite; only the tests bring one, since they run without Android.
+        getByName("androidHostTest").dependencies {
+            implementation(libs.androidx.sqlite.bundled.jvm)
+        }
     }
+}
+
+dependencies {
+    listOf("kspAndroid", "kspIosArm64", "kspIosSimulatorArm64").forEach { add(it, libs.androidx.room3.compiler) }
+}
+
+// The schema of every version is committed, so that a migration can be written and checked against it.
+room3 {
+    schemaDirectory("$projectDir/schemas")
 }
 
 compose.resources {

@@ -1,6 +1,8 @@
 package st.misa.menzomat.card.data
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -11,6 +13,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import st.misa.menzomat.card.data.local.LastDumpStore
 import st.misa.menzomat.card.domain.model.CardReadError
@@ -21,6 +24,7 @@ import st.misa.menzomat.card.domain.nfc.NfcTag
 import st.misa.menzomat.card.domain.nfc.TagLostException
 import st.misa.menzomat.card.domain.nfc.UnsupportedTagException
 import st.misa.menzomat.card.domain.profile.ProfileRegistry
+import st.misa.menzomat.card.domain.repository.CardReadListener
 import st.misa.menzomat.card.domain.repository.CardRepository
 import st.misa.menzomat.core.data.desfire.CardDumper
 import st.misa.menzomat.core.data.desfire.IsoDesfireClient
@@ -35,6 +39,8 @@ internal class DefaultCardRepository(
     private val lastDumpStore: LastDumpStore,
     profiles: ProfileRegistry,
     private val io: CoroutineDispatcher,
+    private val storageScope: CoroutineScope,
+    private val readListener: CardReadListener,
 ) : CardRepository {
 
     private val knownApplications: Set<Aid> = profiles.all().flatMap { it.applicationIds }.toSet()
@@ -94,11 +100,26 @@ internal class DefaultCardRepository(
         return stored.uid == uid && stored.apps.any { it.aid in knownApplications }
     }
 
-    override suspend fun clearLastDump() {
-        try {
-            lastDumpStore.clear()
-        } catch (e: IOException) {
-            // The card is still stored, so it stays on screen.
+    override suspend fun replaceLastDump(shown: CardDump?, by: CardDump?): Boolean = try {
+        lastDumpStore.replace(shown, by)
+    } catch (_: IOException) {
+        // The card is still stored, so it stays on screen.
+        false
+    }
+
+    /**
+     * Apart from the read: a slow or stuck listener must not keep the next card from being read, and the next card must
+     * not cancel this. Undispatched, so that listeners start in the order the cards were read.
+     */
+    private fun passOn(card: CardDump) {
+        storageScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                readListener.onCardRead(card)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The card was read and stored, which is all this class promises.
+            }
         }
     }
 
@@ -127,6 +148,7 @@ internal class DefaultCardRepository(
     /** Apart from the read, whose [IOException] means the card and not the phone's storage. */
     private suspend fun store(card: CardDump): ScanEvent = try {
         lastDumpStore.save(card)
+        passOn(card)
         ScanEvent.Completed(card)
     } catch (e: IOException) {
         ScanEvent.Failed(CardReadError.NotStored)

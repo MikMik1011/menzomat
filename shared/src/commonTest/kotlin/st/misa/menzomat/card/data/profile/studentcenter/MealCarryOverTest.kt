@@ -18,6 +18,12 @@ class MealCarryOverTest {
     }
 
     @Test
+    fun `only belgrade sells meals for ten days at a time`() {
+        assertTrue(StudentCenterProfile(StudentCenters.Belgrade).hasTenDayPeriods)
+        assertFalse(StudentCenterProfile(StudentCenters.NoviSad).hasTenDayPeriods)
+    }
+
+    @Test
     fun `belgrade sells the next month from the 27th`() {
         assertEquals(27, StudentCenterProfile(StudentCenters.Belgrade).nextMonthOnSaleFrom)
     }
